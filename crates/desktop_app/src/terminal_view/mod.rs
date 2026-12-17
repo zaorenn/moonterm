@@ -1510,6 +1510,7 @@ pub struct TerminalView {
     background_opacity_cells: bool,
     preview_background_opacity: Option<config::BackgroundOpacityPreview>,
     background_blur: bool,
+    retro_effect: bool,
     background_support_context: BackgroundSupportContext,
     last_window_background_appearance: Option<WindowBackgroundAppearance>,
     native_titlebar: crate::native_titlebar::NativeTitlebarTheme,
@@ -3476,6 +3477,7 @@ impl TerminalView {
             background_opacity_cells: config.background_opacity_cells,
             preview_background_opacity: config::current_background_opacity_preview(),
             background_blur: config.background_blur,
+            retro_effect: config.retro_effect,
             background_support_context,
             last_window_background_appearance: None,
             native_titlebar: crate::native_titlebar::NativeTitlebarTheme::for_window(window),
@@ -4049,6 +4051,7 @@ impl TerminalView {
             self.preview_background_opacity,
         );
         self.background_blur = config.background_blur;
+        self.retro_effect = config.retro_effect;
         self.padding_x = config.padding_x.max(0.0);
         self.padding_y = config.padding_y.max(0.0);
         self.copy_on_select = config.copy_on_select;

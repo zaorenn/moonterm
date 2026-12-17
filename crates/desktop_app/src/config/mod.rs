@@ -88,6 +88,12 @@ fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
 /// FoolMoon material (Glass, Crystal) makes the window see-through and
 /// blurred like the other FoolMoon windows. An opacity the user set wins.
 fn follow_foolmoon_glass(config: &mut AppConfig) {
+    // FoolMoon Neon is a dark acrylic window, 85% of its ground over the blurred desktop
+    if moonterm_core::themes::normalize_theme_id(&config.theme) == "foolmoon-neon" && config.background_opacity >= 1.0 {
+        config.background_opacity = 0.85;
+        config.background_blur = true;
+        return;
+    }
     let follows = moonterm_core::themes::normalize_theme_id(&config.theme) == "foolmoon" && config.background_opacity >= 1.0;
     if !follows {
         return;

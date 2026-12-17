@@ -783,6 +783,13 @@ impl AppConfig {
                         config.background_blur = parsed;
                     }
                 }
+                RootSettingId::RetroEffect => {
+                    if let Some(parsed) =
+                        parse_bool_field(&mut diagnostics, line_number, key, value)
+                    {
+                        config.retro_effect = parsed;
+                    }
+                }
                 RootSettingId::PaddingX => {
                     if let Some(parsed) =
                         parse_non_negative_f32_field(&mut diagnostics, line_number, key, value)

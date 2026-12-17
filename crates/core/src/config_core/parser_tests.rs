@@ -411,6 +411,7 @@ fn bool_root_setting_value(config: &AppConfig, setting: RootSettingId) -> Option
         RootSettingId::CursorBlink => Some(config.cursor_blink),
         RootSettingId::BackgroundOpacityCells => Some(config.background_opacity_cells),
         RootSettingId::BackgroundBlur => Some(config.background_blur),
+        RootSettingId::RetroEffect => Some(config.retro_effect),
         RootSettingId::ChromeContrast => Some(config.chrome_contrast),
         RootSettingId::CopyOnSelect => Some(config.copy_on_select),
         RootSettingId::CopyOnSelectToast => Some(config.copy_on_select_toast),

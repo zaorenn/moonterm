@@ -407,6 +407,8 @@ pub struct AppConfig {
     pub background_opacity: f32,
     pub background_opacity_cells: bool,
     pub background_blur: bool,
+    /// Scanlines and a soft vignette over the terminal, the look of an old CRT or a VHS tape.
+    pub retro_effect: bool,
     pub padding_x: f32,
     pub padding_y: f32,
     pub mouse_scroll_multiplier: f32,
@@ -457,7 +459,7 @@ impl AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            theme: "foolmoon".to_string(),
+            theme: "foolmoon-neon".to_string(),
             theme_mode: AppearanceMode::default(),
             theme_light: "moonterm-light".to_string(),
             theme_dark: "moonterm".to_string(),
@@ -507,6 +509,7 @@ impl Default for AppConfig {
             background_opacity: 1.0,
             background_opacity_cells: false,
             background_blur: false,
+            retro_effect: true,
             padding_x: 24.0,
             padding_y: 16.0,
             mouse_scroll_multiplier: DEFAULT_MOUSE_SCROLL_MULTIPLIER,

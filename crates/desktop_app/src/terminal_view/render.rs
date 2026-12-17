@@ -10,6 +10,48 @@ use std::time::Instant;
 use moonterm_core::terminal_ui_render_metrics_snapshot;
 use moonterm_core::{add_span_damage_compute_us, terminal_ui_render_metrics_enabled};
 
+/// The retro effect over a pane: a dark scanline every third pixel and a soft vignette at the edges, the look of an old CRT or
+/// a VHS tape. Plain quads (one instanced draw on the GPU, no texture, no extra pass); it takes no input, so text is still
+/// selected and clicked through it.
+fn retro_overlay(left: f32, top: f32, width: f32, height: f32) -> AnyElement {
+    const PITCH: f32 = 3.0;
+    canvas(
+        |_, _, _| (),
+        |bounds, _, window, _| {
+            let line = gpui_kit::hsla(0., 0., 0., 0.24);
+            let rows = (f32::from(bounds.size.height) / PITCH).ceil() as usize;
+            for row in 0..rows {
+                window.paint_quad(gpui_kit::fill(
+                    Bounds::new(
+                        point(bounds.origin.x, bounds.origin.y + px(row as f32 * PITCH)),
+                        gpui_kit::size(bounds.size.width, px(1.0)),
+                    ),
+                    line,
+                ));
+            }
+            // the vignette: each edge darkens toward the frame over a fifth of the pane
+            let (w, h) = (bounds.size.width, bounds.size.height);
+            let deep = gpui_kit::hsla(0., 0., 0., 0.38);
+            let clear = gpui_kit::hsla(0., 0., 0., 0.);
+            let edge = |angle: f32| gpui_kit::linear_gradient(angle, gpui_kit::linear_color_stop(deep, 0.), gpui_kit::linear_color_stop(clear, 1.));
+            for (origin, extent, angle) in [
+                (bounds.origin, gpui_kit::size(w, h * 0.2), 180.),
+                (point(bounds.origin.x, bounds.origin.y + h * 0.8), gpui_kit::size(w, h * 0.2), 0.),
+                (bounds.origin, gpui_kit::size(w * 0.14, h), 90.),
+                (point(bounds.origin.x + w * 0.86, bounds.origin.y), gpui_kit::size(w * 0.14, h), 270.),
+            ] {
+                window.paint_quad(gpui_kit::fill(Bounds::new(origin, extent), edge(angle)));
+            }
+        },
+    )
+    .absolute()
+    .left(px(left))
+    .top(px(top))
+    .w(px(width))
+    .h(px(height))
+    .into_any_element()
+}
+
 #[derive(Clone, Copy)]
 struct KittyGraphicsSelectionPaint<'a> {
     pane_id: &'a str,
@@ -3303,6 +3345,9 @@ impl Render for TerminalView {
                         .children(kitty_above_text)
                         .into_any_element(),
                 );
+                if self.retro_effect {
+                    pane_layers.push(retro_overlay(pane_frame_left, pane_frame_top, pane_frame_width, pane_frame_height));
+                }
                 // Span the pane's full surface, like the scrollbar: the content
                 // box (and a lone pane's frame) is inset by terminal padding,
                 // which left a gap before the track.

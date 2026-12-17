@@ -1,6 +1,7 @@
 mod catppuccin_mocha;
 mod dracula;
 pub mod foolmoon;
+pub mod foolmoon_neon;
 mod gruvbox_dark;
 mod material_dark;
 mod monokai;
@@ -41,7 +42,7 @@ pub struct BuiltinTheme {
 const COLLECTION_THEMES: &str = include_str!("collection/themes.tsv");
 
 /// MoonTerm's own themes, which [`builtin_themes`] lists first.
-pub const MOONTERM_THEME_IDS: [&str; 3] = ["foolmoon", "moonterm", "moonterm-light"];
+pub const MOONTERM_THEME_IDS: [&str; 4] = ["foolmoon-neon", "foolmoon", "moonterm", "moonterm-light"];
 
 /// MoonTerm's own themes first ([`MOONTERM_THEME_IDS`]), then the collection in
 /// name order. The other palettes
@@ -51,6 +52,12 @@ pub fn builtin_themes() -> &'static [BuiltinTheme] {
     static THEMES: OnceLock<Vec<BuiltinTheme>> = OnceLock::new();
     THEMES.get_or_init(|| {
         let mut themes = vec![
+            // dark acrylic and neon under the retro effect: MoonTerm's default
+            BuiltinTheme {
+                id: "foolmoon-neon",
+                name: "FoolMoon Neon",
+                colors: foolmoon_neon::theme(),
+            },
             // the look of every FoolMoon app; read again whenever it is asked for by id (see builtin_theme)
             BuiltinTheme {
                 id: "foolmoon",

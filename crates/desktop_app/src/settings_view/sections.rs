@@ -52,6 +52,7 @@ impl SettingsWindow {
 
     pub(super) fn render_appearance_section(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
         let background_blur = self.config.background_blur;
+        let retro_effect = self.config.retro_effect;
         let background_opacity_cells = self.config.background_opacity_cells;
         let theme = self.config.theme.clone();
         let theme_mode_value = self.editable_field_value(EditableField::ThemeMode);
@@ -150,6 +151,13 @@ impl SettingsWindow {
                 "blur-toggle",
                 RootSettingId::BackgroundBlur,
                 background_blur,
+                cx,
+            ),
+            self.render_root_bool_setting_row(
+                "retro_effect",
+                "retro-toggle",
+                RootSettingId::RetroEffect,
+                retro_effect,
                 cx,
             ),
             self.render_background_opacity_row(

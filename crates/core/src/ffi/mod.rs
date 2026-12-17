@@ -4983,8 +4983,8 @@ mod tests {
             .filter_map(|choice| choice["value"].as_str())
             .collect();
         assert_eq!(
-            &values[..4],
-            ["foolmoon", "moonterm", "moonterm-light", cfg::SHELL_DECIDE_THEME_ID],
+            &values[..5],
+            ["foolmoon-neon", "foolmoon", "moonterm", "moonterm-light", cfg::SHELL_DECIDE_THEME_ID],
             "FoolMoon's look, MoonTerm's themes and shell-decide lead the list"
         );
         assert!(

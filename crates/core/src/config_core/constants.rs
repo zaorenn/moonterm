@@ -7,7 +7,7 @@ pub(crate) const DEFAULT_TAB_TITLE_COMMAND_FORMAT: &str = "{command}";
 #[cfg(target_os = "macos")]
 pub const DEFAULT_FONT_FAMILY: &str = "Menlo";
 #[cfg(target_os = "windows")]
-pub const DEFAULT_FONT_FAMILY: &str = "Consolas";
+pub const DEFAULT_FONT_FAMILY: &str = "Cascadia Code";
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub const DEFAULT_FONT_FAMILY: &str = "monospace";
 /// Default chrome font (tabs, command palette, settings): the system UI font
