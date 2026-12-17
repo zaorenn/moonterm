@@ -1,0 +1,16 @@
+{
+  "title": "Termy",
+  "pages": [
+    "index",
+    "---Install & setup---",
+    "getting-started",
+    "---Daily workflows---",
+    "using-termy",
+    "---Settings & themes---",
+    "customize",
+    "---Exact reference---",
+    "reference",
+    "---Develop & embed---",
+    "developer"
+  ]
+}
