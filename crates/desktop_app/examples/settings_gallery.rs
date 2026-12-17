@@ -1,15 +1,15 @@
-//! Renders the Appearance settings screen out of `termy_ui`, for eyeballing the
+//! Renders the Appearance settings screen out of `moonterm_ui`, for eyeballing the
 //! kit against the design.
 //!
 //! ```sh
-//! cargo run -p termy --example settings_gallery
+//! cargo run -p moonterm --example settings_gallery
 //! ```
 
 use gpui_kit::{
     App, AppContext, Bounds, Context, IntoElement, ParentElement, Render, Styled, TitlebarOptions,
     Window, WindowBounds, WindowOptions, div, point, px, size,
 };
-use termy::design_system::{
+use moonterm::design_system::{
     Badge, Button, ButtonSize, EmptyState, IconButton, IconName, Palette, SectionHeader, Select,
     SelectItem, SelectMenu, SettingRow, SettingsContent, SettingsGroup, Sidebar, SidebarGroupLabel,
     SidebarItem, SidebarSearch, Slider, Stepper, Switch, Tokens, metrics, theme,
@@ -70,7 +70,7 @@ impl Gallery {
             .children((4..7).map(|index| item(index, self.selected == index, cx)))
             .child(group("SYSTEM", false))
             .children((7..9).map(|index| item(index, self.selected == index, cx)))
-            .footer("Termy v0.2.6")
+            .footer("MoonTerm v0.2.6")
     }
 
     fn theme_group(&self, cx: &mut Context<Self>) -> SettingsGroup {
@@ -267,7 +267,7 @@ impl Render for Gallery {
 
 fn main() {
     gpui_kit::application()
-        .with_assets(termy::design_system::Assets)
+        .with_assets(moonterm::design_system::Assets)
         .run(|cx: &mut App| {
             gpui_kit::init(cx);
             theme::set_tokens(Tokens::dark(), cx);
@@ -281,7 +281,7 @@ fn main() {
                 WindowOptions {
                     window_bounds: Some(WindowBounds::Windowed(bounds)),
                     titlebar: Some(TitlebarOptions {
-                        title: Some("Termy — Settings".into()),
+                        title: Some("MoonTerm — Settings".into()),
                         appears_transparent: true,
                         traffic_light_position: Some(point(px(14.0), px(13.0))),
                     }),

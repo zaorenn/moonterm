@@ -205,7 +205,7 @@ static SETTINGS_METADATA: LazyLock<Vec<SettingMetadata>> = LazyLock::new(|| {
         key: "default_terminal",
         section: SettingsSection::Advanced,
         title: "Default terminal",
-        description: "Use Termy when macOS requests the default terminal.",
+        description: "Use MoonTerm when macOS requests the default terminal.",
         keywords: &["default", "terminal", "macos", "system"],
     });
 
@@ -777,7 +777,7 @@ impl SettingsWindow {
                 div()
                     .text_xs()
                     .text_color(text_muted)
-                    .child(format!("Termy v{}", crate::APP_VERSION)),
+                    .child(format!("MoonTerm v{}", crate::APP_VERSION)),
             )
     }
 

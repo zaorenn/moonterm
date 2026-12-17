@@ -2,16 +2,16 @@
 
 ## Crash Logs
 
-Termy appends panic reports to a crash log before Rust's normal panic output
+MoonTerm appends panic reports to a crash log before Rust's normal panic output
 runs. The default location is:
 
-- Linux: `${XDG_DATA_HOME:-~/.local/share}/termy/crash.log`
-- Windows: `%LOCALAPPDATA%\termy\crash.log`
-- macOS: `~/Library/Application Support/termy/crash.log`
-- Fallback when no platform data directory is available: `./termy-crash.log`
+- Linux: `${XDG_DATA_HOME:-~/.local/share}/moonterm/crash.log`
+- Windows: `%LOCALAPPDATA%\moonterm\crash.log`
+- macOS: `~/Library/Application Support/moonterm/crash.log`
+- Fallback when no platform data directory is available: `./moonterm-crash.log`
 
-Set `TERMY_CRASH_LOG_PATH=/path/to/crash.log` to override the location when
-debugging or collecting a support artifact. Crash reports include the Termy
+Set `MOONTERM_CRASH_LOG_PATH=/path/to/crash.log` to override the location when
+debugging or collecting a support artifact. Crash reports include the MoonTerm
 version, panic location, panic message, thread name, and a captured backtrace.
 
 ## Render metrics (debug-only)
@@ -19,7 +19,7 @@ version, panic location, panic message, thread name, and a captured backtrace.
 Enable render churn metrics in debug builds:
 
 ```sh
-RUST_LOG=info TERMY_RENDER_METRICS=1 cargo run -p termy
+RUST_LOG=info MOONTERM_RENDER_METRICS=1 cargo run -p moonterm
 ```
 
 Note:
@@ -41,29 +41,29 @@ is not supported on Linux or Windows.
 Run the automated real-window render benchmark compare on macOS:
 
 ```sh
-cargo run -p termy_cli --bin xtask -- benchmark-compare \
-  --baseline termy:/path/to/termy/worktree \
+cargo run -p moonterm_cli --bin xtask -- benchmark-compare \
+  --baseline moonterm:/path/to/moonterm/worktree \
   --candidate ghostty:/Applications/Ghostty.app \
-  --output /tmp/termy-benchmark-compare
+  --output /tmp/moonterm-benchmark-compare
 ```
 
-This builds the release `termy` binary for any Termy target, launches real app
+This builds the release `moonterm` binary for any MoonTerm target, launches real app
 windows with deterministic benchmark scenarios, records an Activity Monitor
 trace with `xctrace`, and writes a comparison report.
 
 Target specs use `kind:/path`:
 
-- `termy:/path/to/worktree`
+- `moonterm:/path/to/worktree`
 - `ghostty:/path/to/ghostty`
 - `ghostty:/Applications/Ghostty.app`
 
-Legacy Termy-only compare syntax still works:
+Legacy MoonTerm-only compare syntax still works:
 
 ```sh
-cargo run -p termy_cli --bin xtask -- benchmark-compare \
+cargo run -p moonterm_cli --bin xtask -- benchmark-compare \
   --baseline-root /path/to/baseline/worktree \
   --candidate-root /path/to/candidate/worktree \
-  --output /tmp/termy-benchmark-compare
+  --output /tmp/moonterm-benchmark-compare
 ```
 
 Notes:
@@ -76,8 +76,8 @@ Notes:
   comparable.
 - Shared frame cadence now comes from a second `Animation Hitches` trace pass,
   so `Displayed frame p50/p95/p99`, `Displayed FPS avg`, and hitch counts work
-  for both Termy and Ghostty.
-- Termy emits additional in-app frame/redraw diagnostics; Ghostty runs do not,
+  for both MoonTerm and Ghostty.
+- MoonTerm emits additional in-app frame/redraw diagnostics; Ghostty runs do not,
   so those appear as app-specific diagnostics rather than headline metrics.
 - Ghostty benchmark targets require Ghostty `>= 1.2.0`.
 - Ghostty runs use a generated config with `initial-command = direct:...` and
@@ -96,7 +96,7 @@ Artifacts are written under the chosen output directory:
 - `animation/<build>/<scenario>/animation-hitches.trace`: raw `Animation Hitches` recording
 - `animation/<build>/<scenario>/animation-summary.json`: parsed external frame summary
 
-For non-Termy targets, the `raw/<build>/<scenario>/app/` directory may be
+For non-MoonTerm targets, the `raw/<build>/<scenario>/app/` directory may be
 empty because no in-app diagnostics are available.
 
 Current scenarios:
@@ -119,7 +119,7 @@ Requirements:
 - tmux `>= 3.3`
 
 Optional:
-- Override tmux binary path with `TERMY_TEST_TMUX_BIN=/path/to/tmux`
+- Override tmux binary path with `MOONTERM_TEST_TMUX_BIN=/path/to/tmux`
 
 ## Windows
 
@@ -134,17 +134,17 @@ With `tab_style = native` (the default), Windows draws the tab strip with
 WinUI 2's `TabView` (`crates/desktop_app/native/windows/WinUiTabStrip.cpp`),
 hosted in a XAML Island over the titlebar. The desktop crate's build script
 downloads the pinned `Microsoft.UI.Xaml` and `Microsoft.Web.WebView2` NuGet
-packages (SHA-256 checked; set `TERMY_WINUI_PACKAGES` to a directory holding
+packages (SHA-256 checked; set `MOONTERM_WINUI_PACKAGES` to a directory holding
 both `.nupkg` files to build offline), generates C++/WinRT headers with the
 Windows SDK's `cppwinrt.exe`, and stages `Microsoft.UI.Xaml.dll`,
-`resources.pri` and `termy.manifest` in the profile directory beside
-`termy.exe`. Custom Cargo target directories and profiles work with Cargo's
+`resources.pri` and `moonterm.manifest` in the profile directory beside
+`moonterm.exe`. Custom Cargo target directories and profiles work with Cargo's
 default shared build/target directory; a separate `build.build-dir` is not supported.
 
 XAML Islands need entries in the exe's manifest that GPUI's embedded manifest
 lacks, and a second manifest does not link. `just build`, `just run` and
 `scripts/build-setup.ps1` therefore run `scripts/windows/embed-manifest.ps1`
-after linking. A bare `cargo run`/`cargo build` skips that step, and Termy
+after linking. A bare `cargo run`/`cargo build` skips that step, and MoonTerm
 then draws its own Windows 11 style tabs. The strip is also skipped for
 translucent windows (`background_opacity` below 1): it needs GPUI to render
 without DirectComposition, which the process decides at startup, so changes
@@ -156,29 +156,29 @@ to `tab_style` or the opacity apply after a restart.
 just build-setup -- -Arch x64 -Target x86_64-pc-windows-msvc
 ```
 
-`scripts/build-setup.ps1` builds `termy.exe` and `termy-cli.exe`, then compiles
-`scripts/installer/termy.iss` into
-`target/dist/Termy-<version>-windows-<arch>-Setup.exe`. A leading `v` in
+`scripts/build-setup.ps1` builds `moonterm.exe` and `moonterm-cli.exe`, then compiles
+`scripts/installer/moonterm.iss` into
+`target/dist/MoonTerm-<version>-windows-<arch>-Setup.exe`. A leading `v` in
 `-Version` stays in the file name (release assets are named after the tag) but
 is dropped from the version Windows shows.
 
 Release CI also places `conpty.dll` and `OpenConsole.exe` from the
 `Microsoft.Windows.Console.ConPTY` NuGet package (version and SHA-512 pinned
-in `.github/workflows/release.yml`) beside `termy.exe` before packaging. To
+in `.github/workflows/release.yml`) beside `moonterm.exe` before packaging. To
 bundle them locally, copy `runtimes/win-<arch>/native/conpty.dll` and
 `build/native/runtimes/<arch>/OpenConsole.exe` from the package into
 `target/<target>/release/`; without them the installer skips both files and
-Termy uses the system ConPTY.
+MoonTerm uses the system ConPTY.
 
-The installer installs per user by default (`%LOCALAPPDATA%\Programs\Termy`,
+The installer installs per user by default (`%LOCALAPPDATA%\Programs\MoonTerm`,
 no UAC prompt). The privileges dialog or `/ALLUSERS` installs for all users
 under Program Files; upgrades keep the mode of the existing install, and the
 in-app updater passes `/CURRENTUSER` or `/ALLUSERS` to match where the running
-`termy.exe` lives.
+`moonterm.exe` lives.
 
 ### winget
 
-`packaging/winget/` holds manifest templates for the `lassejlv.Termy` package.
+`packaging/winget/` holds manifest templates for the `lassejlv.MoonTerm` package.
 The first version has to be submitted to
 [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) by hand (see
 `packaging/winget/README.md`). After that, the *Publish to winget* job in

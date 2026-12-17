@@ -1,4 +1,4 @@
-# termy_core::ssh_core
+# moonterm_core::ssh_core
 
 Saved SSH host and credential domain logic.
 
@@ -11,7 +11,7 @@ Passwords and private-key passphrases are never serialized by this module. Priva
 ## Validation
 
 ```sh
-cargo test -p termy_core
+cargo test -p moonterm_core
 ```
 
 ## Boundaries

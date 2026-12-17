@@ -80,7 +80,7 @@ impl Render for ModalPrompt {
         let mut overlay = div()
             .id("linux-prompt")
             .track_focus(&self.focus)
-            .key_context("TermyPrompt")
+            .key_context("MoonTermPrompt")
             .size_full()
             .occlude()
             .bg(rgba(0x00000080))
@@ -182,7 +182,7 @@ mod tests {
         let mut answer = cx.update(|window, cx| {
             window.prompt(
                 PromptLevel::Warning,
-                "Quit Termy?",
+                "Quit MoonTerm?",
                 None,
                 &["Quit", "Cancel"],
                 cx,
@@ -203,7 +203,7 @@ mod tests {
             let mut answer = cx.update(|window, cx| {
                 window.prompt(
                     PromptLevel::Warning,
-                    "Quit Termy?",
+                    "Quit MoonTerm?",
                     Some("A process is running."),
                     &["Quit", "Cancel"],
                     cx,
@@ -242,7 +242,7 @@ mod tests {
             let mut answer = cx.update(|window, cx| {
                 window.prompt(
                     PromptLevel::Warning,
-                    "Quit Termy?",
+                    "Quit MoonTerm?",
                     None,
                     &["Quit", "Cancel"],
                     cx,

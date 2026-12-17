@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build libtermy and libghostty-vt the way the CI workflow does, then run the
+# Build libmoonterm and libghostty-vt the way the CI workflow does, then run the
 # paired comparison on this machine.
 #
 # Usage: scripts/vt-library-bench/run-local.sh [MiB] [pairs] [--frame]
@@ -40,13 +40,13 @@ if [[ ! -x "$work/bench-ghostty" ]]; then
   (cd "$ghostty" && zig build -Demit-lib-vt -Doptimize=ReleaseFast -Dcpu=baseline)
 fi
 
-(cd "$repo" && cargo build --release -p termy_core --lib)
+(cd "$repo" && cargo build --release -p moonterm_core --lib)
 
 source=$repo/scripts/vt-library-bench/vt_library_bench.c
-cc -std=c11 -O2 -Wall -Wextra -Werror -DVT_BACKEND_TERMY \
+cc -std=c11 -O2 -Wall -Wextra -Werror -DVT_BACKEND_MOONTERM \
   -I "$repo/crates/core/include" "$source" \
-  -L "$repo/target/release" -ltermy_core -Wl,-rpath,"$repo/target/release" \
-  -o "$work/bench-termy"
+  -L "$repo/target/release" -lmoonterm_core -Wl,-rpath,"$repo/target/release" \
+  -o "$work/bench-moonterm"
 if [[ ! -x "$work/bench-ghostty" ]]; then
   cc -std=c11 -O2 -Wall -Wextra -Werror -DVT_BACKEND_GHOSTTY \
     -I "$ghostty/include" "$source" \
@@ -55,7 +55,7 @@ if [[ ! -x "$work/bench-ghostty" ]]; then
 fi
 
 python3 "$repo/scripts/benchmark-vt-libraries.py" \
-  --termy "$work/bench-termy" --ghostty "$work/bench-ghostty" \
+  --moonterm "$work/bench-moonterm" --ghostty "$work/bench-ghostty" \
   --mib "$mib" --pairs "$pairs" ${frame[@]+"${frame[@]}"} \
   --output "$work/result.json" --markdown "$work/summary.md"
 cat "$work/summary.md"

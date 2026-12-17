@@ -24,17 +24,17 @@ with tempfile.TemporaryDirectory() as session:
             return json.load(stdout)["result"]
 
     actual = subprocess.check_output([str(cli), "--version"], text=True, timeout=10).strip()
-    if actual != f"termy {version}":
-        raise RuntimeError(f"expected Termy {version}, got {actual!r}")
+    if actual != f"moonterm {version}":
+        raise RuntimeError(f"expected MoonTerm {version}, got {actual!r}")
 
     try:
         pane = mux("create", "--shell", "powershell.exe" if windows else "/bin/sh")["id"]
         if windows:
             mux("wait", pane, "PS ", "--timeout-ms", "15000")
-        command = "Write-Output ('TERMY_' + 'PTY_OK')" if windows else "printf 'TERMY_%s\\n' PTY_OK"
+        command = "Write-Output ('MOONTERM_' + 'PTY_OK')" if windows else "printf 'MOONTERM_%s\\n' PTY_OK"
         mux("send", pane, command, "--enter")
-        found = mux("wait", pane, "TERMY_PTY_OK", "--timeout-ms", "10000")
-        if found["text"].strip() != "TERMY_PTY_OK":
+        found = mux("wait", pane, "MOONTERM_PTY_OK", "--timeout-ms", "10000")
+        if found["text"].strip() != "MOONTERM_PTY_OK":
             raise RuntimeError(f"missing PTY output: {found!r}")
         if windows:
             with (Path(session) / "endpoint.json").open() as endpoint:
@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as session:
                 if os.path.normcase(str(cli.with_name(name))) not in paths:
                     raise RuntimeError(f"the PTY did not use the installed {name}")
             print("Packaged PTY loaded the release conpty.dll and ran OpenConsole.exe")
-        print(f"{actual}: packaged CLI received TERMY_PTY_OK from the native PTY", flush=True)
+        print(f"{actual}: packaged CLI received MOONTERM_PTY_OK from the native PTY", flush=True)
     finally:
         if mux("status")["running"]:
             mux("shutdown", "--force")

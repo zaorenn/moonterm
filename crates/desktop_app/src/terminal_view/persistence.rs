@@ -6,7 +6,7 @@ use crate::workspace_store::{
 use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
-use termy_core::session_model::PersistedNativeLayoutNode;
+use moonterm_core::session_model::PersistedNativeLayoutNode;
 
 mod remote_layout;
 
@@ -394,7 +394,7 @@ impl TerminalView {
     }
 
     pub(super) fn persisted_native_workspace_working_dir(&self) -> Option<String> {
-        termy_core::resolve_launch_working_directory(
+        moonterm_core::resolve_launch_working_directory(
             self.configured_working_dir.as_deref(),
             self.terminal_runtime.working_dir_fallback,
         )

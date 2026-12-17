@@ -1,5 +1,5 @@
 #![cfg(windows)]
-//! Audit B8: a session host started from inside a Termy tab, whose shell runs
+//! Audit B8: a session host started from inside a MoonTerm tab, whose shell runs
 //! in a job that ends the tab's console programs when it closes, must leave
 //! that job, or closing the tab ends every persistent session.
 
@@ -10,7 +10,7 @@ use std::{
     process::{Child, Command, Stdio},
     time::Duration,
 };
-use termy_core::multiplexer::{SessionClient, connect_or_start, shutdown_host};
+use moonterm_core::multiplexer::{SessionClient, connect_or_start, shutdown_host};
 use windows_sys::Win32::{
     Foundation::{CloseHandle, HANDLE},
     System::{
@@ -27,14 +27,14 @@ use windows_sys::Win32::{
 // Started by `host_outlives_the_job_of_the_tab_that_started_it` inside its job.
 #[test]
 fn client_in_job() {
-    let Ok(root) = std::env::var("TERMY_MUX_TEST_ROOT") else {
+    let Ok(root) = std::env::var("MOONTERM_MUX_TEST_ROOT") else {
         return;
     };
     // Wait until the parent has put this process in the job.
     let mut line = String::new();
     std::io::stdin().read_line(&mut line).unwrap();
-    let executable = std::env::var_os("TERMY_MUX_TEST_HOST_BINARY").map_or_else(
-        || Path::new(env!("CARGO_BIN_EXE_termy-session-host")).to_owned(),
+    let executable = std::env::var_os("MOONTERM_MUX_TEST_HOST_BINARY").map_or_else(
+        || Path::new(env!("CARGO_BIN_EXE_moonterm-session-host")).to_owned(),
         PathBuf::from,
     );
     connect_or_start(Path::new(&root), &executable).unwrap();
@@ -99,7 +99,7 @@ fn host_outlives_the_job_of_the_tab_that_started_it() {
         return;
     }
     let temp = tempfile::tempdir().unwrap();
-    // Like a Termy tab's job: it allows breakaway.
+    // Like a MoonTerm tab's job: it allows breakaway.
     // SAFETY: no security attributes and no name create a private job.
     let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
     assert!(!job.is_null());
@@ -124,7 +124,7 @@ fn host_outlives_the_job_of_the_tab_that_started_it() {
     let client = cleanup.client.insert(
         Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "client_in_job", "--nocapture"])
-            .env("TERMY_MUX_TEST_ROOT", &cleanup.root)
+            .env("MOONTERM_MUX_TEST_ROOT", &cleanup.root)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .spawn()

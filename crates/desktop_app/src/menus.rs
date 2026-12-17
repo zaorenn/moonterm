@@ -2,7 +2,7 @@ use crate::commands::{CommandAction, CommandMenuEntry, MenuRoot};
 #[cfg(target_os = "macos")]
 use gpui_kit::SystemMenuType;
 use gpui_kit::{Menu, MenuItem};
-use termy_core::command_core::{
+use moonterm_core::command_core::{
     CommandAvailability, CommandCapabilities, CommandUnavailableReason,
 };
 
@@ -102,7 +102,7 @@ mod tests {
     use super::{INSTALL_CLI_INSTALLED_TITLE, INSTALL_CLI_TITLE, app_menus};
     use crate::commands::CommandAction;
     use gpui_kit::{MenuItem, OsAction};
-    use termy_core::command_core::{CommandCapabilities, CommandUnavailableReason};
+    use moonterm_core::command_core::{CommandCapabilities, CommandUnavailableReason};
 
     #[test]
     fn top_level_menu_order_is_stable() {
@@ -111,15 +111,15 @@ mod tests {
             .map(|menu| menu.name.to_string())
             .collect::<Vec<_>>();
 
-        assert_eq!(names, ["Termy", "File", "Edit", "View", "Window", "Help"]);
+        assert_eq!(names, ["MoonTerm", "File", "Edit", "View", "Window", "Help"]);
     }
 
     #[test]
     fn app_menu_includes_services_only_on_macos() {
         let app_menu = app_menus(true, true, false)
             .into_iter()
-            .find(|menu| menu.name.as_ref() == "Termy")
-            .expect("missing Termy menu");
+            .find(|menu| menu.name.as_ref() == "MoonTerm")
+            .expect("missing MoonTerm menu");
 
         let has_services = app_menu
             .items

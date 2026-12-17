@@ -27,7 +27,7 @@ This change fixes four findings reproduced against `d801370d`.
 
 On Linux with Rust 1.99.0:
 
-- `cargo test -p termy_core --offline`: 828 tests passed, two ignored. This includes
+- `cargo test -p moonterm_core --offline`: 828 tests passed, two ignored. This includes
   all 217 terminal-engine tests and the graphics, FFI, IPC and display suites.
   Existing Unix-socket fixtures required execution outside the sandbox.
 - The original standalone shared-memory race probe returned

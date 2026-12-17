@@ -6,13 +6,13 @@ use crate::config::{self, AppConfig, SystemAppearance};
 use crate::settings_view::SettingsSection;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use termy_core::config_core::{
+use moonterm_core::config_core::{
     AppearanceMode, ColorSettingId, Rgb8, RootSettingId, RootSettingValueKind,
     SettingsSection as SchemaSection, color_setting_from_key, color_setting_specs,
     root_setting_default_value, root_setting_enum_choices, root_setting_from_key,
     root_setting_spec, root_setting_specs,
 };
-use termy_core::themes::ThemeColors;
+use moonterm_core::themes::ThemeColors;
 
 /// A sidebar page of the native window.
 struct PageSpec {
@@ -26,7 +26,7 @@ enum PageContent {
     Schema(SchemaSection),
     Colors,
     Themes,
-    /// Drawn by Termy's own Settings window.
+    /// Drawn by MoonTerm's own Settings window.
     External(SettingsSection),
 }
 
@@ -89,7 +89,7 @@ const PAGES: &[PageSpec] = &[
     },
 ];
 
-/// The native page for a Settings section, or `None` when Termy's own window
+/// The native page for a Settings section, or `None` when MoonTerm's own window
 /// draws that section.
 pub(super) fn page_for_section(section: SettingsSection) -> Option<&'static str> {
     let schema = match section {
@@ -108,7 +108,7 @@ pub(super) fn page_for_section(section: SettingsSection) -> Option<&'static str>
         .map(|page| page.id)
 }
 
-/// The Settings section an external page opens in Termy's own window.
+/// The Settings section an external page opens in MoonTerm's own window.
 pub(super) fn external_section(page: &str) -> Option<SettingsSection> {
     PAGES
         .iter()
@@ -544,7 +544,7 @@ fn ansi_index(id: ColorSettingId) -> Option<usize> {
     index.checked_sub(3)
 }
 
-fn custom_color(config: &AppConfig, id: ColorSettingId) -> Option<termy_core::config_core::Rgb8> {
+fn custom_color(config: &AppConfig, id: ColorSettingId) -> Option<moonterm_core::config_core::Rgb8> {
     let colors = &config.colors;
     match id {
         ColorSettingId::Foreground => colors.foreground,
@@ -596,7 +596,7 @@ pub(super) fn apply_set(key: &str, value: &str, fonts: &[String]) -> Result<(), 
         return Err("Value must be a single line".to_string());
     }
     if let Some(id) = color_setting_from_key(key) {
-        let color = termy_core::config_core::Rgb8::from_hex(value)
+        let color = moonterm_core::config_core::Rgb8::from_hex(value)
             .ok_or_else(|| "Color must be #RRGGBB".to_string())?;
         return config::set_color_setting(id, Some(&hex(color.r, color.g, color.b)));
     }
@@ -802,7 +802,7 @@ mod tests {
         let themes = [ThemeEntry {
             id: "dracula".to_string(),
             name: "Dracula".to_string(),
-            colors: termy_core::themes::builtin_theme("dracula").unwrap(),
+            colors: moonterm_core::themes::builtin_theme("dracula").unwrap(),
         }];
         let config = AppConfig {
             theme: "dracula".to_string(),

@@ -9,7 +9,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-const CRASH_LOG_ENV: &str = "TERMY_CRASH_LOG_PATH";
+const CRASH_LOG_ENV: &str = "MOONTERM_CRASH_LOG_PATH";
 /// The log file is rotated to `<name>.1` once it grows past this size.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 const MAX_LOG_FILE_BYTES: u64 = 5 * 1024 * 1024;
@@ -26,12 +26,12 @@ pub(crate) fn install_panic_hook() {
         let written = match append_panic_report(&path, info) {
             Ok(()) => true,
             Err(error) => {
-                eprintln!("Failed to write Termy crash log: {error}");
+                eprintln!("Failed to write MoonTerm crash log: {error}");
                 false
             }
         };
         log::error!(
-            "Termy panicked: {} (crash log: {})",
+            "MoonTerm panicked: {} (crash log: {})",
             panic_message(info),
             path.display()
         );
@@ -82,9 +82,9 @@ pub(crate) fn log_file_path() -> PathBuf {
 fn log_file_path_with(data_local_dir: Option<PathBuf>) -> PathBuf {
     data_local_dir
         .unwrap_or_else(env::temp_dir)
-        .join("termy")
+        .join("moonterm")
         .join("logs")
-        .join("termy.log")
+        .join("moonterm.log")
 }
 
 fn crash_log_path_with(
@@ -97,12 +97,12 @@ fn crash_log_path_with(
     }
 
     if let Some(data_local_dir) = data_local_dir {
-        return data_local_dir.join("termy").join("crash.log");
+        return data_local_dir.join("moonterm").join("crash.log");
     }
 
     current_dir
         .unwrap_or_else(env::temp_dir)
-        .join("termy-crash.log")
+        .join("moonterm-crash.log")
 }
 
 fn append_panic_report(path: &Path, info: &PanicHookInfo<'_>) -> io::Result<()> {
@@ -137,7 +137,7 @@ fn append_crash_report(
         .create(true)
         .append(true)
         .open(path)?;
-    writeln!(file, "===== Termy panic =====")?;
+    writeln!(file, "===== MoonTerm panic =====")?;
     writeln!(file, "time_unix_secs={}", unix_timestamp_secs())?;
     writeln!(file, "version={}", crate::APP_VERSION)?;
     writeln!(file, "thread={:?}", std::thread::current().name())?;
@@ -168,12 +168,12 @@ fn unix_timestamp_secs() -> u64 {
 fn crash_dialog_message(path: &Path, written: bool) -> String {
     if written {
         format!(
-            "Termy crashed unexpectedly.\n\nA crash report was saved to:\n{}\n\nPlease attach it when reporting the problem at https://github.com/lassejlv/termy/issues.",
+            "MoonTerm crashed unexpectedly.\n\nA crash report was saved to:\n{}\n\nPlease attach it when reporting the problem at https://github.com/zaorenn/moonterm/issues.",
             path.display()
         )
     } else {
         format!(
-            "Termy crashed unexpectedly, and the crash report could not be saved to:\n{}",
+            "MoonTerm crashed unexpectedly, and the crash report could not be saved to:\n{}",
             path.display()
         )
     }
@@ -195,10 +195,10 @@ fn show_crash_dialog(path: &Path, written: bool) {
     // The dialog's modal loop runs on its own thread so it cannot dispatch
     // messages into the GPUI windows of the thread that is panicking.
     let dialog = std::thread::Builder::new()
-        .name("termy-crash-dialog".to_string())
+        .name("moonterm-crash-dialog".to_string())
         .spawn(move || {
             let text = wide_null(&message);
-            let caption = wide_null("Termy crashed");
+            let caption = wide_null("MoonTerm crashed");
             // SAFETY: both buffers are null-terminated and outlive the call.
             unsafe {
                 MessageBoxW(
@@ -308,7 +308,7 @@ fn open_append(path: &Path) -> io::Result<fs::File> {
 fn rotated_log_path(path: &Path) -> PathBuf {
     let mut name = path
         .file_name()
-        .map_or_else(|| OsString::from("termy.log"), OsString::from);
+        .map_or_else(|| OsString::from("moonterm.log"), OsString::from);
     name.push(".1");
     path.with_file_name(name)
 }
@@ -336,28 +336,28 @@ mod tests {
             Some(PathBuf::from("/tmp/cwd")),
         );
 
-        assert_eq!(path, PathBuf::from("/tmp/data/termy/crash.log"));
+        assert_eq!(path, PathBuf::from("/tmp/data/moonterm/crash.log"));
     }
 
     #[test]
     fn crash_log_path_falls_back_to_current_directory() {
         let path = crash_log_path_with(|_| None, None, Some(PathBuf::from("/tmp/cwd")));
 
-        assert_eq!(path, PathBuf::from("/tmp/cwd/termy-crash.log"));
+        assert_eq!(path, PathBuf::from("/tmp/cwd/moonterm-crash.log"));
     }
 
     #[test]
     fn log_file_lives_in_the_local_data_logs_directory() {
         assert_eq!(
             log_file_path_with(Some(PathBuf::from("/tmp/data"))),
-            PathBuf::from("/tmp/data/termy/logs/termy.log")
+            PathBuf::from("/tmp/data/moonterm/logs/moonterm.log")
         );
     }
 
     #[test]
     fn log_file_rotates_once_it_exceeds_the_size_cap() {
         let temp = tempfile::tempdir().expect("tempdir");
-        let path = temp.path().join("logs").join("termy.log");
+        let path = temp.path().join("logs").join("moonterm.log");
         let mut log = RotatingLogFile::open(path.clone(), 16).expect("open log");
 
         log.write_all(b"0123456789\n").expect("first record");
@@ -374,13 +374,13 @@ mod tests {
     #[test]
     fn oversized_log_file_is_rotated_when_opened() {
         let temp = tempfile::tempdir().expect("tempdir");
-        let path = temp.path().join("termy.log");
+        let path = temp.path().join("moonterm.log");
         fs::write(&path, "x".repeat(32)).expect("old log");
 
         let mut log = RotatingLogFile::open(path.clone(), 16).expect("open log");
         log.write_all(b"fresh\n").expect("record");
 
-        assert_eq!(rotated_log_path(&path), temp.path().join("termy.log.1"));
+        assert_eq!(rotated_log_path(&path), temp.path().join("moonterm.log.1"));
         assert_eq!(
             fs::read_to_string(rotated_log_path(&path)).expect("rotated log"),
             "x".repeat(32)
@@ -390,7 +390,7 @@ mod tests {
 
     #[test]
     fn crash_dialog_points_at_the_crash_log() {
-        let path = PathBuf::from("/tmp/data/termy/crash.log");
+        let path = PathBuf::from("/tmp/data/moonterm/crash.log");
         let message = crash_dialog_message(&path, true);
         assert!(message.contains(&path.display().to_string()));
         assert!(message.contains("crash report was saved"));
@@ -415,6 +415,6 @@ mod tests {
         assert!(contents.contains("second panic"));
         assert!(contents.contains("second.rs:3:4"));
         assert!(contents.contains("second trace"));
-        assert_eq!(contents.matches("===== Termy panic =====").count(), 2);
+        assert_eq!(contents.matches("===== MoonTerm panic =====").count(), 2);
     }
 }

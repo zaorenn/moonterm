@@ -9,15 +9,15 @@ use std::{
 use tempfile::NamedTempFile;
 use uuid::Uuid;
 
-pub const KEYRING_SERVICE: &str = "com.lassevestergaard.termy.ssh";
-pub const ASKPASS_MODE_ENV: &str = "TERMY_SSH_ASKPASS";
-pub const ASKPASS_HOST_ID_ENV: &str = "TERMY_SSH_ASKPASS_HOST_ID";
-pub const ASKPASS_SECRET_KIND_ENV: &str = "TERMY_SSH_ASKPASS_SECRET_KIND";
-pub const ASKPASS_PARENT_PID_ENV: &str = "TERMY_SSH_ASKPASS_PARENT_PID";
+pub const KEYRING_SERVICE: &str = "com.lassevestergaard.moonterm.ssh";
+pub const ASKPASS_MODE_ENV: &str = "MOONTERM_SSH_ASKPASS";
+pub const ASKPASS_HOST_ID_ENV: &str = "MOONTERM_SSH_ASKPASS_HOST_ID";
+pub const ASKPASS_SECRET_KIND_ENV: &str = "MOONTERM_SSH_ASKPASS_SECRET_KIND";
+pub const ASKPASS_PARENT_PID_ENV: &str = "MOONTERM_SSH_ASKPASS_PARENT_PID";
 pub const HOSTS_FILE_NAME: &str = "ssh_hosts.json";
 
-const ASKPASS_AUTH_PROMPT_ENV: &str = "TERMY_SSH_ASKPASS_AUTH_PROMPT";
-const ASKPASS_CREDENTIAL_SCOPE_ENV: &str = "TERMY_SSH_ASKPASS_CREDENTIAL_SCOPE";
+const ASKPASS_AUTH_PROMPT_ENV: &str = "MOONTERM_SSH_ASKPASS_AUTH_PROMPT";
+const ASKPASS_CREDENTIAL_SCOPE_ENV: &str = "MOONTERM_SSH_ASKPASS_CREDENTIAL_SCOPE";
 const HOSTS_FILE_VERSION: u32 = 1;
 const MAX_DISPLAY_NAME_BYTES: usize = 100;
 const MAX_HOSTNAME_BYTES: usize = 255;
@@ -631,7 +631,7 @@ fn askpass_environment(
     let executable = executable
         .to_str()
         .filter(|path| !path.is_empty())
-        .ok_or_else(|| "The Termy executable path is not valid UTF-8".to_string())?;
+        .ok_or_else(|| "The MoonTerm executable path is not valid UTF-8".to_string())?;
     let auth_prompt = match &host.authentication {
         SshAuthentication::Key { identity_file } => {
             let path = if let Some(relative) = identity_file.strip_prefix("~/") {
@@ -720,7 +720,7 @@ pub fn parse_askpass_request(
     {
         AskpassPromptKind::Authentication
     } else {
-        return Err("Termy refused an unsupported SSH prompt".to_string());
+        return Err("MoonTerm refused an unsupported SSH prompt".to_string());
     };
     let expected_parent_pid = get_env(ASKPASS_PARENT_PID_ENV)
         .and_then(|value| value.parse::<u32>().ok())
@@ -743,7 +743,7 @@ pub fn resolve_askpass_secret<B: KeyringBackend>(
     backend: B,
 ) -> Result<String, String> {
     if request.prompt_kind() != AskpassPromptKind::Authentication {
-        return Err("Termy refused to read an SSH credential for this prompt".to_string());
+        return Err("MoonTerm refused to read an SSH credential for this prompt".to_string());
     }
     SshSecretStore::new(backend)
         .read_for_scope(
@@ -1250,7 +1250,7 @@ mod tests {
     #[test]
     fn askpass_environment_contains_only_safe_references() {
         let host = password_input().into_host(Uuid::new_v4().to_string());
-        let environment = askpass_environment(Path::new("/Applications/Termy"), 42, &host)
+        let environment = askpass_environment(Path::new("/Applications/MoonTerm"), 42, &host)
             .expect("askpass environment");
         assert_eq!(environment.get(ASKPASS_HOST_ID_ENV), Some(&host.id));
         assert_eq!(
@@ -1280,7 +1280,7 @@ mod tests {
     #[test]
     fn askpass_request_classifies_host_key_confirmation_without_disabling_checks() {
         let host = password_input().into_host(Uuid::new_v4().to_string());
-        let environment = askpass_environment(Path::new("/Applications/Termy"), 42, &host).unwrap();
+        let environment = askpass_environment(Path::new("/Applications/MoonTerm"), 42, &host).unwrap();
         let request = parse_askpass_request(
             |key| environment.get(key).cloned(),
             "Are you sure you want to continue connecting (yes/no/[fingerprint])?",
@@ -1290,7 +1290,7 @@ mod tests {
         assert_eq!(request.prompt_kind, AskpassPromptKind::HostKeyConfirmation);
         assert_eq!(
             resolve_askpass_secret(&request, UnavailableKeyring).unwrap_err(),
-            "Termy refused to read an SSH credential for this prompt"
+            "MoonTerm refused to read an SSH credential for this prompt"
         );
     }
 
@@ -1307,7 +1307,7 @@ mod tests {
             )
             .unwrap();
         let resolve = |host: &SshHost| {
-            let environment = askpass_environment(Path::new("/fixture/termy"), 42, host).unwrap();
+            let environment = askpass_environment(Path::new("/fixture/moonterm"), 42, host).unwrap();
             let request = parse_askpass_request(
                 |key| environment.get(key).cloned(),
                 &format!("{}@{}'s password: ", host.username, host.hostname),
@@ -1371,7 +1371,7 @@ mod tests {
                 SecretUpdate::Set("dummy passphrase".to_string()),
             )
             .unwrap();
-        let environment = askpass_environment(Path::new("/fixture/termy"), 42, &host).unwrap();
+        let environment = askpass_environment(Path::new("/fixture/moonterm"), 42, &host).unwrap();
         let request = parse_askpass_request(
             |key| environment.get(key).cloned(),
             &format!("Enter passphrase for key '{path}': "),
@@ -1421,7 +1421,7 @@ mod tests {
     fn askpass_accepts_only_the_remembered_keys_local_unlock_prompt() {
         let key_path = fixture_key_path("key with spaces");
         let host = key_input(&key_path).into_host(Uuid::new_v4().to_string());
-        let environment = askpass_environment(Path::new("/fixture/termy"), 42, &host).unwrap();
+        let environment = askpass_environment(Path::new("/fixture/moonterm"), 42, &host).unwrap();
         let request =
             |prompt: &str| parse_askpass_request(|key| environment.get(key).cloned(), prompt);
         assert!(request(&format!("Enter passphrase for key '{key_path}': ")).is_ok());
@@ -1443,7 +1443,7 @@ mod tests {
     #[test]
     fn askpass_accepts_only_regular_login_password_prompts_for_remembered_passwords() {
         let host = password_input().into_host(Uuid::new_v4().to_string());
-        let environment = askpass_environment(Path::new("/fixture/termy"), 42, &host).unwrap();
+        let environment = askpass_environment(Path::new("/fixture/moonterm"), 42, &host).unwrap();
         let request = |prompt| parse_askpass_request(|key| environment.get(key).cloned(), prompt);
         assert!(request("deploy@prod.example.com's password: ").is_ok());
         assert!(request("deploy@alternate.example.invalid's password: ").is_err());
@@ -1453,7 +1453,7 @@ mod tests {
     }
 
     #[test]
-    fn openssh_only_enables_termys_helper_with_a_restricted_authentication_method() {
+    fn openssh_only_enables_moonterms_helper_with_a_restricted_authentication_method() {
         for (input, preferred, disabled) in [
             (
                 key_input(&fixture_key_path("key with spaces")),
@@ -1467,7 +1467,7 @@ mod tests {
             ),
         ] {
             let host = input.into_host(Uuid::new_v4().to_string());
-            let launch = remembered_openssh_launch(&host, Path::new("/fixture/termy"), 42).unwrap();
+            let launch = remembered_openssh_launch(&host, Path::new("/fixture/moonterm"), 42).unwrap();
             let options = launch
                 .args
                 .windows(2)
@@ -1488,7 +1488,7 @@ mod tests {
     #[test]
     fn remembered_key_requires_an_unambiguous_path_but_interactive_ssh_still_works() {
         let host = key_input("relative-key").into_host(Uuid::new_v4().to_string());
-        assert!(remembered_openssh_launch(&host, Path::new("/fixture/termy"), 42).is_err());
+        assert!(remembered_openssh_launch(&host, Path::new("/fixture/moonterm"), 42).is_err());
         assert!(openssh_launch(&host).is_ok());
     }
 }

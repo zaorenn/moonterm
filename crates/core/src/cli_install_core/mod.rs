@@ -237,7 +237,7 @@ fn parse_install_cli_shell(shell: &str) -> Option<InstallShell> {
 fn install_cli_profile_path(shell: InstallShell, home_dir: &Path) -> PathBuf {
     match shell {
         InstallShell::Zsh => home_dir.join(".zshrc"),
-        // Termy starts bash as a login shell on macOS and as a non-login
+        // MoonTerm starts bash as a login shell on macOS and as a non-login
         // interactive shell on Linux (see `login_shell_args`).
         InstallShell::Bash if cfg!(target_os = "macos") => bash_login_profile_path(home_dir),
         InstallShell::Bash => home_dir.join(".bashrc"),
@@ -266,16 +266,16 @@ fn bash_login_profile_path(home_dir: &Path) -> PathBuf {
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn install_cli_profile_block(shell: InstallShell, install_dir: &str) -> String {
-    const START: &str = "# >>> termy cli path >>>";
-    const END: &str = "# <<< termy cli path <<<";
+    const START: &str = "# >>> moonterm cli path >>>";
+    const END: &str = "# <<< moonterm cli path <<<";
 
     match shell {
         InstallShell::Zsh | InstallShell::Bash => format!(
-            "{START}\n# Added by Termy Install CLI\nTERMY_CLI_PATH={}\ncase \":$PATH:\" in\n  *\":$TERMY_CLI_PATH:\"*) ;;\n  *) export PATH=\"$TERMY_CLI_PATH:$PATH\" ;;\nesac\n{END}",
+            "{START}\n# Added by MoonTerm Install CLI\nMOONTERM_CLI_PATH={}\ncase \":$PATH:\" in\n  *\":$MOONTERM_CLI_PATH:\"*) ;;\n  *) export PATH=\"$MOONTERM_CLI_PATH:$PATH\" ;;\nesac\n{END}",
             single_quote_shell_value(install_dir)
         ),
         InstallShell::Fish => format!(
-            "{START}\n# Added by Termy Install CLI\nset -l termy_cli_path {}\nif not contains -- $termy_cli_path $PATH\n    set -gx PATH $termy_cli_path $PATH\nend\n{END}",
+            "{START}\n# Added by MoonTerm Install CLI\nset -l moonterm_cli_path {}\nif not contains -- $moonterm_cli_path $PATH\n    set -gx PATH $moonterm_cli_path $PATH\nend\n{END}",
             double_quote_fish_value(install_dir)
         ),
     }
@@ -285,11 +285,11 @@ fn install_cli_profile_block(shell: InstallShell, install_dir: &str) -> String {
 fn install_cli_session_command(shell: InstallShell, install_dir: &str) -> String {
     match shell {
         InstallShell::Zsh | InstallShell::Bash => format!(
-            "TERMY_CLI_PATH={}; case \":$PATH:\" in *\":$TERMY_CLI_PATH:\"*) ;; *) export PATH=\"$TERMY_CLI_PATH:$PATH\" ;; esac",
+            "MOONTERM_CLI_PATH={}; case \":$PATH:\" in *\":$MOONTERM_CLI_PATH:\"*) ;; *) export PATH=\"$MOONTERM_CLI_PATH:$PATH\" ;; esac",
             single_quote_shell_value(install_dir)
         ),
         InstallShell::Fish => format!(
-            "set -l termy_cli_path {}; if not contains -- $termy_cli_path $PATH; set -gx PATH $termy_cli_path $PATH; end",
+            "set -l moonterm_cli_path {}; if not contains -- $moonterm_cli_path $PATH; set -gx PATH $moonterm_cli_path $PATH; end",
             double_quote_fish_value(install_dir)
         ),
     }
@@ -306,7 +306,7 @@ fn install_cli_session_command(shell: InstallShell, install_dir: &str) -> String
 fn ensure_install_cli_profile_block(profile_path: &Path, block: &str) -> Result<bool, String> {
     use std::io::{Read, Write};
 
-    const START: &str = "# >>> termy cli path >>>";
+    const START: &str = "# >>> moonterm cli path >>>";
 
     // Update the file a symlinked profile points at (stow, chezmoi,
     // home-manager), creating the parent of a dangling link's target first.
@@ -456,15 +456,15 @@ fn paths_match_with_canonicalization(path_a: &Path, path_b: &Path) -> bool {
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 fn resolve_install_cli_target_for_unix(home_dir: Option<&Path>) -> (PathBuf, bool) {
     if let Some(home_dir) = home_dir {
-        (home_dir.join(".local").join("bin").join("termy"), false)
+        (home_dir.join(".local").join("bin").join("moonterm"), false)
     } else {
-        (PathBuf::from("/usr/local/bin/termy"), true)
+        (PathBuf::from("/usr/local/bin/moonterm"), true)
     }
 }
 
 #[cfg(target_os = "windows")]
 fn resolve_install_cli_target_for_windows(local_app_data: Option<&Path>) -> Option<PathBuf> {
-    local_app_data.map(|path| path.join("Termy").join("bin").join("termy.exe"))
+    local_app_data.map(|path| path.join("MoonTerm").join("bin").join("moonterm.exe"))
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -554,8 +554,8 @@ fn install_cli_binary() -> Result<PathBuf, String> {
 }
 
 /// Copies the bundled CLI to `target` unless an identical copy is already
-/// there. A running `termy.exe` can't be overwritten but can be renamed, so a
-/// failed overwrite moves the old copy to `termy.exe.old` first.
+/// there. A running `moonterm.exe` can't be overwritten but can be renamed, so a
+/// failed overwrite moves the old copy to `moonterm.exe.old` first.
 #[cfg(target_os = "windows")]
 fn install_windows_cli_copy(source: &Path, target: &Path) -> Result<(), String> {
     if let Some(parent) = target.parent() {
@@ -583,7 +583,7 @@ fn install_windows_cli_copy(source: &Path, target: &Path) -> Result<(), String> 
 
     std::fs::rename(target, &previous).map_err(|error| {
         format!(
-            "Failed to replace {} ({copy_error}); close running termy commands and retry: {error}",
+            "Failed to replace {} ({copy_error}); close running moonterm commands and retry: {error}",
             target.display()
         )
     })?;
@@ -620,7 +620,7 @@ fn windows_installed_cli_needs_refresh(target: &Path) -> bool {
 }
 
 /// The copied CLI can't find the GUI beside itself, so record which GUI
-/// installed it. Best-effort: `termy open` also checks the installer's
+/// installed it. Best-effort: `moonterm open` also checks the installer's
 /// registry entries and the default install directories.
 #[cfg(target_os = "windows")]
 fn write_windows_app_path_marker(target: &Path) {
@@ -632,32 +632,32 @@ fn write_windows_app_path_marker(target: &Path) {
     let is_cli = app
         .file_stem()
         .and_then(OsStr::to_str)
-        .is_some_and(|stem| stem.eq_ignore_ascii_case("termy-cli"));
+        .is_some_and(|stem| stem.eq_ignore_ascii_case("moonterm-cli"));
     let Some(app) = app.to_str().filter(|_| !is_cli) else {
         return;
     };
     let marker = target.with_file_name(WINDOWS_APP_PATH_MARKER);
     if let Err(error) = std::fs::write(&marker, app) {
         log::warn!(
-            "Failed to record the Termy app path in {}: {error}",
+            "Failed to record the MoonTerm app path in {}: {error}",
             marker.display()
         );
     }
 }
 
 /// Written next to the installed Windows CLI; holds the absolute path of the
-/// Termy GUI that installed it.
+/// MoonTerm GUI that installed it.
 #[cfg(target_os = "windows")]
-pub const WINDOWS_APP_PATH_MARKER: &str = "termy-app-path.txt";
+pub const WINDOWS_APP_PATH_MARKER: &str = "moonterm-app-path.txt";
 
 #[cfg(target_os = "windows")]
-const WINDOWS_APP_EXE_NAME: &str = "termy.exe";
+const WINDOWS_APP_EXE_NAME: &str = "moonterm.exe";
 
 #[cfg(target_os = "windows")]
 const WINDOWS_APP_PATHS_KEY: &str =
-    r"Software\Microsoft\Windows\CurrentVersion\App Paths\termy.exe";
+    r"Software\Microsoft\Windows\CurrentVersion\App Paths\moonterm.exe";
 
-/// Inno Setup's uninstall entry; the GUID is `AppId` in scripts/installer/termy.iss.
+/// Inno Setup's uninstall entry; the GUID is `AppId` in scripts/installer/moonterm.iss.
 #[cfg(target_os = "windows")]
 const WINDOWS_INNO_UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{7D3DD34B-5F8F-4D7B-BBC9-0F54B4C89142}_is1";
 
@@ -665,7 +665,7 @@ const WINDOWS_INNO_UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVer
 const WINDOWS_USER_ENVIRONMENT_KEY: &str = "Environment";
 
 /// Where a Windows CLI that isn't next to the GUI (the copy Install CLI puts in
-/// `%LOCALAPPDATA%\Termy\bin`) should look for it, most specific first: the
+/// `%LOCALAPPDATA%\MoonTerm\bin`) should look for it, most specific first: the
 /// marker written at install time, the installer's registry entries, then the
 /// default install directories. Entries may not exist; callers must also skip
 /// any entry that is the CLI itself.
@@ -707,9 +707,9 @@ pub fn windows_app_binary_candidates(cli_dir: &Path) -> Vec<PathBuf> {
     }
 
     for (var, relative) in [
-        ("ProgramW6432", "Termy"),
-        ("ProgramFiles", "Termy"),
-        ("LOCALAPPDATA", r"Programs\Termy"),
+        ("ProgramW6432", "MoonTerm"),
+        ("ProgramFiles", "MoonTerm"),
+        ("LOCALAPPDATA", r"Programs\MoonTerm"),
     ] {
         if let Some(base) = std::env::var_os(var).filter(|value| !value.is_empty()) {
             let candidate = PathBuf::from(base)
@@ -913,7 +913,7 @@ fn install_cli_binary() -> Result<PathBuf, String> {
 
 fn find_cli_binary() -> Result<PathBuf, String> {
     let exe_path = std::env::current_exe()
-        .map_err(|error| format!("Failed to resolve the Termy executable: {error}"))?;
+        .map_err(|error| format!("Failed to resolve the MoonTerm executable: {error}"))?;
     let exe_dir = exe_path
         .parent()
         .ok_or("Failed to get executable directory")?;
@@ -922,16 +922,16 @@ fn find_cli_binary() -> Result<PathBuf, String> {
         .into_iter()
         .find(|path| path.exists())
         .ok_or_else(|| {
-            "CLI binary not found. Make sure to build it with: cargo build -p termy_cli".to_string()
+            "CLI binary not found. Make sure to build it with: cargo build -p moonterm_cli".to_string()
         })
 }
 
 /// Where the CLI may be, relative to the running executable only: next to it
 /// (app bundles, packages, `cargo run`), or in the other profile of the same
 /// cargo target dir. Never relative to the current directory, so starting
-/// Termy inside a checkout can't install that checkout's `target/` binary.
+/// MoonTerm inside a checkout can't install that checkout's `target/` binary.
 fn cli_binary_candidates(exe_dir: &Path) -> Vec<PathBuf> {
-    let cli_name = format!("termy-cli{}", std::env::consts::EXE_SUFFIX);
+    let cli_name = format!("moonterm-cli{}", std::env::consts::EXE_SUFFIX);
     let mut candidates = vec![exe_dir.join(&cli_name)];
     if let Some(target_dir) = exe_dir
         .parent()

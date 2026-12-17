@@ -2,7 +2,7 @@
 
 This follow-up fixes the 14 reproduced or source-traced findings from the
 terminal engine audit. Each fix was committed and pushed separately to
-[PR #402](https://github.com/termylabs/termy/pull/402), starting from `308bc090`.
+[PR #402](https://github.com/moontermlabs/moonterm/pull/402), starting from `308bc090`.
 Review corrections cover Unicode search coordinates, hidden-cursor graphics
 invalidation, and repeated legacy PNG serialization.
 

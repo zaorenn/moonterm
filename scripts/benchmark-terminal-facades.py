@@ -45,9 +45,9 @@ def measure(binary, label, case, pair, order, args):
     if args.consume_damage:
         command.append("--consume-damage")
     env = os.environ.copy()
-    env.pop("TERMY_CORE_TEST_BACKEND", None)
+    env.pop("MOONTERM_CORE_TEST_BACKEND", None)
     if label == "baseline":
-        env["TERMY_CORE_TEST_BACKEND"] = "alacritty"
+        env["MOONTERM_CORE_TEST_BACKEND"] = "alacritty"
     result = subprocess.run(
         command, env=env, capture_output=True, text=True,
         encoding="utf-8", errors="replace", timeout=args.timeout, check=False,

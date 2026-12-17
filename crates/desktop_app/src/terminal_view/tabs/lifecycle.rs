@@ -546,9 +546,9 @@ impl TerminalView {
         };
         let remembered_launch = if saved_secret_available {
             let launch = std::env::current_exe()
-                .map_err(|error| format!("Unable to locate the Termy executable: {error}"))
+                .map_err(|error| format!("Unable to locate the MoonTerm executable: {error}"))
                 .and_then(|executable| {
-                    termy_core::ssh_core::remembered_openssh_launch(
+                    moonterm_core::ssh_core::remembered_openssh_launch(
                         &host,
                         &executable,
                         std::process::id(),
@@ -568,7 +568,7 @@ impl TerminalView {
             None
         };
         let process = match remembered_launch
-            .map_or_else(|| termy_core::ssh_core::openssh_launch(&host), Ok)
+            .map_or_else(|| moonterm_core::ssh_core::openssh_launch(&host), Ok)
         {
             Ok(process) => process,
             Err(error) => {
@@ -771,7 +771,7 @@ impl TerminalView {
     /// The single policy for `inactive_tab_scrollback`. A local pane in an
     /// inactive tab drops to the cap to save memory. A session-host pane keeps
     /// the full limit: its history lives in the shared host, where a cap
-    /// would trim it permanently for every client, also after Termy quits.
+    /// would trim it permanently for every client, also after MoonTerm quits.
     pub(in crate::terminal_view) fn scrollback_options_for_pane(
         &self,
         terminal: &Terminal,
@@ -1528,7 +1528,7 @@ impl TerminalView {
         tab_shell_integration: TabTitleShellIntegration,
         terminal_runtime: TerminalRuntimeConfig,
         launch: Option<TerminalLaunch>,
-        multiplexer: Option<termy_core::multiplexer::SessionClient>,
+        multiplexer: Option<moonterm_core::multiplexer::SessionClient>,
     ) -> Result<Terminal, String> {
         Terminal::new_native_with_launch(
             size,
@@ -2397,7 +2397,7 @@ mod tests {
         let base = TerminalRuntimeConfig {
             shell: Some(r"C:\tools\custom-shell.exe".to_string()),
             windows_shell: RuntimeWindowsShell::Cmd,
-            term: "termy-test".to_string(),
+            term: "moonterm-test".to_string(),
             ..TerminalRuntimeConfig::default()
         };
 
@@ -2405,7 +2405,7 @@ mod tests {
 
         assert_eq!(runtime.shell, None);
         assert_eq!(runtime.windows_shell, RuntimeWindowsShell::PowerShellCore);
-        assert_eq!(runtime.term, "termy-test");
+        assert_eq!(runtime.term, "moonterm-test");
     }
 
     #[test]

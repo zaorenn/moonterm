@@ -1,7 +1,7 @@
 use anyhow::{Context, Result, anyhow};
 use std::collections::HashMap;
 
-use termy_core::tmux_control_core::types::{
+use moonterm_core::tmux_control_core::types::{
     TmuxPaneMouseMode, TmuxPaneState, TmuxSessionSummary, TmuxSnapshot, TmuxWindowState,
 };
 
@@ -410,7 +410,7 @@ mod tests {
              %2{sep}@2{sep}$1{sep}1{sep}0{sep}0{sep}60{sep}24{sep}7{sep}2{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/work{sep}sleep\n\
              %3{sep}@2{sep}$1{sep}0{sep}61{sep}0{sep}19{sep}24{sep}3{sep}8{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/work{sep}zsh\n",
         );
-        let snapshot = parse_snapshot("termy", windows.as_str(), panes.as_str()).expect("snapshot");
+        let snapshot = parse_snapshot("moonterm", windows.as_str(), panes.as_str()).expect("snapshot");
         assert_eq!(snapshot.windows.len(), 2);
         assert_eq!(snapshot.windows[0].id, "@1");
         assert_eq!(snapshot.windows[0].panes.len(), 1);
@@ -434,7 +434,7 @@ mod tests {
         let panes = format!(
             "%1{sep}@1{sep}$1{sep}1{sep}0{sep}0{sep}80{sep}24{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/tmp\\x1fdir\\x09tab{sep}cmd\\x0awith-nl\\x1fpart\n",
         );
-        let snapshot = parse_snapshot("termy", windows.as_str(), panes.as_str()).expect("snapshot");
+        let snapshot = parse_snapshot("moonterm", windows.as_str(), panes.as_str()).expect("snapshot");
         assert_eq!(snapshot.windows[0].name, "name\twith-tab\x1fwindow");
         assert_eq!(snapshot.windows[0].layout, "layout\x1fgrid");
         assert_eq!(
@@ -455,7 +455,7 @@ mod tests {
         let panes = format!(
             "%1{sep}@1{sep}$1{sep}1{sep}0{sep}0{sep}80{sep}24{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/tmp\\011dir\\037tab{sep}cmd\\012with-nl\\037part\n",
         );
-        let snapshot = parse_snapshot("termy", windows.as_str(), panes.as_str()).expect("snapshot");
+        let snapshot = parse_snapshot("moonterm", windows.as_str(), panes.as_str()).expect("snapshot");
         assert_eq!(snapshot.windows[0].name, "name\twith-tab\x1fwindow");
         assert_eq!(snapshot.windows[0].layout, "layout\x1fgrid");
         assert_eq!(
@@ -477,7 +477,7 @@ mod tests {
         let panes = format!(
             "%1{sep}@1{sep}$1{sep}1{sep}0{sep}0{sep}149{sep}39{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/tmp{sep}zsh\n"
         );
-        let snapshot = parse_snapshot("termy", windows.as_str(), panes.as_str()).expect("snapshot");
+        let snapshot = parse_snapshot("moonterm", windows.as_str(), panes.as_str()).expect("snapshot");
         assert_eq!(
             snapshot.windows[0].layout,
             "aeea,149x39,0,0{74x39,0,0[74x19,0,0,0,74x19,0,20,2],74x39,75,0,1}"
@@ -492,7 +492,7 @@ mod tests {
         let panes = format!(
             "%1{sep}@1{sep}$1{sep}1{sep}0{sep}0{sep}80{sep}24{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/tmp\\ path\\[x\\]\\(y\\){sep}cmd\\ \\\"quoted\\\"\\ and\\ symbols\\*\\?\n",
         );
-        let snapshot = parse_snapshot("termy", windows.as_str(), panes.as_str()).expect("snapshot");
+        let snapshot = parse_snapshot("moonterm", windows.as_str(), panes.as_str()).expect("snapshot");
         assert_eq!(snapshot.windows[0].name, "name[a](b) c*d?e");
         assert_eq!(snapshot.windows[0].panes[0].current_path, "/tmp path[x](y)");
         assert_eq!(
@@ -508,7 +508,7 @@ mod tests {
         let panes = format!(
             "%1{sep}@1{sep}$1{sep}1{sep}0{sep}0{sep}80{sep}24{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/tmp{sep}zsh\n"
         );
-        let error = parse_snapshot("termy", windows.as_str(), panes.as_str()).unwrap_err();
+        let error = parse_snapshot("moonterm", windows.as_str(), panes.as_str()).unwrap_err();
         assert!(error.to_string().contains("expected 6 fields, got 7"));
     }
 
@@ -519,7 +519,7 @@ mod tests {
         let panes = format!(
             "%1{sep}@1{sep}$1{sep}1{sep}0{sep}0{sep}80{sep}24{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/tmp{sep}zsh\n"
         );
-        let error = parse_snapshot("termy", windows.as_str(), panes.as_str()).unwrap_err();
+        let error = parse_snapshot("moonterm", windows.as_str(), panes.as_str()).unwrap_err();
         assert!(error.to_string().contains("invalid hex escape"));
     }
 
@@ -552,7 +552,7 @@ mod tests {
             r"/tmp/x\\101\011tab",
             "zsh",
         ]);
-        let snapshot = parse_snapshot("termy", &windows, &panes).expect("snapshot");
+        let snapshot = parse_snapshot("moonterm", &windows, &panes).expect("snapshot");
         assert_eq!(snapshot.windows[0].name, r"a\101");
         assert_eq!(snapshot.windows[0].layout, "lay out");
         assert_eq!(
@@ -584,7 +584,7 @@ mod tests {
             r"/tmp/a\377b",
             r"z\377sh",
         ]);
-        let snapshot = parse_snapshot("termy", &windows, &panes).expect("snapshot");
+        let snapshot = parse_snapshot("moonterm", &windows, &panes).expect("snapshot");
         assert_eq!(snapshot.windows[0].name, "a\u{fffd}b");
         let pane = &snapshot.windows[0].panes[0];
         // No directory has the replacement-character name, so the path is unknown.
@@ -595,7 +595,7 @@ mod tests {
         let sep = SNAPSHOT_FIELD_SEP.to_string();
         let raw_windows = windows.replace("\\037", &sep);
         let raw_panes = panes.replace("\\037", &sep);
-        let raw = parse_snapshot("termy", &raw_windows, &raw_panes).expect("raw snapshot");
+        let raw = parse_snapshot("moonterm", &raw_windows, &raw_panes).expect("raw snapshot");
         assert_eq!(raw.windows[0].name, "a\u{fffd}b");
         assert_eq!(raw.windows[0].panes[0].current_path, "");
     }
@@ -628,7 +628,7 @@ mod tests {
             "%1{sep}@1{sep}$1{sep}1{sep}0{sep}0{sep}80{sep}24{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/tmp{sep}zsh\n\
              %2{sep}@2{sep}$1{sep}0{sep}0{sep}0{sep}80{sep}24{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}0{sep}/tmp{sep}zsh\n"
         );
-        let snapshot = parse_snapshot("termy", windows.as_str(), panes.as_str()).expect("snapshot");
+        let snapshot = parse_snapshot("moonterm", windows.as_str(), panes.as_str()).expect("snapshot");
         assert_eq!(snapshot.windows.len(), 1);
         assert_eq!(snapshot.windows[0].id, "@1");
         assert_eq!(snapshot.windows[0].panes.len(), 1);

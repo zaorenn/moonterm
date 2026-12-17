@@ -1,5 +1,5 @@
 use std::sync::{RwLock, RwLockReadGuard};
-use termy_core::{
+use moonterm_core::{
     DetectedLink, DetectedViewportLink, KittyGraphicsRenderPlacement, Terminal,
     TerminalClipboardLocation, TerminalClipboardReadRequest, TerminalClipboardReadResult,
     TerminalClipboardTarget, TerminalClipboardWriteRequest, TerminalClipboardWriteResult,
@@ -174,7 +174,7 @@ impl<H: TerminalReplyHost> TerminalReplyHost for PaneReplyHost<'_, H> {
 #[cfg(test)]
 mod tests {
     use super::PaneTerminal;
-    use termy_core::{TerminalClipboardLocation, TerminalOptions, TerminalSize};
+    use moonterm_core::{TerminalClipboardLocation, TerminalOptions, TerminalSize};
 
     fn test_term_options(scrollback_history: usize) -> TerminalOptions {
         TerminalOptions {
@@ -599,16 +599,16 @@ mod tests {
         struct Host {
             reads: usize,
         }
-        impl termy_core::TerminalReplyHost for Host {
-            fn load_clipboard(&mut self, _: termy_core::TerminalClipboardTarget) -> Option<String> {
+        impl moonterm_core::TerminalReplyHost for Host {
+            fn load_clipboard(&mut self, _: moonterm_core::TerminalClipboardTarget) -> Option<String> {
                 None
             }
             fn read_clipboard(
                 &mut self,
-                _: termy_core::TerminalClipboardReadRequest,
-            ) -> termy_core::TerminalClipboardReadResult {
+                _: moonterm_core::TerminalClipboardReadRequest,
+            ) -> moonterm_core::TerminalClipboardReadResult {
                 self.reads += 1;
-                termy_core::TerminalClipboardReadResult::Denied
+                moonterm_core::TerminalClipboardReadResult::Denied
             }
         }
         let terminal = PaneTerminal::new(TerminalSize::default(), TerminalOptions::default());
@@ -631,16 +631,16 @@ mod tests {
         struct Host {
             permissions: Vec<bool>,
         }
-        impl termy_core::TerminalReplyHost for Host {
-            fn load_clipboard(&mut self, _: termy_core::TerminalClipboardTarget) -> Option<String> {
+        impl moonterm_core::TerminalReplyHost for Host {
+            fn load_clipboard(&mut self, _: moonterm_core::TerminalClipboardTarget) -> Option<String> {
                 None
             }
             fn read_clipboard(
                 &mut self,
-                request: termy_core::TerminalClipboardReadRequest,
-            ) -> termy_core::TerminalClipboardReadResult {
+                request: moonterm_core::TerminalClipboardReadRequest,
+            ) -> moonterm_core::TerminalClipboardReadResult {
                 self.permissions.push(request.permission_granted);
-                termy_core::TerminalClipboardReadResult::Denied
+                moonterm_core::TerminalClipboardReadResult::Denied
             }
         }
         let terminal = PaneTerminal::new(TerminalSize::default(), TerminalOptions::default());

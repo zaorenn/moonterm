@@ -1,5 +1,5 @@
 //! macOS updates go through Sparkle. Release builds embed `Sparkle.framework`
-//! in `Termy.app/Contents/Frameworks` (see `scripts/build-dmg.sh`), and it is
+//! in `MoonTerm.app/Contents/Frameworks` (see `scripts/build-dmg.sh`), and it is
 //! loaded at runtime so development builds without it still launch. Sparkle
 //! brings its own update UI and check schedule; the feed URL and EdDSA public
 //! key live in the bundle's Info.plist.

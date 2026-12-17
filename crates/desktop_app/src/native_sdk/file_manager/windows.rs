@@ -11,7 +11,7 @@ use windows::Win32::System::Registry::{
 };
 use windows::core::{PCWSTR, w};
 
-const VERB: &str = "TermyOpenTab";
+const VERB: &str = "MoonTermOpenTab";
 
 struct RegistryKey(HKEY);
 

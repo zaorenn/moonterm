@@ -78,11 +78,11 @@ impl TerminalView {
     pub(crate) fn clamp_workspace_sidebar_width(width: f32) -> f32 {
         if width.is_finite() {
             width.clamp(
-                termy_core::config_core::MIN_SIDEBAR_WIDTH,
-                termy_core::config_core::MAX_SIDEBAR_WIDTH,
+                moonterm_core::config_core::MIN_SIDEBAR_WIDTH,
+                moonterm_core::config_core::MAX_SIDEBAR_WIDTH,
             )
         } else {
-            termy_core::config_core::DEFAULT_SIDEBAR_WIDTH
+            moonterm_core::config_core::DEFAULT_SIDEBAR_WIDTH
         }
     }
 
@@ -182,7 +182,7 @@ impl TerminalView {
         };
         if (self.workspace_sidebar_width - drag.start_width).abs() >= 1.0
             && let Err(error) = crate::config::set_root_setting(
-                termy_core::config_core::RootSettingId::SidebarWidth,
+                moonterm_core::config_core::RootSettingId::SidebarWidth,
                 &format!("{:.0}", self.workspace_sidebar_width),
             )
         {
@@ -1114,16 +1114,16 @@ mod tests {
     fn workspace_sidebar_width_clamps_to_configured_bounds() {
         assert_eq!(
             TerminalView::clamp_workspace_sidebar_width(1.0),
-            termy_core::config_core::MIN_SIDEBAR_WIDTH
+            moonterm_core::config_core::MIN_SIDEBAR_WIDTH
         );
         assert_eq!(TerminalView::clamp_workspace_sidebar_width(240.0), 240.0);
         assert_eq!(
             TerminalView::clamp_workspace_sidebar_width(10_000.0),
-            termy_core::config_core::MAX_SIDEBAR_WIDTH
+            moonterm_core::config_core::MAX_SIDEBAR_WIDTH
         );
         assert_eq!(
             TerminalView::clamp_workspace_sidebar_width(f32::NAN),
-            termy_core::config_core::DEFAULT_SIDEBAR_WIDTH
+            moonterm_core::config_core::DEFAULT_SIDEBAR_WIDTH
         );
     }
 
@@ -1141,27 +1141,27 @@ mod tests {
     #[test]
     fn stashed_title_running_update_tracks_command_and_prompt_events() {
         assert_eq!(
-            TerminalView::stashed_title_running_update("termy;", "termy; command: cargo build"),
+            TerminalView::stashed_title_running_update("moonterm;", "moonterm; command: cargo build"),
             Some((true, Some("cargo build".to_string())))
         );
         assert_eq!(
-            TerminalView::stashed_title_running_update("termy;", "termy; prompt: ~/dev"),
+            TerminalView::stashed_title_running_update("moonterm;", "moonterm; prompt: ~/dev"),
             Some((false, None))
         );
         assert_eq!(
-            TerminalView::stashed_title_running_update("termy;", "termy; title: hello"),
+            TerminalView::stashed_title_running_update("moonterm;", "moonterm; title: hello"),
             None
         );
         assert_eq!(
-            TerminalView::stashed_title_running_update("termy;", "plain shell title"),
+            TerminalView::stashed_title_running_update("moonterm;", "plain shell title"),
             None
         );
         assert_eq!(
-            TerminalView::stashed_title_running_update("termy;", "termy; command:  "),
+            TerminalView::stashed_title_running_update("moonterm;", "moonterm; command:  "),
             None
         );
         assert_eq!(
-            TerminalView::stashed_title_running_update("", "termy; command: cargo build"),
+            TerminalView::stashed_title_running_update("", "moonterm; command: cargo build"),
             None
         );
     }
@@ -1249,7 +1249,7 @@ mod tests {
     /// With reverse video (DECSCNM) on, a pane draws its query foreground as
     /// the default background, so its palette shows which query colors (the
     /// OSC 10/11 answers) the pane was given.
-    fn query_foreground(pane: &TerminalPane) -> Option<termy_core::TerminalColor> {
+    fn query_foreground(pane: &TerminalPane) -> Option<moonterm_core::TerminalColor> {
         let Terminal::Native(native) = pane.terminal() else {
             panic!("native test terminal required");
         };

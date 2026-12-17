@@ -5,11 +5,11 @@ use clap::{Parser, Subcommand};
 mod commands;
 
 #[derive(Parser)]
-#[command(name = "termy")]
-#[command(about = "Termy terminal emulator CLI", long_about = None)]
+#[command(name = "moonterm")]
+#[command(about = "MoonTerm terminal emulator CLI", long_about = None)]
 #[command(version)]
 struct Cli {
-    /// Open Termy with this working directory
+    /// Open MoonTerm with this working directory
     #[arg(
         long = "working-directory",
         value_name = "PATH",
@@ -25,7 +25,7 @@ struct Cli {
     #[arg(long, conflicts_with = "new_window")]
     new_tab: bool,
 
-    /// Open Termy with this working directory
+    /// Open MoonTerm with this working directory
     #[arg(value_name = "PATH")]
     path: Option<PathBuf>,
 
@@ -101,7 +101,7 @@ enum PluginCommand {
     /// Install a plugin from a local directory or GitHub repository
     #[command(
         visible_alias = "install",
-        after_help = termy_core::plugin_runtime::PLUGIN_FULL_ACCESS_WARNING
+        after_help = moonterm_core::plugin_runtime::PLUGIN_FULL_ACCESS_WARNING
     )]
     Add {
         /// Local plugin directory, GitHub repository, or /tree/<ref>/<path> URL
@@ -160,7 +160,7 @@ enum PluginCommand {
     },
 
     /// Update an installed GitHub plugin
-    #[command(after_help = termy_core::plugin_runtime::PLUGIN_FULL_ACCESS_WARNING)]
+    #[command(after_help = moonterm_core::plugin_runtime::PLUGIN_FULL_ACCESS_WARNING)]
     Update {
         /// Installed plugin ID
         id: String,
@@ -185,7 +185,7 @@ fn main() {
         let result = std::env::args_os()
             .nth(2)
             .ok_or_else(|| anyhow::anyhow!("session directory required"))
-            .and_then(|root| termy_core::multiplexer::run_host(std::path::Path::new(&root)));
+            .and_then(|root| moonterm_core::multiplexer::run_host(std::path::Path::new(&root)));
         if let Err(error) = result {
             eprintln!("session host failed: {error:#}");
             std::process::exit(1);
@@ -194,7 +194,7 @@ fn main() {
     }
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
-        // Scripts read `termy mux` failures as JSON, argument errors too.
+        // Scripts read `moonterm mux` failures as JSON, argument errors too.
         Err(error)
             if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("mux")) =>
         {

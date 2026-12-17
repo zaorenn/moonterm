@@ -43,9 +43,9 @@ impl Default for WorkingDirFallback {
 /// Value advertised to child processes through `TERM_PROGRAM`.
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TermProgram {
-    Termy,
+    MoonTerm,
     /// Claude Code and similar CLIs gate terminal progress escape sequences on
-    /// known terminal identities. Termy supports Ghostty's OSC progress
+    /// known terminal identities. MoonTerm supports Ghostty's OSC progress
     /// protocol, so this advertises that compatibility while keeping TERM
     /// conservative for terminfo.
     #[default]
@@ -57,7 +57,7 @@ impl std::str::FromStr for TermProgram {
 
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.trim().to_ascii_lowercase().as_str() {
-            "termy" => Ok(Self::Termy),
+            "moonterm" => Ok(Self::MoonTerm),
             "ghostty" => Ok(Self::Ghostty),
             _ => Err(()),
         }
@@ -67,7 +67,7 @@ impl std::str::FromStr for TermProgram {
 impl TermProgram {
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Termy => "termy",
+            Self::MoonTerm => "moonterm",
             Self::Ghostty => "ghostty",
         }
     }

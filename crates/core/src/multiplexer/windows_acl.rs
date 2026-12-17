@@ -270,7 +270,7 @@ fn not_private(path: &Path) -> anyhow::Error {
 /// Checks the session directory opened by [`open_directory`]: it must be
 /// owned by this user, SYSTEM or the administrators. If its DACL grants
 /// anyone else access, it is replaced with a protected one granting full
-/// control to this user and SYSTEM only (as for a directory an older Termy
+/// control to this user and SYSTEM only (as for a directory an older MoonTerm
 /// created, or one created under `C:\`), and the directory is refused if
 /// that is not allowed.
 pub(crate) fn secure_directory(directory: &File, path: &Path) -> anyhow::Result<()> {

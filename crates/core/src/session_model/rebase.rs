@@ -405,7 +405,7 @@ mod tests {
             .collect()
     }
 
-    /// `termy mux create` added a tab while the view opened its own tab.
+    /// `moonterm mux create` added a tab while the view opened its own tab.
     #[test]
     fn host_and_local_new_tabs_are_both_kept() {
         let base = session(vec![workspace("Work", vec![tab(&["a"])])]);
@@ -434,7 +434,7 @@ mod tests {
         assert_eq!(rebase_session(&local, &local, &merged), merged);
     }
 
-    /// `termy mux split` on a tab, then a desktop change elsewhere.
+    /// `moonterm mux split` on a tab, then a desktop change elsewhere.
     #[test]
     fn host_splits_survive_a_local_new_tab() {
         let base = session(vec![workspace("Work", vec![tab(&["a"])])]);
@@ -449,7 +449,7 @@ mod tests {
         assert_eq!(merged.workspaces[0].tabs[0].panes[1].left, 40);
     }
 
-    /// `termy mux close` removed a pane while the view pinned a tab.
+    /// `moonterm mux close` removed a pane while the view pinned a tab.
     #[test]
     fn host_closures_survive_local_edits() {
         let base = session(vec![workspace("Work", vec![tab(&["a"]), tab(&["b", "c"])])]);

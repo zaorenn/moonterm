@@ -2,7 +2,7 @@ use super::super::*;
 use super::layout::TabStripGeometry;
 
 impl TerminalView {
-    /// Termy-style spacing; the strip itself passes its geometry's spacing.
+    /// MoonTerm-style spacing; the strip itself passes its geometry's spacing.
     #[cfg(test)]
     pub(crate) fn unified_titlebar_tab_shell_hit_test(
         pointer_x: f32,

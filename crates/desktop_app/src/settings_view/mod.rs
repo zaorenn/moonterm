@@ -17,13 +17,13 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
 };
 use std::time::{Duration, Instant};
-use termy_core::command_core::CommandId;
-use termy_core::config_core::{
+use moonterm_core::command_core::CommandId;
+use moonterm_core::config_core::{
     RootSettingId, RootSettingValueKind, SettingsSection as CoreSettingsSection,
     color_setting_from_key, color_setting_specs, format_line_height, root_setting_default_value,
     root_setting_enum_choices, root_setting_from_key, root_setting_specs, root_setting_value_kind,
 };
-use termy_core::plugin_runtime::{InstalledPlugin, PluginRuntime, PluginSettingState};
+use moonterm_core::plugin_runtime::{InstalledPlugin, PluginRuntime, PluginSettingState};
 
 mod colors;
 mod components;
@@ -167,7 +167,7 @@ pub struct SettingsWindow {
     plugin_bun_path: Option<PathBuf>,
     plugin_bun_error: Option<String>,
     plugin_operation_in_flight: bool,
-    ssh_hosts: Vec<termy_core::ssh_core::SshHost>,
+    ssh_hosts: Vec<moonterm_core::ssh_core::SshHost>,
     ssh_hosts_error: Option<String>,
     ssh_form: Option<SshHostForm>,
 }
@@ -830,7 +830,7 @@ impl Render for SettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync_window_background_appearance(window);
         self.native_titlebar.sync(&self.colors);
-        // Components from `termy_ui` read their colors from a global, so refresh
+        // Components from `moonterm_ui` read their colors from a global, so refresh
         // it before building this frame's element tree.
         self.sync_ui_tokens(cx);
         let bg = self.bg_primary();

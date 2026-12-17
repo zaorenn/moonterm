@@ -1,0 +1,8 @@
+[Nemo Action]
+Name=Open new MoonTerm tab here
+Comment=Open a new MoonTerm tab in this folder
+Exec=moonterm --new-tab --working-directory %F
+Icon-Name=moonterm
+Selection=any
+Extensions=dir;
+Quote=double

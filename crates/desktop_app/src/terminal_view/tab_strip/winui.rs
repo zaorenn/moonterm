@@ -1,11 +1,11 @@
 //! `tab_style = native` on Windows: the horizontal strip is a real WinUI
 //! `TabView` (see `native_sdk::winui_tab_strip`) laid over the tab lane.
 //!
-//! Termy keeps the tab model. Every render pushes the tabs, lane and colors
+//! MoonTerm keeps the tab model. Every render pushes the tabs, lane and colors
 //! to the strip, and its clicks come back as events that run the same tab
 //! commands the drawn strip uses. The strip covers the whole tab lane and
 //! moves the window itself from its empty space, like a titlebar.
-//! When the XAML runtime is unavailable (termy.exe without its manifest),
+//! When the XAML runtime is unavailable (moonterm.exe without its manifest),
 //! the drawn Windows 11 style strip renders instead.
 
 use super::super::*;
@@ -82,7 +82,7 @@ impl TerminalView {
     }
 
     /// Renames tab `index` in place on the WinUI strip. False when the strip
-    /// is not showing, and Termy's own inline rename applies.
+    /// is not showing, and MoonTerm's own inline rename applies.
     pub(crate) fn begin_winui_tab_rename(&mut self, index: usize) -> bool {
         let Some(tab_id) = self.session.tabs.get(index).map(|tab| tab.id) else {
             return false;
@@ -121,7 +121,7 @@ impl TerminalView {
                 WINUI_UNAVAILABLE.store(true, Ordering::Relaxed);
                 log::warn!(
                     "WinUI tab strip unavailable ({error}); drawing Windows 11 style tabs instead. \
-                     termy.exe needs termy.manifest embedded (scripts/windows/embed-manifest.ps1)."
+                     moonterm.exe needs moonterm.manifest embedded (scripts/windows/embed-manifest.ps1)."
                 );
                 return false;
             }
@@ -157,7 +157,7 @@ impl TerminalView {
                 .max(4.0)
         };
         match event {
-            // GPUI never sees presses on the strip, so close Termy's menus
+            // GPUI never sees presses on the strip, so close MoonTerm's menus
             // the way a click elsewhere would.
             TabStripEvent::PointerDown => {
                 self.close_new_tab_menu(cx);

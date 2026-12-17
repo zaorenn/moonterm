@@ -673,7 +673,7 @@ fn column_and_save_cursor_modes_are_reported() {
 fn xtversion_reports_the_engine_name_and_version() {
     let mut engine = engine(5, 2);
     engine.feed(b"\x1b[>q\x1b[>0q\x1b[>1q");
-    let expected = format!("\x1bP>|Termy {}\x1b\\", env!("CARGO_PKG_VERSION"));
+    let expected = format!("\x1bP>|MoonTerm {}\x1b\\", env!("CARGO_PKG_VERSION"));
     assert_eq!(replies(&mut engine), expected.repeat(2).as_bytes());
 }
 

@@ -7,7 +7,7 @@ use state::{
     CommandPaletteScrollDirection, ReleaseListState, command_palette_next_scroll_y,
     command_palette_target_scroll_y, ordered_theme_ids_for_palette,
 };
-use termy_core::command_core::{
+use moonterm_core::command_core::{
     CommandAvailability, CommandCapabilities, CommandUnavailableReason,
 };
 

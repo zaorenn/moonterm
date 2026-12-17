@@ -1,13 +1,13 @@
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-/// Returns true when argv should be handled by `termy-cli` instead of launching GPUI.
+/// Returns true when argv should be handled by `moonterm-cli` instead of launching GPUI.
 pub(crate) fn should_delegate_to_cli(args: &[String]) -> bool {
     let mut index = 0;
 
     while index < args.len() {
         let arg = args[index].as_str();
-        if arg.starts_with("termy://") {
+        if arg.starts_with("moonterm://") {
             index += 1;
             continue;
         }
@@ -63,7 +63,7 @@ pub(crate) fn delegate_to_cli_or_exit(args: Vec<String>) -> ! {
     #[cfg(target_os = "windows")]
     let attached_console = windows_console::attach_parent_console();
 
-    let cli_binary = find_termy_cli_binary().unwrap_or_else(|error| {
+    let cli_binary = find_moonterm_cli_binary().unwrap_or_else(|error| {
         eprintln!("{error}");
         std::process::exit(1);
     });
@@ -92,22 +92,22 @@ pub(crate) fn delegate_to_cli_or_exit(args: Vec<String>) -> ! {
     std::process::exit(status.code().unwrap_or(1));
 }
 
-fn find_termy_cli_binary() -> Result<PathBuf, String> {
+fn find_moonterm_cli_binary() -> Result<PathBuf, String> {
     let exe_path =
         std::env::current_exe().map_err(|error| format!("Failed to resolve app path: {error}"))?;
-    termy_cli_binary_next_to(&exe_path)?.ok_or_else(|| {
-        "termy-cli binary not found. Build it with: cargo build -p termy_cli".to_string()
+    moonterm_cli_binary_next_to(&exe_path)?.ok_or_else(|| {
+        "moonterm-cli binary not found. Build it with: cargo build -p moonterm_cli".to_string()
     })
 }
 
 /// Only the directory of the running executable is searched. Paths relative to
 /// the current directory would run whatever binary a checkout happens to ship.
-fn termy_cli_binary_next_to(exe_path: &Path) -> Result<Option<PathBuf>, String> {
+fn moonterm_cli_binary_next_to(exe_path: &Path) -> Result<Option<PathBuf>, String> {
     let exe_dir = exe_path
         .parent()
         .ok_or_else(|| format!("App path {} has no parent directory", exe_path.display()))?;
 
-    let cli_name = format!("termy-cli{}", std::env::consts::EXE_SUFFIX);
+    let cli_name = format!("moonterm-cli{}", std::env::consts::EXE_SUFFIX);
     let sibling = exe_dir.join(&cli_name);
     Ok((is_executable_file(&sibling) && sibling != exe_path).then_some(sibling))
 }
@@ -128,8 +128,8 @@ mod windows_console {
 
     const STD_HANDLES: [STD_HANDLE; 3] = [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE];
 
-    /// Attaches to the console of the shell that launched Termy, so
-    /// `termy --version` prints where it was typed. Streams the parent already
+    /// Attaches to the console of the shell that launched MoonTerm, so
+    /// `moonterm --version` prints where it was typed. Streams the parent already
     /// redirected (pipes, files) are kept; only missing ones are pointed at the
     /// console. Returns false, changing nothing, without a parent console.
     pub(super) fn attach_parent_console() -> bool {
@@ -182,19 +182,19 @@ mod windows_console {
 
 #[cfg(test)]
 mod tests {
-    use super::{should_delegate_to_cli, termy_cli_binary_next_to};
+    use super::{should_delegate_to_cli, moonterm_cli_binary_next_to};
 
     #[test]
     fn cli_binary_is_only_resolved_next_to_the_executable() {
         let app_dir = tempfile::tempdir().expect("app dir");
-        let exe_path = app_dir.path().join("termy");
-        let cli_name = format!("termy-cli{}", std::env::consts::EXE_SUFFIX);
+        let exe_path = app_dir.path().join("moonterm");
+        let cli_name = format!("moonterm-cli{}", std::env::consts::EXE_SUFFIX);
 
-        assert_eq!(termy_cli_binary_next_to(&exe_path), Ok(None));
+        assert_eq!(moonterm_cli_binary_next_to(&exe_path), Ok(None));
 
         let sibling = app_dir.path().join(&cli_name);
         std::fs::write(&sibling, "").expect("sibling cli");
-        assert_eq!(termy_cli_binary_next_to(&exe_path), Ok(Some(sibling)));
+        assert_eq!(moonterm_cli_binary_next_to(&exe_path), Ok(Some(sibling)));
     }
 
     fn args(values: &[&str]) -> Vec<String> {
@@ -265,13 +265,13 @@ mod tests {
 
     #[test]
     fn does_not_delegate_deeplink_only_startup() {
-        assert!(!should_delegate_to_cli(&args(&["termy://settings"])));
+        assert!(!should_delegate_to_cli(&args(&["moonterm://settings"])));
     }
 
     #[test]
     fn delegates_when_cli_flag_follows_deeplink() {
         assert!(should_delegate_to_cli(&args(&[
-            "termy://settings",
+            "moonterm://settings",
             "-version"
         ])));
     }

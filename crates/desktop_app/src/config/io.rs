@@ -65,7 +65,7 @@ fn ensure_config_file_watcher_started() {
         return;
     }
 
-    let Some(config_path) = termy_core::config_core::config_path() else {
+    let Some(config_path) = moonterm_core::config_core::config_path() else {
         return;
     };
     let Some(config_dir) = config_path.parent() else {
@@ -166,7 +166,7 @@ fn write_replacing(path: &Path, contents: &str, sync: bool) -> Result<(), Config
 
 pub fn ensure_config_file() -> Result<PathBuf, ConfigIoError> {
     let path =
-        termy_core::config_core::config_path().ok_or(ConfigIoError::ConfigPathUnavailable)?;
+        moonterm_core::config_core::config_path().ok_or(ConfigIoError::ConfigPathUnavailable)?;
     if !path.exists() {
         let parent = path
             .parent()
@@ -306,7 +306,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         let path = dir.path().join("config.txt");
 
-        write_atomic(&path, "theme = termy\n").expect("write initial");
+        write_atomic(&path, "theme = moonterm\n").expect("write initial");
         write_atomic(&path, "theme = nord\n").expect("write replacement");
 
         let contents = std::fs::read_to_string(&path).expect("read config");
@@ -332,7 +332,7 @@ mod tests {
         let dotfiles = dir.path().join("dotfiles");
         std::fs::create_dir(&dotfiles).expect("create dotfiles dir");
         let target = dotfiles.join("config.txt");
-        std::fs::write(&target, "theme = termy\n").expect("write target");
+        std::fs::write(&target, "theme = moonterm\n").expect("write target");
         let link = dir.path().join("config.txt");
         std::os::unix::fs::symlink(&target, &link).expect("create symlink");
 

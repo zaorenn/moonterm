@@ -3,7 +3,7 @@ use super::*;
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn dropping_a_hup_ignoring_child_has_bounded_shutdown() {
-    const MARKER: &[u8] = b"TERMY_NATIVE_HUP_IGNORED_READY";
+    const MARKER: &[u8] = b"MOONTERM_NATIVE_HUP_IGNORED_READY";
 
     let (ready_tx, ready_rx) = mpsc::sync_channel(1);
     let (exit_tx, exit_rx) = mpsc::sync_channel(1);
@@ -14,7 +14,7 @@ fn dropping_a_hup_ignoring_child_has_bounded_shutdown() {
             program: "/bin/sh".to_string(),
             args: vec![
                 "-c".to_string(),
-                "trap '' HUP; printf TERMY_NATIVE_HUP_IGNORED_READY; exec sleep 30".to_string(),
+                "trap '' HUP; printf MOONTERM_NATIVE_HUP_IGNORED_READY; exec sleep 30".to_string(),
             ],
             working_directory: None,
             environment: Vec::new(),
@@ -64,7 +64,7 @@ fn child_environment_rejects_invalid_override_names() {
 
 #[test]
 fn child_environment_reports_the_actual_working_directory() {
-    let directory = Path::new("/tmp/termy-native working directory");
+    let directory = Path::new("/tmp/moonterm-native working directory");
     let environment = child_environment(
         &[("PWD".to_string(), "/stale/value".to_string())],
         Some(directory),
@@ -74,7 +74,7 @@ fn child_environment_reports_the_actual_working_directory() {
     assert!(
         environment
             .iter()
-            .any(|entry| { entry.as_bytes() == b"PWD=/tmp/termy-native working directory" })
+            .any(|entry| { entry.as_bytes() == b"PWD=/tmp/moonterm-native working directory" })
     );
 }
 
@@ -136,20 +136,20 @@ fn missing_working_directory_fails_synchronously() {
 
 #[test]
 fn relative_path_entry_uses_child_working_directory() {
-    const SENTINEL: &[u8] = b"TERMY_NATIVE_CHILD_CWD_PATH";
+    const SENTINEL: &[u8] = b"MOONTERM_NATIVE_CHILD_CWD_PATH";
 
     let directory = TestDirectory::new("relative-path");
     let child_directory = directory.path().join("child");
     let bin_directory = child_directory.join("bin");
     std::fs::create_dir_all(&bin_directory).expect("child bin directory should be created");
-    let program = bin_directory.join("termy-native-relative-path-probe");
+    let program = bin_directory.join("moonterm-native-relative-path-probe");
     write_test_file(
         &program,
-        b"#!/bin/sh\nprintf TERMY_NATIVE_CHILD_CWD_PATH\n",
+        b"#!/bin/sh\nprintf MOONTERM_NATIVE_CHILD_CWD_PATH\n",
         0o755,
     );
     let config = SpawnConfig {
-        program: "termy-native-relative-path-probe".to_string(),
+        program: "moonterm-native-relative-path-probe".to_string(),
         args: Vec::new(),
         working_directory: Some(child_directory),
         environment: vec![("PATH".to_string(), "bin".to_string())],
@@ -196,7 +196,7 @@ fn relative_path_entry_uses_child_working_directory() {
 
 #[test]
 fn zero_timeout_exit_drain_reads_buffered_data_without_waiting_for_eof() {
-    const SENTINEL: &[u8] = b"TERMY_NATIVE_TAIL_SENTINEL";
+    const SENTINEL: &[u8] = b"MOONTERM_NATIVE_TAIL_SENTINEL";
 
     let (reader_stream, mut writer_stream) = UnixStream::pair().expect("socket pair should open");
     writer_stream
@@ -254,9 +254,9 @@ fn exit_drain_preserves_buffered_tail_beyond_legacy_eight_mib_cap() {
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn direct_child_large_tail_is_complete_before_exit_callback() {
-    const HELPER_ENV: &str = "TERMY_NATIVE_PTY_LARGE_EXIT_TAIL_HELPER";
-    const BEGIN: &[u8] = b"<TERMY_NATIVE_LARGE_EXIT_TAIL_BEGIN>";
-    const END: &[u8] = b"<TERMY_NATIVE_LARGE_EXIT_TAIL_END>";
+    const HELPER_ENV: &str = "MOONTERM_NATIVE_PTY_LARGE_EXIT_TAIL_HELPER";
+    const BEGIN: &[u8] = b"<MOONTERM_NATIVE_LARGE_EXIT_TAIL_BEGIN>";
+    const END: &[u8] = b"<MOONTERM_NATIVE_LARGE_EXIT_TAIL_END>";
     const CHUNK_BYTES: usize = 32 * 1024;
     const LEGACY_EXIT_DRAIN_READS: usize = 256;
     const TAIL_BYTES: usize = (LEGACY_EXIT_DRAIN_READS + 1) * CHUNK_BYTES;
@@ -399,7 +399,7 @@ fn exit_drain_is_time_bounded_for_a_live_descendant_style_source() {
 
 #[test]
 fn direct_child_exit_delivers_final_sentinel_before_exit_callback() {
-    const SENTINEL: &[u8] = b"TERMY_NATIVE_FINAL_SENTINEL";
+    const SENTINEL: &[u8] = b"MOONTERM_NATIVE_FINAL_SENTINEL";
 
     let sentinel_seen = Arc::new(AtomicBool::new(false));
     let output_sentinel_seen = sentinel_seen.clone();
@@ -410,7 +410,7 @@ fn direct_child_exit_delivers_final_sentinel_before_exit_callback() {
             program: "/bin/sh".to_string(),
             args: vec![
                 "-c".to_string(),
-                "printf 'TERMY_NATIVE_FINAL_SENTINEL\\n'; exit 0".to_string(),
+                "printf 'MOONTERM_NATIVE_FINAL_SENTINEL\\n'; exit 0".to_string(),
             ],
             working_directory: None,
             environment: Vec::new(),
@@ -440,7 +440,7 @@ fn direct_child_exit_delivers_final_sentinel_before_exit_callback() {
 
 #[test]
 fn direct_child_exit_is_reported_while_descendant_holds_slave_open() {
-    const MARKER: &[u8] = b"TERMY_NATIVE_DESCENDANT_READY:";
+    const MARKER: &[u8] = b"MOONTERM_NATIVE_DESCENDANT_READY:";
 
     let (ready_tx, ready_rx) = mpsc::sync_channel(1);
     let mut output = Vec::new();
@@ -458,7 +458,7 @@ fn direct_child_exit_is_reported_while_descendant_holds_slave_open() {
                 concat!(
                     "trap '' HUP\n",
                     "sleep 30 &\n",
-                    "printf 'TERMY_NATIVE_DESCENDANT_READY:%s\\n' \"$!\"\n",
+                    "printf 'MOONTERM_NATIVE_DESCENDANT_READY:%s\\n' \"$!\"\n",
                     "read confirmation\n",
                     "exit 0\n",
                 )
@@ -526,10 +526,10 @@ fn direct_child_exit_is_reported_while_descendant_holds_slave_open() {
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn resize_preempts_saturated_write_and_preserves_input_order() {
-    const HELPER_ENV: &str = "TERMY_NATIVE_PTY_BACKPRESSURE_TEST_HELPER";
-    const READY: &[u8] = b"TERMY_NATIVE_BACKPRESSURE_READY";
-    const WINCH: &[u8] = b"TERMY_NATIVE_BACKPRESSURE_WINCH";
-    const ORDERED: &[u8] = b"TERMY_NATIVE_BACKPRESSURE_ORDERED";
+    const HELPER_ENV: &str = "MOONTERM_NATIVE_PTY_BACKPRESSURE_TEST_HELPER";
+    const READY: &[u8] = b"MOONTERM_NATIVE_BACKPRESSURE_READY";
+    const WINCH: &[u8] = b"MOONTERM_NATIVE_BACKPRESSURE_WINCH";
+    const ORDERED: &[u8] = b"MOONTERM_NATIVE_BACKPRESSURE_ORDERED";
     const WRITE_COUNT: usize = 300;
     const CHUNK_BYTES: usize = 16 * 1024;
 
@@ -564,8 +564,8 @@ fn resize_preempts_saturated_write_and_preserves_input_order() {
     let script = concat!(
         "stty raw -echo\n",
         "resized=\n",
-        "trap 'resized=1; printf TERMY_NATIVE_BACKPRESSURE_WINCH' WINCH\n",
-        "printf TERMY_NATIVE_BACKPRESSURE_READY\n",
+        "trap 'resized=1; printf MOONTERM_NATIVE_BACKPRESSURE_WINCH' WINCH\n",
+        "printf MOONTERM_NATIVE_BACKPRESSURE_READY\n",
         "while [ -z \"$resized\" ]; do :; done\n",
         "exec \"$1\" \"$2\" --exact --nocapture\n",
     );
@@ -583,7 +583,7 @@ fn resize_preempts_saturated_write_and_preserves_input_order() {
             args: vec![
                 "-c".to_string(),
                 script.to_string(),
-                "termy-native-backpressure-probe".to_string(),
+                "moonterm-native-backpressure-probe".to_string(),
                 executable.to_string_lossy().into_owned(),
                 "terminal_engine::transport::unix::tests::process::resize_preempts_saturated_write_and_preserves_input_order"
                     .to_string(),
@@ -644,8 +644,8 @@ fn resize_preempts_saturated_write_and_preserves_input_order() {
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn canonical_unicode_erase_uses_iutf8() {
-    const READY: &[u8] = b"TERMY_NATIVE_IUTF8_READY";
-    const RESULT: &[u8] = b"TERMY_NATIVE_IUTF8_RESULT:";
+    const READY: &[u8] = b"MOONTERM_NATIVE_IUTF8_READY";
+    const RESULT: &[u8] = b"MOONTERM_NATIVE_IUTF8_RESULT:";
 
     let (result_tx, result_rx) = mpsc::sync_channel(1);
     let (exit_tx, exit_rx) = mpsc::channel();
@@ -659,9 +659,9 @@ fn canonical_unicode_erase_uses_iutf8() {
                 "-c".to_string(),
                 concat!(
                     "stty -echo erase '^?'\n",
-                    "printf TERMY_NATIVE_IUTF8_READY\n",
+                    "printf MOONTERM_NATIVE_IUTF8_READY\n",
                     "IFS= read -r line\n",
-                    "printf 'TERMY_NATIVE_IUTF8_RESULT:%s\\n' \"$line\"\n",
+                    "printf 'MOONTERM_NATIVE_IUTF8_RESULT:%s\\n' \"$line\"\n",
                     "read confirmation\n",
                 )
                 .to_string(),
@@ -726,7 +726,7 @@ enum SignalObservation {
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn child_resets_inherited_ignored_signals() {
-    const HELPER_ENV: &str = "TERMY_NATIVE_SIGNAL_RESET_TEST_HELPER";
+    const HELPER_ENV: &str = "MOONTERM_NATIVE_SIGNAL_RESET_TEST_HELPER";
     let (signal_number, signal_name) = match std::env::var(HELPER_ENV).as_deref() {
         Ok("TERM") => (SIGTERM, "TERM"),
         Ok("PIPE") => (SIGPIPE, "PIPE"),
@@ -750,8 +750,8 @@ fn child_resets_inherited_ignored_signals() {
         }
     };
 
-    const READY: &[u8] = b"TERMY_NATIVE_SIGNAL_READY";
-    const SURVIVED: &[u8] = b"TERMY_NATIVE_SIGNAL_SURVIVED";
+    const READY: &[u8] = b"MOONTERM_NATIVE_SIGNAL_READY";
+    const SURVIVED: &[u8] = b"MOONTERM_NATIVE_SIGNAL_SURVIVED";
     let (observation_tx, observation_rx) = mpsc::channel();
     let (exit_tx, exit_rx) = mpsc::channel();
     let mut output = Vec::new();
@@ -763,10 +763,10 @@ fn child_resets_inherited_ignored_signals() {
             "-c".to_string(),
             format!(
                 concat!(
-                    "printf TERMY_NATIVE_SIGNAL_READY\n",
+                    "printf MOONTERM_NATIVE_SIGNAL_READY\n",
                     "read ready\n",
                     "kill -{} $$\n",
-                    "printf TERMY_NATIVE_SIGNAL_SURVIVED\n",
+                    "printf MOONTERM_NATIVE_SIGNAL_SURVIVED\n",
                     "read survived\n",
                 ),
                 signal_name,
@@ -983,7 +983,7 @@ fn child_environment_drops_the_parent_terminals_identity() {
         "TERM_PROGRAM_VERSION",
         "LC_TERMINAL",
         "WEZTERM_EXECUTABLE",
-        "TERMY_MUX_PANE",
+        "MOONTERM_MUX_PANE",
     ] {
         assert!(
             crate::terminal_engine::transport::belongs_to_parent_terminal(OsStr::new(name)),
@@ -1018,7 +1018,7 @@ fn child_environment_drops_the_parent_terminals_identity() {
 fn dropping_after_the_child_exited_does_not_raise_sigpipe() {
     // C and Swift hosts keep SIGPIPE at its default, which kills the process.
     // Run in an isolated helper so the main runner keeps ignoring it.
-    const HELPER_ENV: &str = "TERMY_NATIVE_SIGPIPE_TEST_HELPER";
+    const HELPER_ENV: &str = "MOONTERM_NATIVE_SIGPIPE_TEST_HELPER";
     const SIGNAL_DEFAULT: usize = 0;
     if std::env::var_os(HELPER_ENV).is_none() {
         let status = Command::new(std::env::current_exe().expect("test executable should exist"))
@@ -1062,7 +1062,7 @@ fn dropping_after_the_child_exited_does_not_raise_sigpipe() {
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 #[test]
 fn a_reply_during_the_drop_grace_keeps_the_hup_handler_running() {
-    const READY: &[u8] = b"TERMY_NATIVE_HUP_QUERY_READY";
+    const READY: &[u8] = b"MOONTERM_NATIVE_HUP_QUERY_READY";
     const QUERY: &[u8] = b"\x1b[c";
     let directory = TestDirectory::new("hup-query");
     let marker = directory.path().join("handled");
@@ -1081,7 +1081,7 @@ fn a_reply_during_the_drop_grace_keeps_the_hup_handler_running() {
             args: vec![
                 "-c".to_string(),
                 format!(
-                    "trap 'printf \"\\033[c\"; while [ ! -e \"{}\" ]; do :; done; : > \"{}\"; exit 0' HUP; printf TERMY_NATIVE_HUP_QUERY_READY; while :; do sleep 0.02; done",
+                    "trap 'printf \"\\033[c\"; while [ ! -e \"{}\" ]; do :; done; : > \"{}\"; exit 0' HUP; printf MOONTERM_NATIVE_HUP_QUERY_READY; while :; do sleep 0.02; done",
                     release.display(),
                     marker.display()
                 ),
@@ -1148,7 +1148,7 @@ fn a_child_setup_failure_is_reported_instead_of_looking_like_a_spawn() {
     // The child moves a status endpoint that landed on stdin/stdout above
     // stderr. With the descriptor table full that fails, and the failure must
     // reach the parent. Run isolated: this rearranges the process's fds.
-    const HELPER_ENV: &str = "TERMY_NATIVE_CHILD_EMFILE_TEST_HELPER";
+    const HELPER_ENV: &str = "MOONTERM_NATIVE_CHILD_EMFILE_TEST_HELPER";
     if std::env::var_os(HELPER_ENV).is_none() {
         let output = Command::new(std::env::current_exe().expect("test executable should exist"))
             .arg("terminal_engine::transport::unix::tests::process::a_child_setup_failure_is_reported_instead_of_looking_like_a_spawn")
@@ -1211,7 +1211,7 @@ fn a_child_setup_failure_is_reported_instead_of_looking_like_a_spawn() {
 
 #[test]
 fn a_reply_to_a_closed_writer_leaves_the_child_running() {
-    const READY: &[u8] = b"TERMY_NATIVE_CLOSED_REPLY_READY";
+    const READY: &[u8] = b"MOONTERM_NATIVE_CLOSED_REPLY_READY";
     let (ready_tx, ready_rx) = mpsc::sync_channel(1);
     let mut output = Vec::new();
     let mut ready_reported = false;
@@ -1220,7 +1220,7 @@ fn a_reply_to_a_closed_writer_leaves_the_child_running() {
             program: "/bin/sh".to_string(),
             args: vec![
                 "-c".to_string(),
-                "printf TERMY_NATIVE_CLOSED_REPLY_READY; exec sleep 30".to_string(),
+                "printf MOONTERM_NATIVE_CLOSED_REPLY_READY; exec sleep 30".to_string(),
             ],
             working_directory: None,
             environment: Vec::new(),

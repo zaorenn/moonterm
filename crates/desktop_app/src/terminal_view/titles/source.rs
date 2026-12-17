@@ -141,7 +141,7 @@ impl TerminalView {
     }
 
     fn smart_mode_shell_fallback_enabled(tab_title: &TabTitleConfig) -> bool {
-        tab_title.mode == termy_core::config_core::TabTitleMode::Smart
+        tab_title.mode == moonterm_core::config_core::TabTitleMode::Smart
             && !tab_title.shell_integration
             && tab_title.priority.contains(&TabTitleSource::Explicit)
             && tab_title.priority.contains(&TabTitleSource::Shell)
@@ -378,16 +378,16 @@ mod tests {
     #[test]
     fn predicted_prompt_seed_title_uses_cwd_template_when_explicit_is_enabled() {
         let config = TabTitleConfig::default();
-        let title = TerminalView::predicted_prompt_seed_title(&config, Some("~/projects/termy"));
-        assert_eq!(title.as_deref(), Some("~/projects/termy"));
+        let title = TerminalView::predicted_prompt_seed_title(&config, Some("~/projects/moonterm"));
+        assert_eq!(title.as_deref(), Some("~/projects/moonterm"));
     }
 
     #[test]
     fn predicted_prompt_seed_title_formats_absolute_home_path_relative() {
         let config = TabTitleConfig::default();
         let home = TerminalView::user_home_dir().expect("home dir");
-        let cwd = home.join("projects").join("termy");
-        let expected = expected_home_relative_path(&["projects", "termy"]);
+        let cwd = home.join("projects").join("moonterm");
+        let expected = expected_home_relative_path(&["projects", "moonterm"]);
         let title = TerminalView::predicted_prompt_seed_title(
             &config,
             Some(cwd.to_string_lossy().as_ref()),
@@ -403,7 +403,7 @@ mod tests {
             ..Default::default()
         };
 
-        let title = TerminalView::predicted_prompt_seed_title(&config, Some("~/projects/termy"));
+        let title = TerminalView::predicted_prompt_seed_title(&config, Some("~/projects/moonterm"));
         assert!(title.is_none());
     }
 
@@ -436,7 +436,7 @@ mod tests {
     #[test]
     fn smart_mode_shell_fallback_disabled_for_non_smart_mode() {
         let config = TabTitleConfig {
-            mode: termy_core::config_core::TabTitleMode::Shell,
+            mode: moonterm_core::config_core::TabTitleMode::Shell,
             shell_integration: false,
             ..Default::default()
         };
@@ -523,8 +523,8 @@ mod tests {
     #[test]
     fn resolve_prompt_title_formats_absolute_home_paths_relative() {
         let home = TerminalView::user_home_dir().expect("home dir");
-        let cwd = home.join("projects").join("termy");
-        let expected = expected_home_relative_path(&["projects", "termy"]);
+        let cwd = home.join("projects").join("moonterm");
+        let expected = expected_home_relative_path(&["projects", "moonterm"]);
 
         assert_eq!(
             TerminalView::resolve_prompt_title("{cwd}", Some(cwd.to_string_lossy().as_ref())),

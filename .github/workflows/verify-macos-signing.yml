@@ -24,26 +24,26 @@ jobs:
           APPLE_CERTIFICATE_P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12_BASE64 }}
           APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
           APPLE_NOTARY_KEY_P8_BASE64: ${{ secrets.APPLE_NOTARY_KEY_P8_BASE64 }}
-          TERMY_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
-          TERMY_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          MOONTERM_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          MOONTERM_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
         run: ./scripts/setup-macos-signing.sh
 
       - name: Verify Developer ID and notary access
         env:
-          TERMY_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
-          TERMY_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          MOONTERM_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          MOONTERM_NOTARY_ISSUER: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
         run: |
-          security find-identity -v -p codesigning | grep -F "$TERMY_SIGN_IDENTITY"
+          security find-identity -v -p codesigning | grep -F "$MOONTERM_SIGN_IDENTITY"
           xcrun notarytool history \
-            --key "$TERMY_NOTARY_KEY" \
-            --key-id "$TERMY_NOTARY_KEY_ID" \
-            --issuer "$TERMY_NOTARY_ISSUER" \
+            --key "$MOONTERM_NOTARY_KEY" \
+            --key-id "$MOONTERM_NOTARY_KEY_ID" \
+            --issuer "$MOONTERM_NOTARY_ISSUER" \
             --output-format json >/dev/null
 
       - name: Remove signing credentials
         if: always()
         run: |
-          if [[ -n "${TERMY_SIGNING_DIR:-}" && -d "$TERMY_SIGNING_DIR" ]]; then
-            security delete-keychain "$TERMY_SIGNING_DIR/signing.keychain-db" || true
-            rm -rf "$TERMY_SIGNING_DIR"
+          if [[ -n "${MOONTERM_SIGNING_DIR:-}" && -d "$MOONTERM_SIGNING_DIR" ]]; then
+            security delete-keychain "$MOONTERM_SIGNING_DIR/signing.keychain-db" || true
+            rm -rf "$MOONTERM_SIGNING_DIR"
           fi

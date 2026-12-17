@@ -2,7 +2,7 @@
 //!
 //! Runs 100 warmup and 1000 measured round trips through `/bin/cat`. This measures
 //! transport, parsing and host wakeups; it does not measure displayed frames.
-//! `cargo run --release -p termy_core --example native_roundtrip_bench`
+//! `cargo run --release -p moonterm_core --example native_roundtrip_bench`
 
 #[cfg(unix)]
 use std::{
@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 #[cfg(unix)]
-use termy_core::{Terminal, TerminalLaunch, TerminalSize, TerminalWakeupNotifier};
+use moonterm_core::{Terminal, TerminalLaunch, TerminalSize, TerminalWakeupNotifier};
 
 #[cfg(unix)]
 fn main() {

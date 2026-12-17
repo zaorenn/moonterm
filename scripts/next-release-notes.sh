@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the release notes for a Termy Next version, as Markdown.
+# Prints the release notes for a MoonTerm Next version, as Markdown.
 #
 #   scripts/next-release-notes.sh VERSION [CHANGELOG]
 #
@@ -38,7 +38,7 @@ if [[ -f "$changelog" ]]; then
   done
 fi
 
-# GitHub's generated notes, since the last Termy Next release.
+# GitHub's generated notes, since the last MoonTerm Next release.
 if [[ -n "${GITHUB_REPOSITORY:-}" ]] && command -v gh >/dev/null; then
   previous="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
     --jq '[.[] | select(.tag_name | startswith("next-v")) | select(.tag_name != "next-v'"$version"'") | .tag_name][0] // empty')"

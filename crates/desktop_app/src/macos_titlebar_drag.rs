@@ -203,7 +203,7 @@ fn non_draggable_content_view_class(
     let superclass =
         unsafe { superclass.as_ref() }.ok_or(NativeTitlebarDragError::MissingViewClass)?;
     let class = *NON_DRAGGABLE_CONTENT_VIEW_CLASS.get_or_init(|| unsafe {
-        let Some(mut decl) = ClassDecl::new("TermyNonDraggableGPUIView", superclass) else {
+        let Some(mut decl) = ClassDecl::new("MoonTermNonDraggableGPUIView", superclass) else {
             return 0;
         };
         decl.add_method(

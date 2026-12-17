@@ -1,7 +1,7 @@
 // WinUI 2 tab strip for `tab_style = native` on Windows.
 //
 // Hosts a Microsoft.UI.Xaml TabView (the control Windows Terminal uses) in a
-// XAML Island: a child HWND covering the tab lane of Termy's titlebar. Rust
+// XAML Island: a child HWND covering the tab lane of MoonTerm's titlebar. Rust
 // owns the tab model. It pushes tabs, bounds and colors in through the C API
 // below, and the strip reports clicks back through a callback without
 // changing its own items; the next push applies the result.
@@ -43,24 +43,24 @@ namespace muxc = winrt::Microsoft::UI::Xaml::Controls;
 
 extern "C" {
 
-enum TermyWinUiTabEventKind : uint32_t {
-    TERMY_WINUI_TAB_SELECT = 1,
-    TERMY_WINUI_TAB_CLOSE = 2,
-    TERMY_WINUI_TAB_NEW = 3,
-    TERMY_WINUI_TAB_NEW_MENU = 4,
-    TERMY_WINUI_TAB_CONTEXT_MENU = 5,
-    TERMY_WINUI_TAB_REORDER = 6,
-    TERMY_WINUI_TAB_DROPPED_OUTSIDE = 7,
-    // Any press on the strip; Termy closes its open menus.
-    TERMY_WINUI_TAB_POINTER_DOWN = 8,
+enum MoonTermWinUiTabEventKind : uint32_t {
+    MOONTERM_WINUI_TAB_SELECT = 1,
+    MOONTERM_WINUI_TAB_CLOSE = 2,
+    MOONTERM_WINUI_TAB_NEW = 3,
+    MOONTERM_WINUI_TAB_NEW_MENU = 4,
+    MOONTERM_WINUI_TAB_CONTEXT_MENU = 5,
+    MOONTERM_WINUI_TAB_REORDER = 6,
+    MOONTERM_WINUI_TAB_DROPPED_OUTSIDE = 7,
+    // Any press on the strip; MoonTerm closes its open menus.
+    MOONTERM_WINUI_TAB_POINTER_DOWN = 8,
     // An inline rename finished: `text` holds the new title.
-    TERMY_WINUI_TAB_RENAME = 9,
-    TERMY_WINUI_TAB_RENAME_CANCEL = 10,
+    MOONTERM_WINUI_TAB_RENAME = 9,
+    MOONTERM_WINUI_TAB_RENAME_CANCEL = 10,
 };
 
 // `x`/`y` are in DIPs relative to the strip's top-left corner. `text` is
 // valid for the duration of the callback.
-struct TermyWinUiTabEvent {
+struct MoonTermWinUiTabEvent {
     uint32_t kind;
     uint64_t tab_id;
     int32_t index;
@@ -70,16 +70,16 @@ struct TermyWinUiTabEvent {
     uint32_t text_len;
 };
 
-typedef void (*TermyWinUiTabCallback)(void* context, const TermyWinUiTabEvent* event);
+typedef void (*MoonTermWinUiTabCallback)(void* context, const MoonTermWinUiTabEvent* event);
 
-struct TermyWinUiTab {
+struct MoonTermWinUiTab {
     uint64_t id;
     const uint16_t* title;
     uint32_t title_len;
 };
 
 // Colors are 0xAARRGGBB.
-struct TermyWinUiTabTheme {
+struct MoonTermWinUiTabTheme {
     int32_t dark;
     uint32_t strip_background;
     uint32_t selected_background;
@@ -146,7 +146,7 @@ winrt::hstring IconFontFamily() {
 struct TabStrip {
     HWND parent = nullptr;
     HWND island = nullptr;
-    TermyWinUiTabCallback callback = nullptr;
+    MoonTermWinUiTabCallback callback = nullptr;
     void* context = nullptr;
 
     wux::Hosting::DesktopWindowXamlSource source{nullptr};
@@ -169,7 +169,7 @@ struct TabStrip {
     uint64_t renaming = 0;
     winrt::hstring rename_original;
 
-    void Emit(TermyWinUiTabEvent const& event) const {
+    void Emit(MoonTermWinUiTabEvent const& event) const {
         if (callback) {
             callback(context, &event);
         }
@@ -179,7 +179,7 @@ struct TabStrip {
         Emit({kind, tab_id, -1, point.X, point.Y, nullptr, 0});
     }
 
-    // Termy keeps keyboard focus: a click on the strip must not leave the
+    // MoonTerm keeps keyboard focus: a click on the strip must not leave the
     // terminal without it.
     void ReturnFocus() const {
         if (parent && GetFocus() != parent) {
@@ -200,8 +200,8 @@ struct TabStrip {
         return dpi ? dpi / 96.0 : 1.0;
     }
 
-    // A tab's tooltip is a popup above Termy's window, so it would cover the
-    // context menu Termy opens under the strip.
+    // A tab's tooltip is a popup above MoonTerm's window, so it would cover the
+    // context menu MoonTerm opens under the strip.
     void CloseToolTips() const {
         if (!root.XamlRoot()) {
             return;
@@ -228,7 +228,7 @@ struct TabStrip {
                                 wux::Input::RightTappedRoutedEventArgs const& args) {
             args.Handled(true);
             CloseToolTips();
-            EmitAt(TERMY_WINUI_TAB_CONTEXT_MENU, IdOf(sender), args.GetPosition(root));
+            EmitAt(MOONTERM_WINUI_TAB_CONTEXT_MENU, IdOf(sender), args.GetPosition(root));
         });
         return item;
     }
@@ -275,23 +275,23 @@ struct TabStrip {
             }
             uint64_t id = IdOf(tabs.SelectedItem());
             if (id) {
-                Emit({TERMY_WINUI_TAB_SELECT, id, -1, 0, 0, nullptr, 0});
+                Emit({MOONTERM_WINUI_TAB_SELECT, id, -1, 0, 0, nullptr, 0});
             }
             ReturnFocus();
         });
         tabs.TabCloseRequested(
             [this](muxc::TabView const&, muxc::TabViewTabCloseRequestedEventArgs const& args) {
-                Emit({TERMY_WINUI_TAB_CLOSE, IdOf(args.Tab()), -1, 0, 0, nullptr, 0});
+                Emit({MOONTERM_WINUI_TAB_CLOSE, IdOf(args.Tab()), -1, 0, 0, nullptr, 0});
                 ReturnFocus();
             });
         tabs.AddTabButtonClick([this](auto&&, auto&&) {
-            Emit({TERMY_WINUI_TAB_NEW, 0, -1, 0, 0, nullptr, 0});
+            Emit({MOONTERM_WINUI_TAB_NEW, 0, -1, 0, 0, nullptr, 0});
             ReturnFocus();
         });
         menu_button.Click([this](auto&&, auto&&) {
             auto origin = menu_button.TransformToVisual(root).TransformPoint({0, 0});
             origin.Y = static_cast<float>(root.ActualHeight());
-            EmitAt(TERMY_WINUI_TAB_NEW_MENU, 0, origin);
+            EmitAt(MOONTERM_WINUI_TAB_NEW_MENU, 0, origin);
             ReturnFocus();
         });
         tabs.TabDragCompleted(
@@ -299,7 +299,7 @@ struct TabStrip {
                 uint64_t id = IdOf(args.Tab());
                 uint32_t index = 0;
                 if (id && tabs.TabItems().IndexOf(args.Tab(), index)) {
-                    Emit({TERMY_WINUI_TAB_REORDER, id, static_cast<int32_t>(index), 0, 0,
+                    Emit({MOONTERM_WINUI_TAB_REORDER, id, static_cast<int32_t>(index), 0, 0,
                           nullptr, 0});
                 }
                 ReturnFocus();
@@ -308,7 +308,7 @@ struct TabStrip {
             [this](muxc::TabView const&, muxc::TabViewTabDroppedOutsideEventArgs const& args) {
                 POINT cursor{};
                 GetCursorPos(&cursor);
-                Emit({TERMY_WINUI_TAB_DROPPED_OUTSIDE, IdOf(args.Tab()), -1,
+                Emit({MOONTERM_WINUI_TAB_DROPPED_OUTSIDE, IdOf(args.Tab()), -1,
                       static_cast<float>(cursor.x), static_cast<float>(cursor.y), nullptr, 0});
             });
 
@@ -318,7 +318,7 @@ struct TabStrip {
             wux::UIElement::PointerPressedEvent(),
             winrt::box_value(wux::Input::PointerEventHandler(
                 [this](wf::IInspectable const&, wux::Input::PointerRoutedEventArgs const& args) {
-                    Emit({TERMY_WINUI_TAB_POINTER_DOWN, 0, -1, 0, 0, nullptr, 0});
+                    Emit({MOONTERM_WINUI_TAB_POINTER_DOWN, 0, -1, 0, 0, nullptr, 0});
                     auto point = args.GetCurrentPoint(root);
                     drag_armed = point.Properties().IsLeftButtonPressed() &&
                                  !IsInteractive(args.OriginalSource());
@@ -507,15 +507,15 @@ struct TabStrip {
             item.Header(winrt::box_value(rename_original));
         }
         if (commit) {
-            Emit({TERMY_WINUI_TAB_RENAME, id, -1, 0, 0,
+            Emit({MOONTERM_WINUI_TAB_RENAME, id, -1, 0, 0,
                   reinterpret_cast<uint16_t const*>(text.c_str()), text.size()});
         } else {
-            Emit({TERMY_WINUI_TAB_RENAME_CANCEL, id, -1, 0, 0, nullptr, 0});
+            Emit({MOONTERM_WINUI_TAB_RENAME_CANCEL, id, -1, 0, 0, nullptr, 0});
         }
         ReturnFocus();
     }
 
-    void SetItems(TermyWinUiTab const* items, uint32_t count, int32_t selected) {
+    void SetItems(MoonTermWinUiTab const* items, uint32_t count, int32_t selected) {
         syncing = true;
         auto collection = tabs.TabItems();
         for (uint32_t i = 0; i < count; ++i) {
@@ -563,7 +563,7 @@ struct TabStrip {
         Layout();
     }
 
-    void SetTheme(TermyWinUiTabTheme const& theme) {
+    void SetTheme(MoonTermWinUiTabTheme const& theme) {
         auto resources = tabs.Resources();
         auto set = [&](wchar_t const* key, uint32_t argb) {
             resources.Insert(winrt::box_value(key), Brush(argb));
@@ -605,7 +605,7 @@ extern "C" {
 // Starts the XAML runtime on the calling (UI) thread. Idempotent; returns the
 // first attempt's result. Fails when the exe manifest lacks the XAML Islands
 // entries or Microsoft.UI.Xaml.dll is missing.
-HRESULT termy_winui_initialize() {
+HRESULT moonterm_winui_initialize() {
     if (g_init_result != S_FALSE) {
         return g_init_result;
     }
@@ -631,13 +631,13 @@ HRESULT termy_winui_initialize() {
     return g_init_result;
 }
 
-HRESULT termy_winui_tab_strip_create(HWND parent, TermyWinUiTabCallback callback, void* context,
+HRESULT moonterm_winui_tab_strip_create(HWND parent, MoonTermWinUiTabCallback callback, void* context,
                                      void** out_strip) {
     if (!out_strip) {
         return E_POINTER;
     }
     *out_strip = nullptr;
-    HRESULT init = termy_winui_initialize();
+    HRESULT init = moonterm_winui_initialize();
     if (FAILED(init)) {
         return init;
     }
@@ -670,7 +670,7 @@ HRESULT termy_winui_tab_strip_create(HWND parent, TermyWinUiTabCallback callback
     }
 }
 
-void termy_winui_tab_strip_destroy(void* handle) {
+void moonterm_winui_tab_strip_destroy(void* handle) {
     auto strip = static_cast<TabStrip*>(handle);
     if (!strip) {
         return;
@@ -684,7 +684,7 @@ void termy_winui_tab_strip_destroy(void* handle) {
     delete strip;
 }
 
-void termy_winui_tab_strip_set_items(void* handle, TermyWinUiTab const* items, uint32_t count,
+void moonterm_winui_tab_strip_set_items(void* handle, MoonTermWinUiTab const* items, uint32_t count,
                                      int32_t selected) {
     auto strip = static_cast<TabStrip*>(handle);
     if (!strip || (!items && count)) {
@@ -699,7 +699,7 @@ void termy_winui_tab_strip_set_items(void* handle, TermyWinUiTab const* items, u
 
 // `x`/`y`/`width`/`height`: the tab lane in the parent's client area, in
 // physical pixels. A zero-sized lane hides the strip.
-void termy_winui_tab_strip_set_lane(void* handle, int32_t x, int32_t y, int32_t width,
+void moonterm_winui_tab_strip_set_lane(void* handle, int32_t x, int32_t y, int32_t width,
                                     int32_t height, int32_t visible) {
     auto strip = static_cast<TabStrip*>(handle);
     if (!strip) {
@@ -718,7 +718,7 @@ void termy_winui_tab_strip_set_lane(void* handle, int32_t x, int32_t y, int32_t 
     }
 }
 
-void termy_winui_tab_strip_set_theme(void* handle, TermyWinUiTabTheme const* theme) {
+void moonterm_winui_tab_strip_set_theme(void* handle, MoonTermWinUiTabTheme const* theme) {
     auto strip = static_cast<TabStrip*>(handle);
     if (!strip || !theme) {
         return;
@@ -729,7 +729,7 @@ void termy_winui_tab_strip_set_theme(void* handle, TermyWinUiTabTheme const* the
     }
 }
 
-void termy_winui_tab_strip_begin_rename(void* handle, uint64_t tab_id) {
+void moonterm_winui_tab_strip_begin_rename(void* handle, uint64_t tab_id) {
     auto strip = static_cast<TabStrip*>(handle);
     if (!strip) {
         return;
@@ -740,7 +740,7 @@ void termy_winui_tab_strip_begin_rename(void* handle, uint64_t tab_id) {
     }
 }
 
-void termy_winui_tab_strip_set_menu_button(void* handle, int32_t visible) {
+void moonterm_winui_tab_strip_set_menu_button(void* handle, int32_t visible) {
     auto strip = static_cast<TabStrip*>(handle);
     if (!strip) {
         return;

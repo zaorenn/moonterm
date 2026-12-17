@@ -4,7 +4,7 @@
 //! schema, sends it over as JSON, and applies the edits the window reports
 //! back. The window draws General, Appearance, Terminal, Tabs and Colors;
 //! its Keyboard Shortcuts, Themes, Plugins and SSH entries open those
-//! sections in Termy's own Settings window.
+//! sections in MoonTerm's own Settings window.
 //!
 //! Like the native tabs, every AppKit call runs on the main queue after the
 //! current GPUI update: showing a window moves key status, which makes AppKit
@@ -21,15 +21,15 @@ use std::ffi::{CStr, CString, c_char};
 use std::sync::OnceLock;
 
 unsafe extern "C" {
-    fn termy_native_settings_supported() -> bool;
-    fn termy_native_settings_show(
+    fn moonterm_native_settings_supported() -> bool;
+    fn moonterm_native_settings_show(
         model: *const c_char,
         section: *const c_char,
         callback: extern "C" fn(*const c_char),
     );
-    fn termy_native_settings_update(model: *const c_char);
-    fn termy_native_settings_is_visible() -> bool;
-    fn termy_native_settings_close();
+    fn moonterm_native_settings_update(model: *const c_char);
+    fn moonterm_native_settings_is_visible() -> bool;
+    fn moonterm_native_settings_close();
 }
 
 /// Window events, from the AppKit callback to the GPUI task that applies them.
@@ -50,11 +50,11 @@ impl Global for NativeSettings {}
 /// Whether this macOS has the SwiftUI the window needs (macOS 13 and later).
 pub(crate) fn supported() -> bool {
     // SAFETY: Plain query into the Swift library.
-    unsafe { termy_native_settings_supported() }
+    unsafe { moonterm_native_settings_supported() }
 }
 
 /// Show the native window, on `section` when given. Returns false when the
-/// window does not draw `section`, so the caller opens Termy's own window.
+/// window does not draw `section`, so the caller opens MoonTerm's own window.
 pub(crate) fn open(section: Option<SettingsSection>, cx: &mut App) -> bool {
     let page = match section {
         Some(section) => match model::page_for_section(section) {
@@ -74,7 +74,7 @@ pub(crate) fn open(section: Option<SettingsSection>, cx: &mut App) -> bool {
     on_main_queue(move || {
         let page = page.as_ref().map_or(std::ptr::null(), |page| page.as_ptr());
         // SAFETY: Both strings outlive the call, which copies them.
-        unsafe { termy_native_settings_show(json.as_ptr(), page, on_event) }
+        unsafe { moonterm_native_settings_show(json.as_ptr(), page, on_event) }
     });
     true
 }
@@ -82,7 +82,7 @@ pub(crate) fn open(section: Option<SettingsSection>, cx: &mut App) -> bool {
 pub(crate) fn close() {
     on_main_queue(|| {
         // SAFETY: Main-thread call into the Swift library.
-        unsafe { termy_native_settings_close() }
+        unsafe { moonterm_native_settings_close() }
     });
 }
 
@@ -106,7 +106,7 @@ fn install(cx: &mut App) {
     })
     .detach();
 
-    // Edits made elsewhere (the config file, the command palette, Termy's
+    // Edits made elsewhere (the config file, the command palette, MoonTerm's
     // own Settings window) show up in an open native window too.
     let changes = config::subscribe_config_changes();
     cx.spawn(async move |cx: &mut AsyncApp| {
@@ -186,7 +186,7 @@ fn handle_event(json: &str, cx: &mut App) {
 /// changed since the last one sent.
 fn refresh(cx: &mut App) {
     // SAFETY: Read-only query into the Swift library on the main thread.
-    if !unsafe { termy_native_settings_is_visible() } {
+    if !unsafe { moonterm_native_settings_is_visible() } {
         return;
     }
     let Some(json) = model_json(cx) else {
@@ -200,7 +200,7 @@ fn refresh(cx: &mut App) {
     state.last_sent = Some(digest);
     on_main_queue(move || {
         // SAFETY: The string outlives the call, which copies it.
-        unsafe { termy_native_settings_update(json.as_ptr()) }
+        unsafe { moonterm_native_settings_update(json.as_ptr()) }
     });
 }
 
@@ -228,7 +228,7 @@ fn model_json(cx: &App) -> Option<CString> {
     CString::new(json).ok()
 }
 
-/// Termy's themes and the shell-decided theme, the rest of the built-in
+/// MoonTerm's themes and the shell-decided theme, the rest of the built-in
 /// collection, then local themes. A local theme file replaces the colors of
 /// a built-in theme with the same id.
 fn theme_entries() -> Vec<ThemeEntry> {
@@ -240,7 +240,7 @@ fn theme_entries() -> Vec<ThemeEntry> {
             .then(|| crate::theme_library::theme_colors(id))
             .flatten()
     };
-    let mut entries: Vec<ThemeEntry> = termy_core::themes::builtin_themes()
+    let mut entries: Vec<ThemeEntry> = moonterm_core::themes::builtin_themes()
         .iter()
         .map(|theme| ThemeEntry {
             id: theme.id.to_string(),
@@ -249,15 +249,15 @@ fn theme_entries() -> Vec<ThemeEntry> {
         })
         .collect();
     entries.insert(
-        termy_core::themes::TERMY_THEME_IDS.len(),
+        moonterm_core::themes::MOONTERM_THEME_IDS.len(),
         ThemeEntry {
             id: config::SHELL_DECIDE_THEME_ID.to_string(),
             name: "Shell Decide".to_string(),
-            colors: termy_core::themes::termy(),
+            colors: moonterm_core::themes::moonterm(),
         },
     );
     for id in &local_ids {
-        if termy_core::themes::builtin_theme(id).is_none()
+        if moonterm_core::themes::builtin_theme(id).is_none()
             && let Some(colors) = local_colors(id)
         {
             entries.push(ThemeEntry {

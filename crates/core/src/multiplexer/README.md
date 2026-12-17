@@ -1,10 +1,10 @@
-# termy_core::multiplexer
+# moonterm_core::multiplexer
 
 ## Owner
 
 Owns the background session host, private local connection, PTY lifetime,
 remote terminal client, and the shared desktop session layout. The host uses
-`termy_core`; it has no display-server or tmux dependency. The desktop app
+`moonterm_core`; it has no display-server or tmux dependency. The desktop app
 provides its own executable as the host entry point for installed builds.
 
 The host keeps the authoritative parser, both screen buffers, scrollback,
@@ -34,7 +34,7 @@ overtake typed keys.
 create a pane without subscribing; the CLI uses only these.
 `SessionClient::line_texts` reads history as text (`RemoteCommand::LineTexts`)
 the same way; `line_texts_anchored` keeps the line numbers of an earlier
-reply while output scrolls, which `termy mux wait` uses to search output that
+reply while output scrolls, which `moonterm mux wait` uses to search output that
 scrolled into history between two polls.
 
 `RemoteCommand::PromptMarks` reads the lines OSC 133;A and 133;C marked,
@@ -55,9 +55,9 @@ answers requests with "exited and was closed" for 10 minutes (the last 256
 such panes; `is_exited_pane`). Each pane
 records the directory it actually started in (`PaneInfo::working_directory`),
 the runtime config and shell integration it was launched with
-(`Request::LaunchConfig`, which `termy mux split` reuses), and its OSC 133
+(`Request::LaunchConfig`, which `moonterm mux split` reuses), and its OSC 133
 command lifecycle (`PaneInfo::shell`), including what became of the command
-the latest input started (`InputCommand`), for `termy mux wait
+the latest input started (`InputCommand`), for `moonterm mux wait
 --command-done`. The worker publishes the events of earlier output before it
 writes input, so no earlier event is taken for one that followed it.
 
@@ -120,10 +120,10 @@ port after a host crash neither learns the token nor receives input.
 Protocol version 4 requires that challenge-response; the plaintext-token
 greeting and the capability fallbacks for older hosts are gone. Clients reject
 a host of another version before connecting, and `connect_or_start` never
-replaces one while it holds `host.lock`. `shutdown_host` (`termy mux shutdown`)
+replaces one while it holds `host.lock`. `shutdown_host` (`moonterm mux shutdown`)
 still stops it: `escape.rs` encodes the handshake and shutdown frames by hand,
 and every version must keep their variant indices and shapes (see the wire rules
-on `protocol::Request`). `kill_host` (`termy mux shutdown --force`) signals the
+on `protocol::Request`). `kill_host` (`moonterm mux shutdown --force`) signals the
 PID in `endpoint.json` for a host that no longer answers. Both check
 `host.lock` first: without a live host, `endpoint.json` is stale, so they
 remove it and report that no host is running. The desktop falls back to plain
@@ -176,16 +176,16 @@ milliseconds.
 
 The host is isolated from whatever process starts it. It runs in the home
 directory with a reduced environment (identity, locale, temporary and XDG
-directories, the login session's display, SSH agent and bus, `TERMY_*`, the
+directories, the login session's display, SSH agent and bus, `MOONTERM_*`, the
 Windows system folders, and the login default PATH; see
 `host_keeps_variable`). On Windows it leaves the caller's job, so closing the
-Termy tab that ran `termy mux create` does not end it, unless a job it runs in
+MoonTerm tab that ran `moonterm mux create` does not end it, unless a job it runs in
 forbids breakaway. Each pane starts from the environment its client sends in
 `PaneLaunch::environment` (the desktop and CLI send their own), in an
 absolute working directory the client resolved as for a local tab
 (`PaneLaunch::client_working_directory`), so a pane behaves like a local tab
-of that client. Every pane also gets `TERMY_MUX_DIR` (the session directory)
-and `TERMY_MUX_PANE` (its ID); `termy mux` prefers `TERMY_MUX_DIR` when no
+of that client. Every pane also gets `MOONTERM_MUX_DIR` (the session directory)
+and `MOONTERM_MUX_PANE` (its ID); `moonterm mux` prefers `MOONTERM_MUX_DIR` when no
 `--session-dir` is given.
 
 The session directory must be private (`discovery::Root`). On Unix it must be
@@ -262,8 +262,8 @@ it gave up; a pane whose worker does not take a `Close` stays listed.
 ## Validation
 
 ```sh
-cargo test -p termy_core
-cargo clippy -p termy_core --all-targets -- -D warnings
+cargo test -p moonterm_core
+cargo clippy -p moonterm_core --all-targets -- -D warnings
 ```
 
 The lifecycle test launches separate client processes. It checks background
@@ -271,7 +271,7 @@ progress after client exit, reattaches to the same shell PID, and verifies
 both screens, split parser input, colors, input modes, graphics, links,
 scrollback, search, layout storage, and explicit child termination.
 
-Set `TERMY_MUX_TEST_HOST_BINARY` to a built Termy executable to run these tests
+Set `MOONTERM_MUX_TEST_HOST_BINARY` to a built MoonTerm executable to run these tests
 through the installed app's internal host entry point instead of the test
 host executable. IPC tests check authentication, bounded pre-authentication
 messages, clipboard bridging, and terminal queries without an attached client.

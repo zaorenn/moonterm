@@ -841,7 +841,7 @@ fn normalize_working_directory_candidate_rejects_control_characters() {
 fn resolve_launch_working_directory_falls_back_when_configured_path_is_invalid() {
     let fallback = std::env::current_dir().expect("current dir");
     let resolved = resolve_launch_working_directory(
-        Some("/definitely/not/a/real/termy/path"),
+        Some("/definitely/not/a/real/moonterm/path"),
         WorkingDirFallback::Process,
     )
     .expect("fallback path");
@@ -990,15 +990,15 @@ fn core_cursor_advance_ignores_ansi_sequences_for_ascii_and_starship_glyph() {
 
 #[test]
 fn core_cursor_advance_matches_after_osc_title_with_bel_terminator() {
-    let ascii = cursor_after_bytes(b"\x1b]2;termy:tab:prompt:/tmp\x07> ");
-    let starship = cursor_after_bytes("\x1b]2;termy:tab:prompt:/tmp\x07❯ ".as_bytes());
+    let ascii = cursor_after_bytes(b"\x1b]2;moonterm:tab:prompt:/tmp\x07> ");
+    let starship = cursor_after_bytes("\x1b]2;moonterm:tab:prompt:/tmp\x07❯ ".as_bytes());
     assert_eq!(ascii, starship);
 }
 
 #[test]
 fn core_cursor_advance_matches_after_osc_title_with_st_terminator() {
-    let ascii = cursor_after_bytes(b"\x1b]2;termy:tab:prompt:/tmp\x1b\\> ");
-    let starship = cursor_after_bytes("\x1b]2;termy:tab:prompt:/tmp\x1b\\❯ ".as_bytes());
+    let ascii = cursor_after_bytes(b"\x1b]2;moonterm:tab:prompt:/tmp\x1b\\> ");
+    let starship = cursor_after_bytes("\x1b]2;moonterm:tab:prompt:/tmp\x1b\\❯ ".as_bytes());
     assert_eq!(ascii, starship);
 }
 

@@ -15,11 +15,11 @@ use std::time::{SystemTime, UNIX_EPOCH};
 #[cfg(unix)]
 use super::session::normalize_tmux_command_env;
 use super::session::{append_socket_args, tmux_base_command};
-use termy_core::tmux_control_core::types::{
+use moonterm_core::tmux_control_core::types::{
     TmuxLaunchTarget, TmuxRuntimeConfig, TmuxShutdownMode, TmuxSocketTarget,
 };
 
-pub(crate) const PERSISTENT_SESSION_NAME: &str = "termy";
+pub(crate) const PERSISTENT_SESSION_NAME: &str = "moonterm";
 
 const MANAGED_SESSION_WINDOW_OPTION_BASE_OVERRIDES: [(&str, &str); 2] =
     [("pane-border-status", "off"), ("pane-border-format", "")];
@@ -43,14 +43,14 @@ pub(crate) fn launch_plan(config: &TmuxRuntimeConfig) -> SessionLaunchPlan {
             if *persistence {
                 SessionLaunchPlan {
                     session_name: PERSISTENT_SESSION_NAME.to_string(),
-                    socket_target: TmuxSocketTarget::DedicatedTermy,
+                    socket_target: TmuxSocketTarget::DedicatedMoonTerm,
                     attach_existing: true,
                     shutdown_mode_on_drop: TmuxShutdownMode::DetachOnly,
                 }
             } else {
                 SessionLaunchPlan {
                     session_name: managed_session_name(),
-                    socket_target: TmuxSocketTarget::DedicatedTermy,
+                    socket_target: TmuxSocketTarget::DedicatedMoonTerm,
                     attach_existing: false,
                     shutdown_mode_on_drop: TmuxShutdownMode::DetachAndTeardownSession,
                 }
@@ -100,8 +100,8 @@ pub(crate) fn spawn_tmux_control_mode(
     let child = command
         // tmux windows/panes are authoritative in tmux runtime mode; disable
         // direct shell OSC integration hooks to avoid prompt-width drift artifacts.
-        .env("TERMY_SHELL_INTEGRATION", "0")
-        .env_remove("TERMY_TAB_TITLE_PREFIX")
+        .env("MOONTERM_SHELL_INTEGRATION", "0")
+        .env_remove("MOONTERM_TAB_TITLE_PREFIX")
         // Avoid inheriting an outer tmux client context; nested `TMUX` can
         // redirect control-mode startup away from the requested session/socket.
         .env_remove("TMUX")
@@ -153,8 +153,8 @@ pub(crate) fn spawn_tmux_control_mode_via_prefix(
         None,
     ));
     let mut child = command
-        .env("TERMY_SHELL_INTEGRATION", "0")
-        .env_remove("TERMY_TAB_TITLE_PREFIX")
+        .env("MOONTERM_SHELL_INTEGRATION", "0")
+        .env_remove("MOONTERM_TAB_TITLE_PREFIX")
         // Avoid inheriting an outer tmux client context; nested `TMUX` can
         // redirect control-mode startup away from the requested session/socket.
         .env_remove("TMUX")
@@ -267,7 +267,7 @@ pub(crate) fn managed_session_name() -> String {
     let now_ns = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |duration| duration.as_nanos());
-    format!("termy-{}-{}", std::process::id(), now_ns)
+    format!("moonterm-{}-{}", std::process::id(), now_ns)
 }
 
 #[cfg(test)]
@@ -283,7 +283,7 @@ mod tests {
             show_active_pane_border: false,
         });
         assert_eq!(plan.session_name, PERSISTENT_SESSION_NAME);
-        assert_eq!(plan.socket_target, TmuxSocketTarget::DedicatedTermy);
+        assert_eq!(plan.socket_target, TmuxSocketTarget::DedicatedMoonTerm);
         assert!(plan.attach_existing);
         assert_eq!(plan.shutdown_mode_on_drop, TmuxShutdownMode::DetachOnly);
     }
@@ -296,8 +296,8 @@ mod tests {
             launch: TmuxLaunchTarget::Managed { persistence: false },
             show_active_pane_border: false,
         });
-        assert!(plan.session_name.starts_with("termy-"));
-        assert_eq!(plan.socket_target, TmuxSocketTarget::DedicatedTermy);
+        assert!(plan.session_name.starts_with("moonterm-"));
+        assert_eq!(plan.socket_target, TmuxSocketTarget::DedicatedMoonTerm);
         assert!(!plan.attach_existing);
         assert_eq!(
             plan.shutdown_mode_on_drop,
@@ -328,7 +328,7 @@ mod tests {
     #[test]
     fn managed_session_name_prefix_is_stable() {
         let name = managed_session_name();
-        assert!(name.starts_with("termy-"));
+        assert!(name.starts_with("moonterm-"));
     }
 
     #[test]
@@ -343,7 +343,7 @@ mod tests {
 
     #[test]
     fn managed_session_window_option_override_commands_include_expected_target_and_flags() {
-        let target = "termy:*";
+        let target = "moonterm:*";
         let commands = managed_session_window_option_override_commands(target, false)
             .collect::<Vec<[&str; 6]>>();
         assert!(commands.contains(&[
@@ -401,7 +401,7 @@ mod tests {
     #[test]
     fn managed_session_window_option_override_commands_skip_active_border_neutralization_when_enabled()
      {
-        let target = "termy:*";
+        let target = "moonterm:*";
         let commands = managed_session_window_option_override_commands(target, true)
             .collect::<Vec<[&str; 6]>>();
         assert!(commands.contains(&[

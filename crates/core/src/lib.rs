@@ -50,7 +50,7 @@ pub use crate::terminal_engine::media::{
 pub use cell_metrics::{TerminalCellMetrics, measure_cell, measure_cell_from_config};
 #[cfg(feature = "native")]
 pub use config::{
-    LoadedTermyConfig, ResolvedThemeColors, TermyConfigError, load_config_from_contents,
+    LoadedMoonTermConfig, ResolvedThemeColors, MoonTermConfigError, load_config_from_contents,
     load_config_from_default_path, load_config_from_path, resolve_theme_colors_from_app_config,
     runtime_config_from_app_config, runtime_config_from_app_config_with_query_colors,
     runtime_config_from_app_config_with_theme, terminal_query_colors_from_resolved_theme,
@@ -59,8 +59,8 @@ pub use config::{
 pub use frame::{
     TerminalPalette, TerminalRenderCell, TerminalRenderColor, TerminalRenderDamageSnapshot,
     TerminalRenderRead, TerminalRenderText, TerminalUnderlineStyle, TerminalViewportMetadata,
-    TerminalViewportScroll, TerminalViewportScrollDirection, TermyCell, TermyColor, TermyFrame,
-    TermyFrameUpdate,
+    TerminalViewportScroll, TerminalViewportScrollDirection, MoonTermCell, MoonTermColor, MoonTermFrame,
+    MoonTermFrameUpdate,
 };
 pub use glyph_geometry::{
     MAX_TERMINAL_GLYPH_RECTS, MAX_TERMINAL_GLYPH_STROKE_POINTS, MAX_TERMINAL_GLYPH_STROKES,
@@ -69,8 +69,8 @@ pub use glyph_geometry::{
     TerminalGlyphStrokeKind, terminal_glyph_plan,
 };
 pub use keyboard::{
-    Keystroke, Modifiers, TerminalKeyEventKind, TerminalKeyboardMode, TermyKeystroke,
-    TermyModifiers, keystroke_to_input, keystroke_to_input_with_options,
+    Keystroke, Modifiers, TerminalKeyEventKind, TerminalKeyboardMode, MoonTermKeystroke,
+    MoonTermModifiers, keystroke_to_input, keystroke_to_input_with_options,
     portable_keystroke_to_input,
 };
 pub use kitty_graphics::{
@@ -120,7 +120,7 @@ pub use runtime::{
     resolve_terminal_launch, resolve_working_directory_path, terminal_environment_overrides,
 };
 #[cfg(feature = "native")]
-pub use search::{TermySearchMatch, TermySearchOptions, TermySharedSearchMatch, search_frame};
+pub use search::{MoonTermSearchMatch, MoonTermSearchOptions, MoonTermSharedSearchMatch, search_frame};
 pub use shell_integration::{CommandLifecycle, CommandPhase, ProgressState};
 pub use terminal_types::{TerminalColor, TerminalSize};
 

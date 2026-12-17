@@ -293,7 +293,7 @@ impl TerminalView {
         Self::effective_tab_max_width_for_viewport_with_metrics(
             viewport_width,
             tab_count,
-            HorizontalTabMetrics::TERMY,
+            HorizontalTabMetrics::MOONTERM,
         )
     }
 
@@ -323,7 +323,7 @@ impl TerminalView {
             text_width_px,
             max_width,
             reserve_close_slot,
-            HorizontalTabMetrics::TERMY,
+            HorizontalTabMetrics::MOONTERM,
         )
     }
 
@@ -438,7 +438,7 @@ impl TerminalView {
             effective_max,
             reserve_close_slot,
             sticky_title_width,
-            HorizontalTabMetrics::TERMY,
+            HorizontalTabMetrics::MOONTERM,
         )
     }
 

@@ -1,5 +1,5 @@
 [package]
-name = "termy_core"
+name = "moonterm_core"
 version = "0.2.0"
 edition = "2024"
 license = "MIT"
@@ -31,11 +31,12 @@ native = [
   "dep:url",
   "dep:uuid",
 ]
-# Only the native PTY process layer (`termy_core::pty`), with no extra
-# dependencies. Used by the @termysh/pty Node addon.
+# Only the native PTY process layer (`moonterm_core::pty`), with no extra
+# dependencies. Used by the @moonterm/pty Node addon.
 pty = []
 
 [dependencies]
+foolmoon-core = { path = "../foolmoon-core" }
 anyhow = { workspace = true }
 dunce = { workspace = true }
 base64 = "0.22"
@@ -52,7 +53,7 @@ png = "0.18"
 rand_core = { workspace = true }
 skrifa = { version = "0.40", default-features = false, features = ["std"], optional = true }
 unicode-width = { workspace = true }
-# Termy's own Cargo.lock holds 1.12.0; a caret lets apps that embed termy_core next to
+# MoonTerm's own Cargo.lock holds 1.12.0; a caret lets apps that embed moonterm_core next to
 # crates needing 1.13 (next-rune, through Rune) resolve one copy.
 unicode-segmentation = "1.12"
 serde-wincode = { version = "0.1.2", optional = true }
@@ -93,12 +94,12 @@ windows-sys = { version = "0.61", features = ["Win32_System_JobObjects"] }
 
 [lib]
 # `staticlib` links the native C ABI into hosts without a dylib. Hosts that
-# need only the engine use `crates/engine_ffi` (libtermy_engine) instead.
+# need only the engine use `crates/engine_ffi` (libmoonterm_engine) instead.
 crate-type = ["rlib", "cdylib", "staticlib"]
 
 [[bin]]
-name = "termy-session-host"
-path = "src/bin/termy-session-host.rs"
+name = "moonterm-session-host"
+path = "src/bin/moonterm-session-host.rs"
 required-features = ["native"]
 
 # These drive `Terminal` (or other native-only modules), so

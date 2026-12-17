@@ -7,7 +7,7 @@ use std::{
 };
 
 /// A host in a temporary session directory, with a config directory of its
-/// own so the user's Termy config does not apply.
+/// own so the user's MoonTerm config does not apply.
 struct Host(tempfile::TempDir);
 
 /// How to run one command beyond its arguments.
@@ -32,7 +32,7 @@ impl Host {
 
     #[cfg(unix)]
     fn write_config(&self, contents: &str) {
-        let directory = self.config_home().join("termy");
+        let directory = self.config_home().join("moonterm");
         std::fs::create_dir_all(&directory).unwrap();
         std::fs::write(directory.join("config.txt"), contents).unwrap();
     }
@@ -46,7 +46,7 @@ impl Host {
         // an inherited output handle; pipe EOF would wait for that child too.
         let mut stdout = tempfile::tempfile().unwrap();
         let mut stderr = tempfile::tempfile().unwrap();
-        let mut command = Command::new(env!("CARGO_BIN_EXE_termy-cli"));
+        let mut command = Command::new(env!("CARGO_BIN_EXE_moonterm-cli"));
         command
             .args(["mux", "--session-dir"])
             .arg(self.sessions())
@@ -183,8 +183,8 @@ impl Host {
         self.ok(&["wait", id, marker, "--timeout-ms", "10000"])
     }
 
-    fn client(&self) -> termy_core::multiplexer::SessionClient {
-        termy_core::multiplexer::SessionClient::connect(&self.sessions()).unwrap()
+    fn client(&self) -> moonterm_core::multiplexer::SessionClient {
+        moonterm_core::multiplexer::SessionClient::connect(&self.sessions()).unwrap()
     }
 
     /// Saves a layout with one window, `window-1`, whose workspaces hold the
@@ -546,7 +546,7 @@ fn exited_and_closed_panes_fail_fast_with_their_codes() {
         let sessions = host.sessions();
         let other = other.clone();
         std::thread::spawn(move || {
-            Command::new(env!("CARGO_BIN_EXE_termy-cli"))
+            Command::new(env!("CARGO_BIN_EXE_moonterm-cli"))
                 .args(["mux", "--session-dir"])
                 .arg(sessions)
                 .args(["wait", &other, "NEVER", "--timeout-ms", "60000"])
@@ -581,7 +581,7 @@ fn a_wait_ends_with_host_unavailable_when_the_host_shuts_down() {
     let waiting = {
         let sessions = host.sessions();
         std::thread::spawn(move || {
-            Command::new(env!("CARGO_BIN_EXE_termy-cli"))
+            Command::new(env!("CARGO_BIN_EXE_moonterm-cli"))
                 .args(["mux", "--session-dir"])
                 .arg(sessions)
                 .args(["wait", &id, "NEVER", "--timeout-ms", "60000"])
@@ -640,7 +640,7 @@ fn wait_for_a_command_reports_its_exit_code() {
 #[test]
 fn panes_start_with_the_callers_directory_and_the_users_settings() {
     let host = Host::new();
-    host.write_config("term = xterm-termy-test\nno_such_setting = 1\n");
+    host.write_config("term = xterm-moonterm-test\nno_such_setting = 1\n");
     let project = host.0.path().join("project");
     std::fs::create_dir_all(project.join("sub")).unwrap();
     let project = std::fs::canonicalize(project).unwrap();
@@ -699,8 +699,8 @@ fn panes_start_with_the_callers_directory_and_the_users_settings() {
         directory(&sub),
         json!(project.join("sub").to_string_lossy())
     );
-    let environment = "printf 'ENV_%s_%s_%s\\n' \"$TERM\" \"$TERMY_SHELL_INTEGRATION\" \"$(pwd)\"";
-    let expected = format!("ENV_xterm-termy-test_1_{}", project.join("sub").display());
+    let environment = "printf 'ENV_%s_%s_%s\\n' \"$TERM\" \"$MOONTERM_SHELL_INTEGRATION\" \"$(pwd)\"";
+    let expected = format!("ENV_xterm-moonterm-test_1_{}", project.join("sub").display());
     host.run(&sub, environment, &expected);
 
     // The split keeps the source's settings although the config changed.
@@ -717,7 +717,7 @@ fn resize_keeps_cell_metrics_and_the_saved_size() {
     let host = Host::new();
     let id = host.shell();
     let client = host.client();
-    let measured = termy_core::TerminalSize {
+    let measured = moonterm_core::TerminalSize {
         cols: 80,
         rows: 24,
         cell_width: 7.5,
@@ -908,7 +908,7 @@ fn starting_a_host_releases_captured_output_while_host_stays_alive() {
     let root = host.sessions();
     let (tx, rx) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
-        let output = Command::new(env!("CARGO_BIN_EXE_termy-cli"))
+        let output = Command::new(env!("CARGO_BIN_EXE_moonterm-cli"))
             .args(["mux", "--session-dir"])
             .arg(root)
             .arg("start")
@@ -984,7 +984,7 @@ fn shutdown_stops_a_host_of_an_older_protocol() {
 
     let error = host.fails(&["list"], "version_mismatch");
     let message = error["message"].as_str().unwrap();
-    assert!(message.contains("termy mux shutdown"), "{message}");
+    assert!(message.contains("moonterm mux shutdown"), "{message}");
     assert_eq!(
         host.ok(&["status"]),
         json!({"session_dir": root, "running": true, "compatible": false})
@@ -1005,7 +1005,7 @@ fn shutdown_stops_a_host_of_an_older_protocol() {
         let host_proof = hmac(
             token.as_bytes(),
             &[
-                b"termy-multiplexer host proof v1",
+                b"moonterm-multiplexer host proof v1",
                 &client_nonce,
                 &server_nonce,
             ],
@@ -1017,7 +1017,7 @@ fn shutdown_stops_a_host_of_an_older_protocol() {
         let client_proof = hmac(
             token.as_bytes(),
             &[
-                b"termy-multiplexer client proof v1",
+                b"moonterm-multiplexer client proof v1",
                 &server_nonce,
                 &client_nonce,
             ],
@@ -1065,8 +1065,8 @@ fn forced_shutdown_stops_the_host_process() {
     host.fails(&["list"], "host_unavailable");
 }
 
-/// Audit I16: a pane learns its host and ID, and `termy mux` run inside it
-/// finds that host through `TERMY_MUX_DIR`, whatever config directory it
+/// Audit I16: a pane learns its host and ID, and `moonterm mux` run inside it
+/// finds that host through `MOONTERM_MUX_DIR`, whatever config directory it
 /// would resolve.
 #[cfg(unix)]
 #[test]
@@ -1076,13 +1076,13 @@ fn commands_in_a_pane_reach_the_panes_host() {
     // The echoed command shows `<%s>`; only the output shows the ID.
     host.run(
         &id,
-        "printf '<%s>\\n' \"$TERMY_MUX_PANE\"",
+        "printf '<%s>\\n' \"$MOONTERM_MUX_PANE\"",
         &format!("<{id}>"),
     );
     let other_home = host.0.path().join("other-home");
-    let output = Command::new(env!("CARGO_BIN_EXE_termy-cli"))
+    let output = Command::new(env!("CARGO_BIN_EXE_moonterm-cli"))
         .args(["mux", "list"])
-        .env("TERMY_MUX_DIR", host.sessions())
+        .env("MOONTERM_MUX_DIR", host.sessions())
         .env("HOME", &other_home)
         .env("XDG_CONFIG_HOME", other_home.join(".config"))
         .stdin(Stdio::null())

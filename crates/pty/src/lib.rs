@@ -1,4 +1,4 @@
-//! Node-API bindings for `termy_core::pty`, published as `@termysh/pty`.
+//! Node-API bindings for `moonterm_core::pty`, published as `@moonterm/pty`.
 //!
 //! The JavaScript wrapper in `packages/pty` provides the node-pty-compatible
 //! API; this crate exposes one small native class. Reads collect in a bounded
@@ -16,7 +16,7 @@ use napi::{
     threadsafe_function::{ThreadsafeFunction, ThreadsafeFunctionCallMode},
 };
 use napi_derive::napi;
-use termy_core::pty::{Pty, PtyCommand, PtyDimensions, PtyExit};
+use moonterm_core::pty::{Pty, PtyCommand, PtyDimensions, PtyExit};
 
 /// At most one flush is queued at a time; the bound is only a safety net.
 const EVENT_QUEUE_SIZE: usize = 4;
@@ -337,7 +337,7 @@ impl Drop for NativePty {
 /// Whether this platform can create PTYs (Windows needs ConPTY, 10 1809+).
 #[napi]
 pub fn available() -> bool {
-    termy_core::pty::available()
+    moonterm_core::pty::available()
 }
 
 fn dimensions(

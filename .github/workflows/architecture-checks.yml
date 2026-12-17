@@ -28,7 +28,7 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Verify macOS window frame restoration
-        run: cargo test --locked -p termy --test macos_window_restore
+        run: cargo test --locked -p moonterm --test macos_window_restore
 
   # Windows-only code (updater, ConPTY, registry) is invisible to the macOS
   # run above.
@@ -102,7 +102,7 @@ jobs:
 
       - name: Build desktop and CLI binaries
         shell: pwsh
-        run: cargo build --locked --release --target $env:SETUP_TARGET -p termy -p termy_cli
+        run: cargo build --locked --release --target $env:SETUP_TARGET -p moonterm -p moonterm_cli
 
       - name: Stage verified release ConPTY for the installer smoke test
         if: github.event_name == 'pull_request'
@@ -124,7 +124,7 @@ jobs:
         with:
           name: arm64-setup-preflight
           path: |
-            target/dist/Termy-*-windows-arm64-Setup.exe
+            target/dist/MoonTerm-*-windows-arm64-Setup.exe
             target/dist/conpty-arm64.json
           if-no-files-found: error
           retention-days: 1
@@ -255,7 +255,7 @@ jobs:
       # Layout asserts and pointer-width assumptions only fail on 32-bit
       # targets; the npm publish job is otherwise the only wasm build.
       - name: Check wasm build
-        run: cargo check --locked -p termy_wasm --target wasm32-unknown-unknown
+        run: cargo check --locked -p moonterm_wasm --target wasm32-unknown-unknown
 
   engine-library:
     name: Engine C library (musl)
@@ -273,12 +273,12 @@ jobs:
       - name: Cache Rust
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
 
-      # Links and runs a C program against libtermy_engine.a.
+      # Links and runs a C program against libmoonterm_engine.a.
       - name: Test engine library
-        run: cargo test --locked -p termy_engine_ffi
+        run: cargo test --locked -p moonterm_engine_ffi
 
       - name: Package static library
-        run: scripts/package-libtermy-engine.sh x86_64-unknown-linux-musl
+        run: scripts/package-libmoonterm-engine.sh x86_64-unknown-linux-musl
 
   workspace-tests:
     runs-on: ubuntu-24.04
@@ -355,7 +355,7 @@ jobs:
           bun-version: 1.4.5
 
       - name: Run Core tests
-        run: cargo test --locked -p termy_core
+        run: cargo test --locked -p moonterm_core
 
   desktop-platform-check:
     name: Desktop platform check (${{ matrix.os }})
@@ -409,7 +409,7 @@ jobs:
 
       - name: Verify initial Windows shell dimensions
         if: matrix.os == 'windows'
-        run: cargo test --locked -p termy --bin termy terminal_view::startup_size_tests -- --nocapture
+        run: cargo test --locked -p moonterm --bin moonterm terminal_view::startup_size_tests -- --nocapture
 
   tmux-integration:
     name: Tmux integration (${{ matrix.os }})

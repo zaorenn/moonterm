@@ -2,7 +2,7 @@ use std::sync::{
     Arc, Mutex,
     atomic::{AtomicUsize, Ordering},
 };
-use termy_core::{
+use moonterm_core::{
     Terminal, TerminalEvent, TerminalSize,
     remote::{
         self, RemoteCommand, RemoteHostReply, RemoteHostRequest, RemoteReply, RemoteState,

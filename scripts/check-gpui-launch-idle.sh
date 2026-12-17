@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-BINARY="target/release/termy"
+BINARY="target/release/moonterm"
 TIMEOUT_SECONDS=10
 SETTLE_SECONDS=2
 MAX_LAUNCH_MS=500
@@ -18,11 +18,11 @@ usage() {
   cat <<EOF
 Usage: $0 [options]
 
-Launch the GPUI Termy binary with an isolated config and gate first-frame
+Launch the GPUI MoonTerm binary with an isolated config and gate first-frame
 readiness plus settled process-tree RSS and CPU.
 
 Options:
-  --binary PATH                 Executable to test (default: target/release/termy)
+  --binary PATH                 Executable to test (default: target/release/moonterm)
   --timeout-seconds N           Readiness timeout (default: 10)
   --settle-seconds N            Idle settling window (default: 2)
   --max-launch-ms N             Maximum process-to-ready time (default: 500)
@@ -141,20 +141,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-TEMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/termy-gpui-perf.XXXXXX")"
+TEMP_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/moonterm-gpui-perf.XXXXXX")"
 ISOLATED_HOME="$TEMP_ROOT/home"
 CONFIG_HOME="$TEMP_ROOT/config"
 WORKING_DIR="$TEMP_ROOT/workspace"
 PROBE_FILE="$TEMP_ROOT/window-ready.txt"
 mkdir -p "$ISOLATED_HOME" "$CONFIG_HOME" "$WORKING_DIR"
 if [[ -n "$PLUGIN_SOURCE" ]]; then
-  mkdir -p "$CONFIG_HOME/termy/plugins"
-  cp -R "$PLUGIN_SOURCE"/. "$CONFIG_HOME/termy/plugins/"
+  mkdir -p "$CONFIG_HOME/moonterm/plugins"
+  cp -R "$PLUGIN_SOURCE"/. "$CONFIG_HOME/moonterm/plugins/"
 fi
 if [[ -n "$WORKSPACE_STORE_SOURCE" ]]; then
-  mkdir -p "$CONFIG_HOME/termy"
-  cp "$WORKSPACE_STORE_SOURCE" "$CONFIG_HOME/termy/workspaces.db"
-  printf 'native_tab_persistence = true\n' >"$CONFIG_HOME/termy/config.txt"
+  mkdir -p "$CONFIG_HOME/moonterm"
+  cp "$WORKSPACE_STORE_SOURCE" "$CONFIG_HOME/moonterm/workspaces.db"
+  printf 'native_tab_persistence = true\n' >"$CONFIG_HOME/moonterm/config.txt"
 fi
 
 env -i \
@@ -163,7 +163,7 @@ env -i \
   PATH="/usr/bin:/bin:/usr/sbin:/sbin" \
   SHELL="/bin/zsh" \
   TMPDIR="$TEMP_ROOT" \
-  TERMY_LAUNCH_PROBE_FILE="$PROBE_FILE" \
+  MOONTERM_LAUNCH_PROBE_FILE="$PROBE_FILE" \
   "$BINARY" --working-directory "$WORKING_DIR" \
   >"$TEMP_ROOT/app.log" 2>&1 &
 PID=$!

@@ -149,10 +149,10 @@ impl TerminalView {
         auto_hide_tabbar: bool,
         tab_count: usize,
         visibility: TabBarVisibility,
-        show_termy_in_titlebar: bool,
+        show_moonterm_in_titlebar: bool,
     ) -> bool {
         !Self::tab_strip_chrome_visible(auto_hide_tabbar, tab_count, visibility)
-            && show_termy_in_titlebar
+            && show_moonterm_in_titlebar
     }
 
     pub(crate) fn should_render_tab_strip_chrome(&self) -> bool {

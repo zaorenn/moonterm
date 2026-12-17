@@ -5,7 +5,7 @@ pub use crate::terminal_types::TerminalColor;
 
 #[repr(C)]
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyColor {
+pub struct MoonTermColor {
     pub r: u8,
     pub g: u8,
     pub b: u8,
@@ -179,14 +179,14 @@ pub struct TerminalRenderRead {
 /// (`index = row * cols + col`) and partial updates list cells in dirty-span
 /// order, so position is derived from context on the consuming side.
 ///
-/// The layout matches the C ABI's `TermyFfiCell` field for field, so frame
+/// The layout matches the C ABI's `MoonTermFfiCell` field for field, so frame
 /// updates reach C hosts without another pass over their cells.
 #[repr(C)]
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct TermyCell {
+pub struct MoonTermCell {
     pub char: char,
-    pub fg: TermyColor,
-    pub bg: TermyColor,
+    pub fg: MoonTermColor,
+    pub bg: MoonTermColor,
     pub uses_terminal_default_bg: bool,
     pub bold: bool,
     pub render_text: bool,
@@ -202,12 +202,12 @@ pub struct TermyCell {
 /// polling frames then keeps one allocation instead of allocating and
 /// freeing one per frame, whose pages an allocator may return to the
 /// system in between.
-static SPARE_CELLS: std::sync::Mutex<Vec<TermyCell>> = std::sync::Mutex::new(Vec::new());
+static SPARE_CELLS: std::sync::Mutex<Vec<MoonTermCell>> = std::sync::Mutex::new(Vec::new());
 /// Larger buffers (over 1.25 MiB) are freed rather than kept.
 const MAX_SPARE_CELLS: usize = 1 << 16;
 
 /// An empty cell buffer with room for `capacity` cells.
-pub(crate) fn frame_cells(capacity: usize) -> Vec<TermyCell> {
+pub(crate) fn frame_cells(capacity: usize) -> Vec<MoonTermCell> {
     let mut cells = std::mem::take(
         &mut *SPARE_CELLS
             .lock()
@@ -218,7 +218,7 @@ pub(crate) fn frame_cells(capacity: usize) -> Vec<TermyCell> {
 }
 
 /// Keep `cells`' allocation for the next `frame_cells`.
-pub(crate) fn recycle_frame_cells(mut cells: Vec<TermyCell>) {
+pub(crate) fn recycle_frame_cells(mut cells: Vec<MoonTermCell>) {
     if cells.capacity() > MAX_SPARE_CELLS {
         return;
     }
@@ -232,20 +232,20 @@ pub(crate) fn recycle_frame_cells(mut cells: Vec<TermyCell>) {
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct TermyFrame {
+pub struct MoonTermFrame {
     pub cols: u16,
     pub rows: u16,
-    pub cells: Vec<TermyCell>,
+    pub cells: Vec<MoonTermCell>,
     pub cursor: Option<TerminalCursorState>,
     pub display_offset: usize,
     pub history_size: usize,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct TermyFrameUpdate {
+pub struct MoonTermFrameUpdate {
     pub cols: u16,
     pub rows: u16,
-    pub cells: Vec<TermyCell>,
+    pub cells: Vec<MoonTermCell>,
     pub cursor: Option<TerminalCursorState>,
     pub display_offset: usize,
     pub history_size: usize,
@@ -264,10 +264,10 @@ mod tests {
     fn frame_cell_buffers_are_reused_empty() {
         let mut cells = frame_cells(100);
         assert!(cells.is_empty() && cells.capacity() >= 100);
-        cells.push(TermyCell {
+        cells.push(MoonTermCell {
             char: 'x',
-            fg: TermyColor::default(),
-            bg: TermyColor::default(),
+            fg: MoonTermColor::default(),
+            bg: MoonTermColor::default(),
             uses_terminal_default_bg: false,
             bold: false,
             render_text: true,
@@ -365,7 +365,7 @@ mod tests {
 
         assert_eq!(
             frame.cells[0].fg,
-            TermyColor {
+            MoonTermColor {
                 r: 0xff,
                 g: 0x00,
                 b: 0x00,
@@ -419,7 +419,7 @@ mod tests {
         assert!(!frame.cells[0].uses_terminal_default_bg);
         // Inverse swaps fg/bg, so the cell background is the default foreground.
         let color = TerminalQueryColors::default().foreground;
-        let default_fg = TermyColor {
+        let default_fg = MoonTermColor {
             r: color.r,
             g: color.g,
             b: color.b,
@@ -444,7 +444,7 @@ mod tests {
         assert!(!frame.cells[0].uses_terminal_default_bg);
         assert_eq!(
             frame.cells[0].bg,
-            TermyColor {
+            MoonTermColor {
                 r: 0x00,
                 g: 0x00,
                 b: 0xee,

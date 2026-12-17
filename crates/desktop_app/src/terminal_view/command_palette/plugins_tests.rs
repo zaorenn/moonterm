@@ -1,5 +1,5 @@
 use super::*;
-use termy_core::plugin_runtime::PluginSelectOption;
+use moonterm_core::plugin_runtime::PluginSelectOption;
 
 fn lifecycle_snapshot(
     tab_id: u64,
@@ -29,7 +29,7 @@ fn command(inputs: Vec<PluginInput>) -> PluginCommand {
         disabled_reason: None,
         icon: PluginIcon::Command,
         inputs,
-        when: termy_core::plugin_runtime::PluginCommandWhen::default(),
+        when: moonterm_core::plugin_runtime::PluginCommandWhen::default(),
         timeout_ms: 10_000,
     }
 }
@@ -99,7 +99,7 @@ fn input_session_uses_defaults_and_tracks_progress() {
                 id: "name".to_string(),
                 label: "Name".to_string(),
                 placeholder: None,
-                default_value: Some("Termy".to_string()),
+                default_value: Some("MoonTerm".to_string()),
                 required: true,
                 max_length: 80,
             },
@@ -111,7 +111,7 @@ fn input_session_uses_defaults_and_tracks_progress() {
         ]),
         "test-revision".to_string(),
     );
-    assert_eq!(session.input_prefill(), "Termy");
+    assert_eq!(session.input_prefill(), "MoonTerm");
     assert_eq!(session.progress_label(), "1 of 2");
     assert!(!session.is_last_input());
     assert!(!session.can_go_back());

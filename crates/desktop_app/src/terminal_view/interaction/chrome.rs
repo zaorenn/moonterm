@@ -75,7 +75,7 @@ impl TerminalView {
         }
     }
 
-    /// Height of Termy's own titlebar row. Native tab windows use AppKit's
+    /// Height of MoonTerm's own titlebar row. Native tab windows use AppKit's
     /// titlebar, which sits outside the content view.
     pub(in super::super) fn window_titlebar_height(&self) -> f32 {
         if self.native_window_tabs {

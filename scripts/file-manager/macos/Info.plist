@@ -8,7 +8,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Open new Termy tab here</string>
+				<string>Open new MoonTerm tab here</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>runWorkflowAsService</string>

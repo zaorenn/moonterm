@@ -7,19 +7,19 @@ use std::{
     time::{Duration, Instant},
 };
 use sysinfo::{ProcessesToUpdate, System, get_current_pid};
-use termy_core::{
+use moonterm_core::{
     monotonic_now_ns, terminal_ui_render_metrics_reset, terminal_ui_render_metrics_snapshot,
 };
 
 pub(super) const BENCHMARK_SAMPLE_INTERVAL: Duration = Duration::from_millis(500);
 
-const COMMAND_ENV: &str = "TERMY_BENCHMARK_COMMAND";
-const SCENARIO_ENV: &str = "TERMY_BENCHMARK_SCENARIO";
-const METRICS_PATH_ENV: &str = "TERMY_BENCHMARK_METRICS_PATH";
-const DURATION_SECS_ENV: &str = "TERMY_BENCHMARK_DURATION_SECS";
-const EXIT_ON_COMPLETE_ENV: &str = "TERMY_BENCHMARK_EXIT_ON_COMPLETE";
-const BUILD_LABEL_ENV: &str = "TERMY_BENCHMARK_BUILD_LABEL";
-const GIT_SHA_ENV: &str = "TERMY_BENCHMARK_GIT_SHA";
+const COMMAND_ENV: &str = "MOONTERM_BENCHMARK_COMMAND";
+const SCENARIO_ENV: &str = "MOONTERM_BENCHMARK_SCENARIO";
+const METRICS_PATH_ENV: &str = "MOONTERM_BENCHMARK_METRICS_PATH";
+const DURATION_SECS_ENV: &str = "MOONTERM_BENCHMARK_DURATION_SECS";
+const EXIT_ON_COMPLETE_ENV: &str = "MOONTERM_BENCHMARK_EXIT_ON_COMPLETE";
+const BUILD_LABEL_ENV: &str = "MOONTERM_BENCHMARK_BUILD_LABEL";
+const GIT_SHA_ENV: &str = "MOONTERM_BENCHMARK_GIT_SHA";
 // Benchmark timing starts before the PTY child has necessarily launched. Give
 // cold CI runners enough startup room; a normally exiting driver still closes
 // the benchmark immediately through the terminal-exit path.

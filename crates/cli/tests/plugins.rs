@@ -12,7 +12,7 @@ fn init_add_and_dev_sync_a_managed_local_copy() {
     let temporary = tempfile::tempdir().expect("temporary directory");
     let source = temporary.path().join("my-plugin");
     let config_home = temporary.path().join("config");
-    let cli = env!("CARGO_BIN_EXE_termy-cli");
+    let cli = env!("CARGO_BIN_EXE_moonterm-cli");
 
     let initialized = Command::new(cli)
         .env("XDG_CONFIG_HOME", &config_home)
@@ -26,14 +26,14 @@ fn init_add_and_dev_sync_a_managed_local_copy() {
         "plugin init failed: {}",
         String::from_utf8_lossy(&initialized.stderr)
     );
-    assert!(String::from_utf8_lossy(&initialized.stdout).contains("termy plugin dev"));
+    assert!(String::from_utf8_lossy(&initialized.stdout).contains("moonterm plugin dev"));
     let manifest: serde_json::Value = serde_json::from_slice(
         &fs::read(source.join("plugin.json")).expect("read initialized manifest"),
     )
     .expect("parse initialized manifest");
     assert_eq!(
         manifest["$schema"],
-        "https://termy.sh/schemas/plugin.schema.json"
+        "https://raw.githubusercontent.com/zaorenn/moonterm/main/assets/schemas/plugin.schema.json"
     );
     assert_eq!(manifest["capabilities"], serde_json::json!([]));
 
@@ -51,7 +51,7 @@ fn init_add_and_dev_sync_a_managed_local_copy() {
     );
     assert!(
         String::from_utf8_lossy(&installed.stderr)
-            .contains(termy_core::plugin_runtime::PLUGIN_FULL_ACCESS_WARNING),
+            .contains(moonterm_core::plugin_runtime::PLUGIN_FULL_ACCESS_WARNING),
         "a local install must still say plugins get full access"
     );
     let help = Command::new(cli)
@@ -60,10 +60,10 @@ fn init_add_and_dev_sync_a_managed_local_copy() {
         .expect("run plugin add --help");
     assert!(
         String::from_utf8_lossy(&help.stdout)
-            .contains(termy_core::plugin_runtime::PLUGIN_FULL_ACCESS_WARNING)
+            .contains(moonterm_core::plugin_runtime::PLUGIN_FULL_ACCESS_WARNING)
     );
 
-    let managed = config_home.join("termy/plugins/my-plugin");
+    let managed = config_home.join("moonterm/plugins/my-plugin");
     assert!(managed.join("plugin.json").is_file());
     assert!(managed.join("plugin.ts").is_file());
     assert!(source.join("plugin.ts").is_file());
@@ -107,7 +107,7 @@ fn init_add_and_dev_sync_a_managed_local_copy() {
         source.join("plugin.ts"),
         r#"export default definePlugin({
   commands: [{ id: "changed", title: "Changed", run() {} }],
-} satisfies TermyPlugin);
+} satisfies MoonTermPlugin);
 "#,
     )
     .expect("edit development source");

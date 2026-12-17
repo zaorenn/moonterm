@@ -3,7 +3,7 @@ use serde::Deserialize;
 
 use crate::release_core::DEFAULT_GITHUB_REPO;
 
-const GITHUB_USER_AGENT: &str = "Termy-Updater/1.0";
+const GITHUB_USER_AGENT: &str = "MoonTerm-Updater/1.0";
 const RELEASE_LIST_PAGE_SIZE: u8 = 30;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -190,18 +190,18 @@ mod tests {
         );
 
         let from_api = parse_release_json(
-            r#"{"tag_name":"v1.2.3","name":"Termy 1.2.3","body":"hello from api"}"#,
+            r#"{"tag_name":"v1.2.3","name":"MoonTerm 1.2.3","body":"hello from api"}"#,
             "v1.2.3",
         )
         .expect("api payload");
         assert_eq!(from_api.markdown, "hello from api");
-        assert_eq!(from_api.title, "Termy 1.2.3");
+        assert_eq!(from_api.title, "MoonTerm 1.2.3");
     }
 
     #[test]
     fn tries_fallback_tag_when_first_request_fails() {
         let mut urls = Vec::new();
-        let notes = fetch_release_notes_with("lassejlv/termy", "1.2.3", |url| {
+        let notes = fetch_release_notes_with("zaorenn/moonterm", "1.2.3", |url| {
             urls.push(url.to_string());
             if url.ends_with("/v1.2.3") {
                 Err(anyhow!("missing"))
@@ -215,8 +215,8 @@ mod tests {
         assert_eq!(
             urls,
             vec![
-                "https://api.github.com/repos/lassejlv/termy/releases/tags/v1.2.3".to_string(),
-                "https://api.github.com/repos/lassejlv/termy/releases/tags/1.2.3".to_string(),
+                "https://api.github.com/repos/zaorenn/moonterm/releases/tags/v1.2.3".to_string(),
+                "https://api.github.com/repos/zaorenn/moonterm/releases/tags/1.2.3".to_string(),
             ]
         );
     }
@@ -232,7 +232,7 @@ mod tests {
     fn lists_published_releases_and_skips_drafts() {
         let releases = parse_release_list_json(
             r#"[
-                {"tag_name":"v2.0.0","name":"Termy 2.0.0","prerelease":false},
+                {"tag_name":"v2.0.0","name":"MoonTerm 2.0.0","prerelease":false},
                 {"tag_name":"v2.0.0-rc.1","name":"","prerelease":true},
                 {"tag_name":"v1.9.0","name":"1.9.0","draft":true},
                 {"tag_name":"","name":"ignored"}
@@ -245,7 +245,7 @@ mod tests {
             vec![
                 ReleaseSummary {
                     tag: "v2.0.0".to_string(),
-                    title: "Termy 2.0.0".to_string(),
+                    title: "MoonTerm 2.0.0".to_string(),
                     prerelease: false,
                 },
                 ReleaseSummary {
@@ -260,7 +260,7 @@ mod tests {
     #[test]
     fn fetch_release_list_requests_github_collection_url() {
         let mut urls = Vec::new();
-        let releases = fetch_release_list_with("lassejlv/termy", |url| {
+        let releases = fetch_release_list_with("zaorenn/moonterm", |url| {
             urls.push(url.to_string());
             Ok(r#"[{"tag_name":"v1.0.0","name":"1.0.0"}]"#.to_string())
         })
@@ -269,7 +269,7 @@ mod tests {
         assert_eq!(releases[0].tag, "v1.0.0");
         assert_eq!(
             urls,
-            vec!["https://api.github.com/repos/lassejlv/termy/releases?per_page=30".to_string()]
+            vec!["https://api.github.com/repos/zaorenn/moonterm/releases?per_page=30".to_string()]
         );
     }
 }

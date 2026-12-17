@@ -7,7 +7,7 @@ use super::style::{
     WINDOWS_TAB_SEPARATOR_WIDTH, windows_tab_icon_font_family,
 };
 use gpui_kit::prelude::FluentBuilder as _;
-use termy_core::ProgressState;
+use moonterm_core::ProgressState;
 
 pub(super) struct TabItemRenderInput {
     pub(super) orientation: TabStripOrientation,
@@ -31,7 +31,7 @@ pub(super) struct TabItemRenderInput {
     pub(super) open_anim_progress: Option<f32>,
     pub(super) hover_progress: f32,
     pub(super) progress_state: ProgressState,
-    pub(super) program_status: Option<termy_core::ProgramState>,
+    pub(super) program_status: Option<moonterm_core::ProgramState>,
     /// Windows 11 style: draw the 1 px divider after this tab.
     pub(super) show_trailing_separator: bool,
 }
@@ -585,7 +585,7 @@ impl TerminalView {
                 .w(px(tab_primary_extent))
                 .h(px(TABBAR_HEIGHT))
                 .flex();
-            // Windows 11 tabs sit on the row's bottom edge; Termy chips center.
+            // Windows 11 tabs sit on the row's bottom edge; MoonTerm chips center.
             let wrapper = if windows_style {
                 wrapper.items_end()
             } else {

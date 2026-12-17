@@ -508,14 +508,14 @@ impl RemoteBackend {
         }
     }
 
-    pub(crate) fn search(&self, query: &str) -> Vec<TermySearchMatch> {
-        self.search_with_options(query, TermySearchOptions::default())
+    pub(crate) fn search(&self, query: &str) -> Vec<MoonTermSearchMatch> {
+        self.search_with_options(query, MoonTermSearchOptions::default())
     }
     pub(crate) fn search_with_options(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSearchMatch> {
         if let Some(RemoteReply::Search(matches)) = self.request(RemoteCommand::Search {
             query: query.to_owned(),
             options,
@@ -525,14 +525,14 @@ impl RemoteBackend {
             Vec::new()
         }
     }
-    pub(crate) fn search_shared(&self, query: &str) -> Vec<TermySharedSearchMatch> {
-        self.search_shared_with_options(query, TermySearchOptions::default())
+    pub(crate) fn search_shared(&self, query: &str) -> Vec<MoonTermSharedSearchMatch> {
+        self.search_shared_with_options(query, MoonTermSearchOptions::default())
     }
     pub(crate) fn search_shared_with_options(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySharedSearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSharedSearchMatch> {
         shared_matches(self.search_with_options(query, options))
     }
     /// The transport, for a search made from another thread
@@ -594,12 +594,12 @@ impl RemoteBackend {
             _ => None,
         }
     }
-    pub(crate) fn snapshot(&self) -> TermyFrame {
+    pub(crate) fn snapshot(&self) -> MoonTermFrame {
         if let Some(RemoteReply::Frame(frame)) = self.request(RemoteCommand::Snapshot) {
             frame
         } else {
             let metadata = self.transport.state().render.metadata;
-            TermyFrame {
+            MoonTermFrame {
                 cols: metadata.cols,
                 rows: metadata.rows,
                 cells: Vec::new(),
@@ -615,7 +615,7 @@ impl RemoteBackend {
     /// frame then costs a renderer polling on its UI thread a copy, not a
     /// request that waits for the host (and could for seconds). Without the
     /// pane's query colors the host's snapshot stays the source.
-    pub(crate) fn frame_update(&self, force_full: bool) -> TermyFrameUpdate {
+    pub(crate) fn frame_update(&self, force_full: bool) -> MoonTermFrameUpdate {
         if let Some(colors) = self.query_colors {
             let (state, update) = self.damage(force_full);
             return crate::runtime::legacy_frame_update(&state.render, update, colors);
@@ -628,7 +628,7 @@ impl RemoteBackend {
     pub(crate) fn frame_update_with_scrolls(
         &self,
         force_full: bool,
-    ) -> (TermyFrameUpdate, Vec<crate::TerminalViewportScroll>) {
+    ) -> (MoonTermFrameUpdate, Vec<crate::TerminalViewportScroll>) {
         if let Some(colors) = self.query_colors {
             let (state, update) = self.damage(force_full);
             return crate::runtime::legacy_frame_update_with_scrolls(
@@ -641,9 +641,9 @@ impl RemoteBackend {
         (self.snapshot_update(), Vec::new())
     }
 
-    fn snapshot_update(&self) -> TermyFrameUpdate {
+    fn snapshot_update(&self) -> MoonTermFrameUpdate {
         let frame = self.snapshot();
-        TermyFrameUpdate {
+        MoonTermFrameUpdate {
             cols: frame.cols,
             rows: frame.rows,
             cells: frame.cells,
@@ -686,13 +686,13 @@ fn visit_ranges(
 }
 
 /// Matches with each line's text shared between the matches on it.
-fn shared_matches(matches: Vec<TermySearchMatch>) -> Vec<TermySharedSearchMatch> {
+fn shared_matches(matches: Vec<MoonTermSearchMatch>) -> Vec<MoonTermSharedSearchMatch> {
     let mut lines = std::collections::HashMap::new();
     matches
         .into_iter()
         .map(|item| {
             let line = lines.entry(item.row).or_insert_with(|| Arc::new(item.line));
-            TermySharedSearchMatch {
+            MoonTermSharedSearchMatch {
                 row: item.row,
                 start_col: item.start_col,
                 end_col: item.end_col,
@@ -707,8 +707,8 @@ fn shared_matches(matches: Vec<TermySearchMatch>) -> Vec<TermySharedSearchMatch>
 pub(crate) fn search_from_any_thread(
     transport: &dyn RemoteTransport,
     query: &str,
-    options: TermySearchOptions,
-) -> Vec<TermySharedSearchMatch> {
+    options: MoonTermSearchOptions,
+) -> Vec<MoonTermSharedSearchMatch> {
     match transport.request_query(RemoteCommand::Search {
         query: query.to_owned(),
         options,

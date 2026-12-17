@@ -34,7 +34,7 @@ fn update_toast_effect(state: Option<&UpdateState>) -> UpdateToastEffect {
             UpdateToastEffect::FinishProgressOrEnqueue {
                 kind: crate::ui::toast::ToastKind::Info,
                 message: format!(
-                    "Installer launched for v{version}; Termy will reopen when setup finishes"
+                    "Installer launched for v{version}; MoonTerm will reopen when setup finishes"
                 ),
             }
         }
@@ -152,7 +152,7 @@ mod tests {
         assert_eq!(
             update_toast_effect(Some(&UpdateState::Available {
                 version: "0.1.79".to_string(),
-                asset_name: "Termy-v0.1.79-macos-arm64.dmg".to_string(),
+                asset_name: "MoonTerm-v0.1.79-macos-arm64.dmg".to_string(),
                 url: "https://example.com".to_string(),
                 checksum_asset_name: Some("checksums.txt".to_string()),
                 checksum_url: Some("https://example.com/checksums.txt".to_string()),
@@ -170,7 +170,7 @@ mod tests {
         assert_eq!(
             update_toast_effect(Some(&UpdateState::Downloaded {
                 version: "0.1.79".to_string(),
-                installer_path: PathBuf::from("/tmp/termy"),
+                installer_path: PathBuf::from("/tmp/moonterm"),
             })),
             UpdateToastEffect::StartOrUpdateProgress {
                 message: "Installing v0.1.79".to_string(),
@@ -207,7 +207,7 @@ mod tests {
             })),
             UpdateToastEffect::FinishProgressOrEnqueue {
                 kind: crate::ui::toast::ToastKind::Info,
-                message: "Installer launched for v0.1.79; Termy will reopen when setup finishes"
+                message: "Installer launched for v0.1.79; MoonTerm will reopen when setup finishes"
                     .to_string(),
             }
         );

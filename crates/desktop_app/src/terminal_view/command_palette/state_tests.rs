@@ -423,16 +423,16 @@ fn ordered_theme_ids_pin_current_theme_first() {
     let ordered = ordered_theme_ids_for_palette(
         vec![
             "nord".to_string(),
-            "termy".to_string(),
+            "moonterm".to_string(),
             "dracula".to_string(),
             "nord".to_string(),
         ],
-        "termy",
+        "moonterm",
     );
 
     assert_eq!(
         ordered,
-        vec!["termy", "dracula", "nord", SHELL_DECIDE_THEME_ID]
+        vec!["moonterm", "dracula", "nord", SHELL_DECIDE_THEME_ID]
     );
 
     let ordered_with_missing_current = ordered_theme_ids_for_palette(

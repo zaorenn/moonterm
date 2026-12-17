@@ -1,6 +1,6 @@
 // Standalone audit probe; compile the identical source against both release libraries.
 use std::{hint::black_box, time::Instant};
-use termy_core::terminal_engine::{Engine, Options, Size};
+use moonterm_core::terminal_engine::{Engine, Options, Size};
 fn run(size: Size, virtual_on: bool, payload: &[Vec<u8>]) -> f64 {
     let mut e = Engine::new(size, Options::default());
     if virtual_on {

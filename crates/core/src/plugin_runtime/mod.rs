@@ -1,4 +1,4 @@
-//! On-demand Bun runtime for trusted local Termy TypeScript plugins.
+//! On-demand Bun runtime for trusted local MoonTerm TypeScript plugins.
 
 use rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -56,7 +56,7 @@ const MAX_LAUNCH_TEXT_LENGTH: usize = 4_096;
 const PLUGIN_CAPABILITIES: [&str; 2] = ["storage", "native-ui"];
 /// What every place that installs or manages plugins tells the user.
 /// Plugins can use every Bun and Node API (files, subprocesses, network);
-/// manifest capabilities only decide which Termy APIs they get, so they are
+/// manifest capabilities only decide which MoonTerm APIs they get, so they are
 /// not a sandbox.
 pub const PLUGIN_FULL_ACCESS_WARNING: &str = "Plugins run with your full user permissions: \
 they can read and write your files, run programs and use the network. Only install plugins \
@@ -66,20 +66,20 @@ pub const MAX_PLUGIN_SOURCE_BYTES: u64 = 16 * 1024 * 1024;
 pub const MAX_PLUGIN_SOURCE_FILES: usize = 4_096;
 // Bundle cache keys hash each file's relative path and SHA-256; `worker.ts`
 // computes the same key.
-const BUNDLE_CACHE_FORMAT: &[u8] = b"termy-plugin-bundle-v3\0";
-const DISABLED_MARKER: &str = ".termy-disabled";
-const SOURCE_METADATA_FILE: &str = ".termy-source.json";
+const BUNDLE_CACHE_FORMAT: &[u8] = b"moonterm-plugin-bundle-v3\0";
+const DISABLED_MARKER: &str = ".moonterm-disabled";
+const SOURCE_METADATA_FILE: &str = ".moonterm-source.json";
 const SETTINGS_FILE: &str = "settings.json";
 /// Keeps Bun, a console program, from opening a console window when the host
 /// is a GUI process.
 #[cfg(windows)]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[cfg(not(test))]
-const KEYRING_SERVICE: &str = "com.lassevestergaard.termy.plugin";
+const KEYRING_SERVICE: &str = "com.lassevestergaard.moonterm.plugin";
 
 const HOST_SOURCE: &str = include_str!("host.ts");
 const WORKER_SOURCE: &str = include_str!("worker.ts");
-const TYPE_DECLARATIONS: &str = include_str!("termy.d.ts");
+const TYPE_DECLARATIONS: &str = include_str!("moonterm.d.ts");
 
 #[derive(Clone)]
 pub struct PluginRuntime {
@@ -539,8 +539,8 @@ pub enum PluginAction {
         #[serde(default = "default_true")]
         focus: bool,
     },
-    #[serde(rename = "termy.command")]
-    TermyCommand { command: String },
+    #[serde(rename = "moonterm.command")]
+    MoonTermCommand { command: String },
     #[serde(rename = "clipboard.write")]
     ClipboardWrite { text: String },
     #[serde(rename = "url.open")]
@@ -1090,7 +1090,7 @@ impl PluginRuntime {
             .inner
             .plugins_dir
             .as_deref()
-            .ok_or_else(|| "Termy config path is unavailable".to_string())?;
+            .ok_or_else(|| "MoonTerm config path is unavailable".to_string())?;
         inventory_plugins(plugins_dir)
     }
 
@@ -1116,7 +1116,7 @@ impl PluginRuntime {
             .inner
             .plugins_dir
             .as_deref()
-            .ok_or_else(|| "Termy config path is unavailable".to_string())?;
+            .ok_or_else(|| "MoonTerm config path is unavailable".to_string())?;
         let manifest = source_plugin_manifest(source)?;
         let (manifest, files) = inspect_plugin_root(source, &manifest.id)?;
 
@@ -1136,7 +1136,7 @@ impl PluginRuntime {
             .count();
         if installed_count >= MAX_INSTALLED_PLUGINS {
             return Err(format!(
-                "Termy supports at most {MAX_INSTALLED_PLUGINS} installed plugins"
+                "MoonTerm supports at most {MAX_INSTALLED_PLUGINS} installed plugins"
             ));
         }
         let destination = plugins_dir.join(&manifest.id);
@@ -1190,7 +1190,7 @@ impl PluginRuntime {
             .inner
             .plugins_dir
             .as_deref()
-            .ok_or_else(|| "Termy config path is unavailable".to_string())?;
+            .ok_or_else(|| "MoonTerm config path is unavailable".to_string())?;
         let destination = plugins_dir.join(&manifest.id);
         match fs::symlink_metadata(&destination) {
             Ok(_) => {}
@@ -1219,7 +1219,7 @@ impl PluginRuntime {
         })?;
         if source_path == destination_path {
             return Err(
-                "Plugin development source must be outside Termy's managed plugins directory"
+                "Plugin development source must be outside MoonTerm's managed plugins directory"
                     .to_string(),
             );
         }
@@ -1298,7 +1298,7 @@ impl PluginRuntime {
                 .open(&marker)
             {
                 Ok(mut file) => file
-                    .write_all(b"Managed by Termy settings.\n")
+                    .write_all(b"Managed by MoonTerm settings.\n")
                     .map_err(|error| format!("Failed to disable plugin `{id}`: {error}"))?,
                 Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
                     let metadata = fs::symlink_metadata(&marker).map_err(|error| {
@@ -1346,7 +1346,7 @@ impl PluginRuntime {
         let Some(plugins_dir) = self.inner.plugins_dir.as_deref() else {
             return;
         };
-        let cache = plugins_dir.join(".termy-cache/bundles").join(id);
+        let cache = plugins_dir.join(".moonterm-cache/bundles").join(id);
         let _ = fs::remove_dir_all(cache);
     }
 
@@ -1354,8 +1354,8 @@ impl PluginRuntime {
         let Some(plugins_dir) = self.inner.plugins_dir.as_deref() else {
             return;
         };
-        let _ = fs::remove_dir_all(plugins_dir.join(".termy-data").join(id));
-        let _ = fs::remove_dir_all(plugins_dir.join(".termy-cache/data").join(id));
+        let _ = fs::remove_dir_all(plugins_dir.join(".moonterm-data").join(id));
+        let _ = fs::remove_dir_all(plugins_dir.join(".moonterm-cache/data").join(id));
     }
 
     fn plugin_root_for_management(&self, id: &str) -> Result<PathBuf, String> {
@@ -1366,7 +1366,7 @@ impl PluginRuntime {
             .inner
             .plugins_dir
             .as_deref()
-            .ok_or_else(|| "Termy config path is unavailable".to_string())?;
+            .ok_or_else(|| "MoonTerm config path is unavailable".to_string())?;
         let root = plugins_dir.join(id);
         let metadata = fs::symlink_metadata(&root)
             .map_err(|error| format!("Plugin `{id}` is not installed: {error}"))?;
@@ -1742,9 +1742,9 @@ impl PluginRuntime {
             .inner
             .plugins_dir
             .as_deref()
-            .ok_or_else(|| "Termy config path is unavailable".to_string())?;
+            .ok_or_else(|| "MoonTerm config path is unavailable".to_string())?;
         Ok(plugins_dir
-            .join(".termy-data")
+            .join(".moonterm-data")
             .join(plugin_id)
             .join(SETTINGS_FILE))
     }
@@ -1976,7 +1976,7 @@ impl PluginRuntime {
                 catalog.settings.clear();
                 catalog.revisions.clear();
             }
-            let bundles = plugins_dir.join(".termy-cache/bundles");
+            let bundles = plugins_dir.join(".moonterm-cache/bundles");
             if bundles.exists() {
                 fs::remove_dir_all(&bundles).map_err(|error| {
                     format!(
@@ -2853,7 +2853,7 @@ fn write_protocol_frame(
 impl HostConnection {
     fn spawn(plugins_dir: &Path) -> Result<Self, String> {
         let bun = resolve_bun_binary()?
-            .ok_or_else(|| "Plugins require Bun; install Bun or set TERMY_BUN_PATH".to_string())?;
+            .ok_or_else(|| "Plugins require Bun; install Bun or set MOONTERM_BUN_PATH".to_string())?;
         let runtime_dir = managed_runtime_dir(plugins_dir);
         let host_path = runtime_dir.join("host.ts");
         let worker_path = runtime_dir.join("worker.ts");
@@ -2877,9 +2877,9 @@ impl HostConnection {
             .arg(&host_path)
             .current_dir(plugins_dir)
             .env_clear()
-            .env("TERMY_PLUGIN_WORKER_PATH", &worker_path)
-            .env("TERMY_PLUGIN_PROTOCOL_PORT", protocol_port.to_string())
-            .env("TERMY_PLUGIN_PROTOCOL_SECRET", &protocol_secret)
+            .env("MOONTERM_PLUGIN_WORKER_PATH", &worker_path)
+            .env("MOONTERM_PLUGIN_PROTOCOL_PORT", protocol_port.to_string())
+            .env("MOONTERM_PLUGIN_PROTOCOL_SECRET", &protocol_secret)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::inherit());
@@ -3300,7 +3300,7 @@ fn write_plugin_installation(
     if !enabled {
         fs::write(
             destination.join(DISABLED_MARKER),
-            b"Managed by Termy settings.\n",
+            b"Managed by MoonTerm settings.\n",
         )
         .map_err(|error| format!("Failed to preserve disabled plugin state: {error}"))?;
     }
@@ -3915,7 +3915,7 @@ fn ensure_managed_files(plugins_dir: &Path) -> Result<(), String> {
             plugins_dir.display()
         )
     })?;
-    write_if_changed(&plugins_dir.join("termy.d.ts"), TYPE_DECLARATIONS)?;
+    write_if_changed(&plugins_dir.join("moonterm.d.ts"), TYPE_DECLARATIONS)?;
     let runtime_dir = managed_runtime_dir(plugins_dir);
     fs::create_dir_all(&runtime_dir).map_err(|error| {
         format!(
@@ -3929,12 +3929,12 @@ fn ensure_managed_files(plugins_dir: &Path) -> Result<(), String> {
 
 fn managed_runtime_dir(plugins_dir: &Path) -> PathBuf {
     let mut hasher = Sha256::new();
-    hasher.update(b"termy-plugin-managed-runtime-v1\0");
+    hasher.update(b"moonterm-plugin-managed-runtime-v1\0");
     hasher.update(HOST_SOURCE.as_bytes());
     hasher.update([0]);
     hasher.update(WORKER_SOURCE.as_bytes());
     let digest = hasher.finalize();
-    plugins_dir.join(format!(".termy-runtime-{}", hex_digest(&digest[..16])))
+    plugins_dir.join(format!(".moonterm-runtime-{}", hex_digest(&digest[..16])))
 }
 
 fn write_if_changed(path: &Path, contents: &str) -> Result<(), String> {
@@ -3946,14 +3946,14 @@ fn write_if_changed(path: &Path, contents: &str) -> Result<(), String> {
 }
 
 fn resolve_bun_binary() -> Result<Option<PathBuf>, String> {
-    if let Some(value) = std::env::var_os("TERMY_BUN_PATH") {
+    if let Some(value) = std::env::var_os("MOONTERM_BUN_PATH") {
         let path = PathBuf::from(value);
         if !path.is_absolute() {
-            return Err("TERMY_BUN_PATH must be an absolute path".to_string());
+            return Err("MOONTERM_BUN_PATH must be an absolute path".to_string());
         }
         if !is_executable_file(&path) {
             return Err(format!(
-                "TERMY_BUN_PATH is not an executable file: {}",
+                "MOONTERM_BUN_PATH is not an executable file: {}",
                 path.display()
             ));
         }
@@ -4785,8 +4785,8 @@ fn validate_actions(actions: &[PluginAction]) -> Result<(), String> {
                     validate_terminal_launch(launch)?;
                 }
             }
-            PluginAction::TermyCommand { command } => {
-                validate_text(command, 128, "Termy command")?;
+            PluginAction::MoonTermCommand { command } => {
+                validate_text(command, 128, "MoonTerm command")?;
             }
             PluginAction::ClipboardWrite { text } => {
                 validate_text(text, 262_144, "clipboard text")?;

@@ -4,9 +4,9 @@ use std::{
     io::Read,
     path::{Path, PathBuf},
 };
-pub use termy_core::release_core::ReleaseInfo;
-use termy_core::release_core::transport::http_agent;
-pub use termy_core::release_core::{UpdateCheck, check_for_updates};
+pub use moonterm_core::release_core::ReleaseInfo;
+use moonterm_core::release_core::transport::http_agent;
+pub use moonterm_core::release_core::{UpdateCheck, check_for_updates};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum UpdateState {
@@ -58,13 +58,13 @@ const PARTIAL_DOWNLOAD_SUFFIX: &str = ".part";
 fn update_cache_dir() -> PathBuf {
     std::env::var("LOCALAPPDATA")
         .map_or_else(|_| std::env::temp_dir(), PathBuf::from)
-        .join("Termy")
+        .join("MoonTerm")
         .join("Cache")
 }
 
 #[cfg(not(target_os = "windows"))]
 fn update_cache_dir() -> PathBuf {
-    std::env::temp_dir().join("termy-updates")
+    std::env::temp_dir().join("moonterm-updates")
 }
 
 pub fn cache_installer_path(version: &str, extension: &str) -> PathBuf {
@@ -285,7 +285,7 @@ pub fn do_install(installer_path: &Path) -> Result<InstallOutcome> {
         .to_ascii_lowercase();
 
     // Plain "open", never "runas": the installer elevates itself only when the
-    // install needs it, so the Termy it relaunches runs as the user, not as
+    // install needs it, so the MoonTerm it relaunches runs as the user, not as
     // administrator.
     match extension.as_str() {
         "msi" => {
@@ -310,7 +310,7 @@ pub fn do_install(installer_path: &Path) -> Result<InstallOutcome> {
     Ok(InstallOutcome::InstallerLaunched)
 }
 
-/// How the running copy of Termy was installed, so an update installs over it
+/// How the running copy of MoonTerm was installed, so an update installs over it
 /// instead of next to it.
 #[cfg(target_os = "windows")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -484,12 +484,12 @@ mod tests {
     #[test]
     fn checksum_parser_finds_matching_manifest_entry() {
         let checksums = "\
-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  Termy-v1.2.3-macos-arm64.dmg
-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *Termy-v1.2.3-windows-x64-Setup.exe
+aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa  MoonTerm-v1.2.3-macos-arm64.dmg
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *MoonTerm-v1.2.3-windows-x64-Setup.exe
 ";
 
         assert_eq!(
-            expected_sha256_for_asset(checksums, "Termy-v1.2.3-windows-x64-Setup.exe", false),
+            expected_sha256_for_asset(checksums, "MoonTerm-v1.2.3-windows-x64-Setup.exe", false),
             Some("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".to_string())
         );
     }
@@ -499,7 +499,7 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *Termy-v1.2.3-w
         assert_eq!(
             expected_sha256_for_asset(
                 "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
-                "Termy-v1.2.3-windows-x64-Setup.exe",
+                "MoonTerm-v1.2.3-windows-x64-Setup.exe",
                 true,
             ),
             Some("cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc".to_string())
@@ -511,7 +511,7 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb *Termy-v1.2.3-w
         assert_eq!(
             expected_sha256_for_asset(
                 "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
-                "Termy-v1.2.3-windows-x64-Setup.exe",
+                "MoonTerm-v1.2.3-windows-x64-Setup.exe",
                 false,
             ),
             None
@@ -526,7 +526,7 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
 ";
 
         assert_eq!(
-            expected_sha256_for_asset(checksums, "Termy-v1.2.3-windows-x64-Setup.exe", true),
+            expected_sha256_for_asset(checksums, "MoonTerm-v1.2.3-windows-x64-Setup.exe", true),
             None
         );
     }
@@ -542,7 +542,7 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
             assert!(is_update_cache_file(name), "{name}");
         }
         for name in [
-            "termy.exe",
+            "moonterm.exe",
             "update-notes.txt",
             "settings.json",
             "update-1.2.3",
@@ -588,31 +588,31 @@ bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
             |exe: &str| install_scope_for(Path::new(exe), Some(local_app_data), &program_files);
 
         assert_eq!(
-            scope(r"C:\Users\me\AppData\Local\Programs\Termy\termy.exe"),
+            scope(r"C:\Users\me\AppData\Local\Programs\MoonTerm\moonterm.exe"),
             Some(InstallScope::CurrentUser)
         );
         assert_eq!(
-            scope("c:/users/ME/appdata/local/Programs/Termy/termy.exe"),
+            scope("c:/users/ME/appdata/local/Programs/MoonTerm/moonterm.exe"),
             Some(InstallScope::CurrentUser)
         );
         assert_eq!(
-            scope(r"C:\Program Files\Termy\termy.exe"),
+            scope(r"C:\Program Files\MoonTerm\moonterm.exe"),
             Some(InstallScope::AllUsers)
         );
         // A sibling directory that only shares a name prefix is not inside it.
-        assert_eq!(scope(r"C:\Program Files Extra\Termy\termy.exe"), None);
-        assert_eq!(scope(r"D:\dev\termy\target\release\termy.exe"), None);
+        assert_eq!(scope(r"C:\Program Files Extra\MoonTerm\moonterm.exe"), None);
+        assert_eq!(scope(r"D:\dev\moonterm\target\release\moonterm.exe"), None);
     }
 
     #[cfg(target_os = "windows")]
     #[test]
     fn windows_msi_installer_quotes_installer_path() {
         let params = windows_msi_installer_parameters(Path::new(
-            "C:\\Users\\me\\Downloads\\Termy Setup.msi",
+            "C:\\Users\\me\\Downloads\\MoonTerm Setup.msi",
         ));
         assert_eq!(
             params,
-            "/i \"C:\\Users\\me\\Downloads\\Termy Setup.msi\" /passive /norestart"
+            "/i \"C:\\Users\\me\\Downloads\\MoonTerm Setup.msi\" /passive /norestart"
         );
     }
 }

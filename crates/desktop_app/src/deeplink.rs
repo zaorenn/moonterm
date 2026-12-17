@@ -26,17 +26,17 @@ pub(crate) enum DeepLinkArgument {
 
 impl DeepLinkRoute {
     pub(crate) fn parse(raw: &str) -> Result<(Self, Option<DeepLinkArgument>), String> {
-        let url = Url::parse(raw).map_err(|error| format!("Invalid Termy deeplink: {error}"))?;
+        let url = Url::parse(raw).map_err(|error| format!("Invalid MoonTerm deeplink: {error}"))?;
 
-        if url.scheme() != "termy" {
+        if url.scheme() != "moonterm" {
             return Err(format!(
-                "Unsupported deeplink scheme \"{}\"; expected termy://",
+                "Unsupported deeplink scheme \"{}\"; expected moonterm://",
                 url.scheme()
             ));
         }
 
         if !url.username().is_empty() || url.password().is_some() || url.port().is_some() {
-            return Err("Termy deeplinks do not support user info or ports".to_string());
+            return Err("MoonTerm deeplinks do not support user info or ports".to_string());
         }
 
         let mut segments = Vec::new();
@@ -78,7 +78,7 @@ impl DeepLinkRoute {
             ["settings"] => Ok((Self::Settings, None)),
             ["open", "config"] => Ok((Self::OpenConfig, None)),
             _ => Err(format!(
-                "Unsupported Termy deeplink route: {}",
+                "Unsupported MoonTerm deeplink route: {}",
                 segments.join("/")
             )),
         }
@@ -92,13 +92,13 @@ fn parse_query_value(url: &Url, name: &str) -> Option<String> {
 }
 
 pub(crate) fn new_tab_deeplink_for_dir(dir: &str) -> String {
-    let mut url = Url::parse("termy://new").expect("static Termy new-tab URL");
+    let mut url = Url::parse("moonterm://new").expect("static MoonTerm new-tab URL");
     url.query_pairs_mut().append_pair("dir", dir);
     url.to_string()
 }
 
 pub(crate) fn new_window_deeplink(dir: Option<&str>) -> String {
-    let mut url = Url::parse("termy://window").expect("static Termy new-window URL");
+    let mut url = Url::parse("moonterm://window").expect("static MoonTerm new-window URL");
     if let Some(dir) = dir {
         url.query_pairs_mut().append_pair("dir", dir);
     }
@@ -107,7 +107,7 @@ pub(crate) fn new_window_deeplink(dir: Option<&str>) -> String {
 
 pub(crate) fn directory_from_open_target(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
-    if trimmed.is_empty() || trimmed.starts_with("termy://") {
+    if trimmed.is_empty() || trimmed.starts_with("moonterm://") {
         return None;
     }
 
@@ -143,22 +143,22 @@ fn directory_path_for_open(path: &Path) -> String {
 
 fn validate_deeplink_text(value: String, name: &str, max_len: usize) -> Result<String, String> {
     if value.len() > max_len {
-        return Err(format!("Termy deeplink {name} value is too long"));
+        return Err(format!("MoonTerm deeplink {name} value is too long"));
     }
     if value.bytes().any(|byte| byte.is_ascii_control()) {
         return Err(format!(
-            "Termy deeplink {name} value contains unsupported control characters"
+            "MoonTerm deeplink {name} value contains unsupported control characters"
         ));
     }
     Ok(value)
 }
 
 fn validate_deeplink_dir(dir: String) -> Result<String, String> {
-    // A web page can launch termy:// links. Opening a directory on a network
+    // A web page can launch moonterm:// links. Opening a directory on a network
     // share would make Windows authenticate to that host with the user's
     // NTLM credentials, so only local directories are accepted there.
     if cfg!(windows) && is_network_path(&dir) {
-        return Err("Termy deeplink dir must be a local directory".to_string());
+        return Err("MoonTerm deeplink dir must be a local directory".to_string());
     }
     Ok(dir)
 }
@@ -184,35 +184,35 @@ mod tests {
 
     #[test]
     fn parses_bare_scheme_as_activate_route() {
-        assert_eq!(DeepLinkRoute::parse("termy://"), Ok((Activate, None)));
-        assert_eq!(DeepLinkRoute::parse("termy:///"), Ok((Activate, None)));
+        assert_eq!(DeepLinkRoute::parse("moonterm://"), Ok((Activate, None)));
+        assert_eq!(DeepLinkRoute::parse("moonterm:///"), Ok((Activate, None)));
     }
 
     #[test]
     fn parses_settings_route() {
         assert_eq!(
-            DeepLinkRoute::parse("termy://settings"),
+            DeepLinkRoute::parse("moonterm://settings"),
             Ok((Settings, None))
         );
         assert_eq!(
-            DeepLinkRoute::parse("termy:///settings"),
+            DeepLinkRoute::parse("moonterm:///settings"),
             Ok((Settings, None))
         );
         assert_eq!(
-            DeepLinkRoute::parse("termy://settings?tab=general#section"),
+            DeepLinkRoute::parse("moonterm://settings?tab=general#section"),
             Ok((Settings, None))
         );
     }
 
     #[test]
     fn parses_new_tab_route() {
-        assert_eq!(DeepLinkRoute::parse("termy://new"), Ok((NewTab, None)));
+        assert_eq!(DeepLinkRoute::parse("moonterm://new"), Ok((NewTab, None)));
         assert_eq!(
-            DeepLinkRoute::parse("termy://new?cmd=git%20status"),
+            DeepLinkRoute::parse("moonterm://new?cmd=git%20status"),
             Ok((NewTab, None))
         );
         assert_eq!(
-            DeepLinkRoute::parse("termy://new?cmd=git%20status&dir=%2Ftmp%2Fdemo"),
+            DeepLinkRoute::parse("moonterm://new?cmd=git%20status&dir=%2Ftmp%2Fdemo"),
             Ok((
                 NewTab,
                 Some(DeepLinkArgument::NewTab(NewTabDeepLink {
@@ -238,16 +238,16 @@ mod tests {
             ))
         );
         assert_eq!(
-            DeepLinkRoute::parse("termy://window?cmd=whoami"),
+            DeepLinkRoute::parse("moonterm://window?cmd=whoami"),
             Ok((NewWindow, None))
         );
-        assert!(DeepLinkRoute::parse("termy://window?dir=%2Ftmp%0A").is_err());
+        assert!(DeepLinkRoute::parse("moonterm://window?dir=%2Ftmp%0A").is_err());
     }
 
     #[test]
     fn ignores_new_tab_command_values() {
         assert_eq!(
-            DeepLinkRoute::parse("termy://new?cmd=git%20status%0A"),
+            DeepLinkRoute::parse("moonterm://new?cmd=git%20status%0A"),
             Ok((NewTab, None))
         );
     }
@@ -284,34 +284,34 @@ mod tests {
             "%5C%5C.%5Cpipe%5Cname",
         ] {
             assert!(
-                DeepLinkRoute::parse(&format!("termy://new?dir={dir}")).is_err(),
+                DeepLinkRoute::parse(&format!("moonterm://new?dir={dir}")).is_err(),
                 "{dir}"
             );
             assert!(
-                DeepLinkRoute::parse(&format!("termy://window?dir={dir}")).is_err(),
+                DeepLinkRoute::parse(&format!("moonterm://window?dir={dir}")).is_err(),
                 "{dir}"
             );
         }
-        assert!(DeepLinkRoute::parse("termy://new?dir=C%3A%5CUsers").is_ok());
+        assert!(DeepLinkRoute::parse("moonterm://new?dir=C%3A%5CUsers").is_ok());
     }
 
     #[test]
     fn rejects_new_tab_control_characters() {
-        assert!(DeepLinkRoute::parse("termy://new?dir=%2Ftmp%2Fdemo%0D").is_err());
+        assert!(DeepLinkRoute::parse("moonterm://new?dir=%2Ftmp%2Fdemo%0D").is_err());
     }
 
     #[test]
     fn parses_open_config_route() {
         assert_eq!(
-            DeepLinkRoute::parse("termy://open/config"),
+            DeepLinkRoute::parse("moonterm://open/config"),
             Ok((OpenConfig, None))
         );
         assert_eq!(
-            DeepLinkRoute::parse("termy:///open/config"),
+            DeepLinkRoute::parse("moonterm:///open/config"),
             Ok((OpenConfig, None))
         );
         assert_eq!(
-            DeepLinkRoute::parse("termy://open/config?source=browser#top"),
+            DeepLinkRoute::parse("moonterm://open/config?source=browser#top"),
             Ok((OpenConfig, None))
         );
     }
@@ -326,14 +326,14 @@ mod tests {
     #[test]
     fn rejects_unknown_route() {
         let error =
-            DeepLinkRoute::parse("termy://workspace").expect_err("route should be rejected");
-        assert!(error.contains("Unsupported Termy deeplink route"));
+            DeepLinkRoute::parse("moonterm://workspace").expect_err("route should be rejected");
+        assert!(error.contains("Unsupported MoonTerm deeplink route"));
     }
 
     #[test]
     fn parses_bare_scheme_with_query_and_fragment_as_activate_route() {
         assert_eq!(
-            DeepLinkRoute::parse("termy://?source=browser#noop"),
+            DeepLinkRoute::parse("moonterm://?source=browser#noop"),
             Ok((Activate, None))
         );
     }
@@ -341,15 +341,15 @@ mod tests {
     #[test]
     fn rejects_malformed_url() {
         let error =
-            DeepLinkRoute::parse("termy://[").expect_err("malformed deeplink should be rejected");
-        assert!(error.contains("Invalid Termy deeplink"));
+            DeepLinkRoute::parse("moonterm://[").expect_err("malformed deeplink should be rejected");
+        assert!(error.contains("Invalid MoonTerm deeplink"));
     }
 
     #[test]
     fn new_tab_deeplink_encodes_the_directory() {
         assert_eq!(
             super::new_tab_deeplink_for_dir("/tmp/demo"),
-            "termy://new?dir=%2Ftmp%2Fdemo"
+            "moonterm://new?dir=%2Ftmp%2Fdemo"
         );
     }
 
@@ -372,9 +372,9 @@ mod tests {
     }
 
     #[test]
-    fn directory_open_target_ignores_termy_urls() {
+    fn directory_open_target_ignores_moonterm_urls() {
         assert_eq!(
-            super::directory_from_open_target("termy://new?dir=%2Ftmp"),
+            super::directory_from_open_target("moonterm://new?dir=%2Ftmp"),
             None
         );
     }

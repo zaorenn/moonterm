@@ -219,7 +219,7 @@ fn concurrent_creates_and_saves_all_succeed() {
     host.client.set_layout(saved_layout(Vec::new())).unwrap();
     let barrier = std::sync::Arc::new(std::sync::Barrier::new(3));
     // One creator resolves the default workspace, the other names it like
-    // `termy mux create --window window --workspace 0`.
+    // `moonterm mux create --window window --workspace 0`.
     let creators: Vec<_> = [false, true]
         .into_iter()
         .map(|named| {
@@ -333,7 +333,7 @@ fn close_and_split_commit_the_layout_and_warn_about_resizes() {
 
 #[test]
 fn layout_resizes_keep_the_live_cell_metrics() {
-    use termy_core::session_model::*;
+    use moonterm_core::session_model::*;
     let host = Host::new();
     let launch = |size| PaneLaunch {
         size,

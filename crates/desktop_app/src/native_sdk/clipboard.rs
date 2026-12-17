@@ -321,9 +321,9 @@ mod tests {
     #[test]
     fn file_uri_lists_round_trip() {
         let path = if cfg!(target_os = "windows") {
-            "C:\\Users\\Termy\\clipboard.png"
+            "C:\\Users\\MoonTerm\\clipboard.png"
         } else {
-            "/tmp/termy clipboard.png"
+            "/tmp/moonterm clipboard.png"
         };
         let encoded = file_paths_to_uri_list(&[path.to_string()]);
         assert_eq!(
@@ -335,7 +335,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn mac_dynamic_mime_types_round_trip_through_valid_utis() {
-        for mime_type in ["text/utf8", "application/x-termy-test"] {
+        for mime_type in ["text/utf8", "application/x-moonterm-test"] {
             let native = mime_to_native_format(mime_type);
             assert!(
                 !native.contains('/'),

@@ -547,7 +547,7 @@ impl WriterControl {
         io::Error::new(
             ErrorKind::WouldBlock,
             format!(
-                "Termy native PTY {label} backlog is full ({bytes} bytes in {entries} writes; limits are {} bytes and {} writes)",
+                "MoonTerm native PTY {label} backlog is full ({bytes} bytes in {entries} writes; limits are {} bytes and {} writes)",
                 limits.max_bytes, limits.max_entries,
             ),
         )
@@ -637,7 +637,7 @@ fn try_reserve_counter(counter: &AtomicUsize, amount: usize, limit: usize) -> bo
 }
 
 fn writer_closed_error() -> io::Error {
-    io::Error::new(ErrorKind::BrokenPipe, "Termy native PTY is closed")
+    io::Error::new(ErrorKind::BrokenPipe, "MoonTerm native PTY is closed")
 }
 
 impl Transport {
@@ -819,7 +819,7 @@ impl Transport {
         };
         let _ = writer.control.poll_wake.set(wake_sender);
         let writer_thread = thread::Builder::new()
-            .name("termy-native-pty-writer".to_string())
+            .name("moonterm-native-pty-writer".to_string())
             .spawn(move || {
                 run_pty_writer(
                     master_file,
@@ -850,7 +850,7 @@ impl Transport {
         let reader_exit_status = exit_status.clone();
 
         let reader_thread = thread::Builder::new()
-            .name("termy-native-pty".to_string())
+            .name("moonterm-native-pty".to_string())
             .spawn(move || {
                 let mut buffer = [0u8; 32 * 1024];
                 let mut child_wakeup = false;
@@ -936,7 +936,7 @@ impl Transport {
 
         let watcher_alive = alive.clone();
         let watcher_thread = thread::Builder::new()
-            .name("termy-native-pty-child".to_string())
+            .name("moonterm-native-pty-child".to_string())
             .spawn(move || {
                 // The child is known to be gone, but not yet reaped, before
                 // it stops taking signals; see `ChildLiveness`.

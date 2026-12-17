@@ -1,8 +1,8 @@
 //! Layout ownership between the desktop and other clients (audit B2, B3, B4,
 //! B5, B15), against a real host process.
 use super::*;
-use termy_core::multiplexer::PaneLaunch;
-use termy_core::session_model::{
+use moonterm_core::multiplexer::PaneLaunch;
+use moonterm_core::session_model::{
     PaneResizeAxis, StoredMultiplexer, StoredPane, StoredSession, StoredTab, StoredWindow,
     StoredWorkspace, WindowEdit, WorkspaceTarget,
 };
@@ -12,7 +12,7 @@ fn start_host(temp: &tempfile::TempDir) -> (Host, SessionClient) {
     let host = Host(
         Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &format!("{PREFIX}host_process"), "--nocapture"])
-            .env("TERMY_DESKTOP_MUX_ROOT", &root)
+            .env("MOONTERM_DESKTOP_MUX_ROOT", &root)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .spawn()
@@ -555,7 +555,7 @@ fn a_save_collected_before_a_remote_change_keeps_that_change(cx: &mut TestAppCon
     client.shutdown().unwrap();
 }
 
-/// Audit B2: a window whose shells all exited while Termy was closed does not
+/// Audit B2: a window whose shells all exited while MoonTerm was closed does not
 /// come back as a blank window; the next start opens a normal one.
 #[gpui_kit::test]
 fn a_window_whose_shells_exited_while_detached_is_not_restored(cx: &mut TestAppContext) {

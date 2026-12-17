@@ -12,7 +12,7 @@ use std::ops::Range;
 #[cfg(unix)]
 #[cfg(test)]
 use std::os::unix::fs::PermissionsExt;
-use termy_core::plugin_runtime::PluginIcon;
+use moonterm_core::plugin_runtime::PluginIcon;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in super::super) enum CommandPaletteMode {
@@ -210,7 +210,7 @@ impl CommandPaletteItem {
         }
     }
 
-    pub(super) fn ssh_host(host: &termy_core::ssh_core::SshHost, enabled: bool) -> Self {
+    pub(super) fn ssh_host(host: &moonterm_core::ssh_core::SshHost, enabled: bool) -> Self {
         Self {
             title: format!("Connect to {}", host.display_name),
             keywords: format!(

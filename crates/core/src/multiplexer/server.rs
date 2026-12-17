@@ -45,7 +45,7 @@ const PANE_CLOSE_TIMEOUT: Duration = Duration::from_secs(5);
 const SUBSCRIPTION_FLUSH_TIMEOUT: Duration = Duration::from_secs(1);
 
 struct Server {
-    /// The session directory, exported to panes as `TERMY_MUX_DIR`.
+    /// The session directory, exported to panes as `MOONTERM_MUX_DIR`.
     root: PathBuf,
     panes: Mutex<HashMap<String, Pane>>,
     /// Panes closed after their program exited, newest last, so a client
@@ -195,7 +195,7 @@ pub fn serve(root: &Path) -> anyhow::Result<()> {
         }
     }
     // Panes run in the host's directory, the home directory, and see this
-    // path as `TERMY_MUX_DIR`.
+    // path as `MOONTERM_MUX_DIR`.
     let root = Root::prepare(&std::path::absolute(root)?)?;
     let lock = root.private_file("host.lock")?;
     // Clients probe the lock by taking it for a moment; retry briefly so a
@@ -296,7 +296,7 @@ impl Watchdog {
         let server = Arc::downgrade(server);
         let started = Instant::now();
         let thread = std::thread::Builder::new()
-            .name("termy-session-watchdog".into())
+            .name("moonterm-session-watchdog".into())
             .spawn(move || {
                 while let Err(flume::RecvTimeoutError::Timeout) =
                     stopped.recv_timeout(self.interval(started.elapsed()))
@@ -461,7 +461,7 @@ fn accept_connections(
         };
         let server = Arc::clone(server);
         let spawned = std::thread::Builder::new()
-            .name("termy-session-client".into())
+            .name("moonterm-session-client".into())
             .spawn(move || {
                 if let Err(error) = serve_client(stream, &server, pending_auth) {
                     log::debug!("session client disconnected: {error}");
@@ -717,7 +717,7 @@ fn serve_client(
             let mut reader = stream.try_clone()?;
             let monitor = Arc::clone(&subscription);
             std::thread::Builder::new()
-                .name("termy-session-detach".into())
+                .name("moonterm-session-detach".into())
                 .spawn(move || {
                     // The client only pauses and resumes the stream; anything
                     // else, or the connection closing, detaches it.
@@ -829,7 +829,7 @@ fn watch_layout(mut stream: TcpStream, layout: &Arc<LayoutStore>) -> anyhow::Res
     let monitor = Arc::clone(&closed);
     let monitor_layout = Arc::clone(layout);
     std::thread::Builder::new()
-        .name("termy-layout-watch".into())
+        .name("moonterm-layout-watch".into())
         .spawn(move || {
             let _ = reader.read(&mut [0u8]);
             monitor.store(true, Ordering::Release);

@@ -1,7 +1,7 @@
 //! Rust side of the WinUI 2 tab strip (`native/windows/WinUiTabStrip.cpp`).
 //!
 //! The strip is a Microsoft.UI.Xaml `TabView` in a XAML Island: a child HWND
-//! over the tab lane of a Termy window. Termy keeps its own tab model; this
+//! over the tab lane of a MoonTerm window. MoonTerm keeps its own tab model; this
 //! wrapper pushes tabs, the lane rectangle and colors in (skipping pushes
 //! that change nothing) and hands the strip's clicks out as
 //! [`TabStripEvent`]s on a channel.
@@ -46,20 +46,20 @@ pub struct TabStripTheme {
 type RawCallback = unsafe extern "C" fn(context: *mut c_void, event: *const RawEvent);
 
 unsafe extern "C" {
-    fn termy_winui_tab_strip_create(
+    fn moonterm_winui_tab_strip_create(
         parent: *mut c_void,
         callback: RawCallback,
         context: *mut c_void,
         out_strip: *mut *mut c_void,
     ) -> HRESULT;
-    fn termy_winui_tab_strip_destroy(strip: *mut c_void);
-    fn termy_winui_tab_strip_set_items(
+    fn moonterm_winui_tab_strip_destroy(strip: *mut c_void);
+    fn moonterm_winui_tab_strip_set_items(
         strip: *mut c_void,
         items: *const RawTab,
         count: u32,
         selected: i32,
     );
-    fn termy_winui_tab_strip_set_lane(
+    fn moonterm_winui_tab_strip_set_lane(
         strip: *mut c_void,
         x: i32,
         y: i32,
@@ -67,9 +67,9 @@ unsafe extern "C" {
         height: i32,
         visible: i32,
     );
-    fn termy_winui_tab_strip_set_theme(strip: *mut c_void, theme: *const TabStripTheme);
-    fn termy_winui_tab_strip_set_menu_button(strip: *mut c_void, visible: i32);
-    fn termy_winui_tab_strip_begin_rename(strip: *mut c_void, tab_id: u64);
+    fn moonterm_winui_tab_strip_set_theme(strip: *mut c_void, theme: *const TabStripTheme);
+    fn moonterm_winui_tab_strip_set_menu_button(strip: *mut c_void, visible: i32);
+    fn moonterm_winui_tab_strip_begin_rename(strip: *mut c_void, tab_id: u64);
 }
 
 /// A click on the strip. Positions are in DIPs (GPUI logical pixels) from the
@@ -188,7 +188,7 @@ pub struct WinUiTabStrip {
 
 impl WinUiTabStrip {
     /// Creates a hidden strip over `parent`. Fails when the XAML runtime is
-    /// unavailable, e.g. termy.exe runs without termy.manifest embedded.
+    /// unavailable, e.g. moonterm.exe runs without moonterm.manifest embedded.
     pub fn create(parent: HWND) -> Result<(Self, flume::Receiver<TabStripEvent>), HRESULT> {
         let (sender, receiver) = flume::unbounded();
         let sender = NonNull::from(Box::leak(Box::new(sender)));
@@ -196,7 +196,7 @@ impl WinUiTabStrip {
         // SAFETY: `parent` is a live window owned by this thread, and the
         // callback context stays valid until `Drop` destroys the strip.
         let result = unsafe {
-            termy_winui_tab_strip_create(
+            moonterm_winui_tab_strip_create(
                 parent.0,
                 forward_event,
                 sender.as_ptr().cast(),
@@ -261,7 +261,7 @@ impl WinUiTabStrip {
             .unwrap_or(-1);
         // SAFETY: `raw` and the titles it points into live across the call.
         unsafe {
-            termy_winui_tab_strip_set_items(
+            moonterm_winui_tab_strip_set_items(
                 self.handle.as_ptr(),
                 raw.as_ptr(),
                 raw.len() as u32,
@@ -271,7 +271,7 @@ impl WinUiTabStrip {
     }
 
     /// Makes the next `set_items` push even if the tabs look unchanged, for
-    /// when the strip itself may have changed (a click Termy then refused).
+    /// when the strip itself may have changed (a click MoonTerm then refused).
     pub fn invalidate_items(&mut self) {
         self.items.clear();
         self.selected = None;
@@ -284,7 +284,7 @@ impl WinUiTabStrip {
         self.lane = Some((lane, visible));
         // SAFETY: the handle is live until `Drop`.
         unsafe {
-            termy_winui_tab_strip_set_lane(
+            moonterm_winui_tab_strip_set_lane(
                 self.handle.as_ptr(),
                 lane.x,
                 lane.y,
@@ -310,14 +310,14 @@ impl WinUiTabStrip {
         }
         self.theme = Some(theme);
         // SAFETY: the handle is live until `Drop`; `theme` outlives the call.
-        unsafe { termy_winui_tab_strip_set_theme(self.handle.as_ptr(), &theme) };
+        unsafe { moonterm_winui_tab_strip_set_theme(self.handle.as_ptr(), &theme) };
     }
 
     /// Turns the tab's title into a text box. The result comes back as
     /// [`TabStripEvent::Rename`] or [`TabStripEvent::RenameCancelled`].
     pub fn begin_rename(&mut self, tab_id: u64) {
         // SAFETY: the handle is live until `Drop`.
-        unsafe { termy_winui_tab_strip_begin_rename(self.handle.as_ptr(), tab_id) };
+        unsafe { moonterm_winui_tab_strip_begin_rename(self.handle.as_ptr(), tab_id) };
     }
 
     pub fn set_menu_button(&mut self, visible: bool) {
@@ -326,7 +326,7 @@ impl WinUiTabStrip {
         }
         self.menu_button = Some(visible);
         // SAFETY: the handle is live until `Drop`.
-        unsafe { termy_winui_tab_strip_set_menu_button(self.handle.as_ptr(), i32::from(visible)) };
+        unsafe { moonterm_winui_tab_strip_set_menu_button(self.handle.as_ptr(), i32::from(visible)) };
     }
 }
 
@@ -335,7 +335,7 @@ impl Drop for WinUiTabStrip {
         // SAFETY: the strip stops calling back once destroyed, after which
         // nothing references the sender.
         unsafe {
-            termy_winui_tab_strip_destroy(self.handle.as_ptr());
+            moonterm_winui_tab_strip_destroy(self.handle.as_ptr());
             drop(Box::from_raw(self.sender.as_ptr()));
         }
     }

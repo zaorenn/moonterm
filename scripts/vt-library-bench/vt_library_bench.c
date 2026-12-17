@@ -1,18 +1,18 @@
-/* Head-to-head VT throughput: libtermy vs libghostty-vt through their C ABIs.
+/* Head-to-head VT throughput: libmoonterm vs libghostty-vt through their C ABIs.
  *
  * Usage: vt_library_bench [MiB] [case] [--frame]
  * Cases: all, plain, styled, unicode, varied-unicode, combining,
  * varied-combining, fragmented.
  *
  * Build the same source once per library:
- *   cc -O2 -DVT_BACKEND_TERMY -I crates/core/include vt_library_bench.c \
- *     -L target/release -ltermy_core -o bench-termy
+ *   cc -O2 -DVT_BACKEND_MOONTERM -I crates/core/include vt_library_bench.c \
+ *     -L target/release -lmoonterm_core -o bench-moonterm
  *   cc -O2 -DVT_BACKEND_GHOSTTY -I ghostty/include vt_library_bench.c \
  *     -L ghostty/zig-out/lib -lghostty-vt -o bench-ghostty
  *
  * Payloads, 120x40 grid, 1000-line history, 64 KiB blocks and 8 warmup blocks
  * match crates/core/examples/terminal_facade_bench.rs. `--frame` pulls a
- * renderer-ready update after every block (libtermy: take_frame_update with
+ * renderer-ready update after every block (libmoonterm: take_frame_update with
  * dirty cells; libghostty: render_state_update + clean). No cells are drawn.
  * Run each case in its own process; scripts/benchmark-vt-libraries.py
  * alternates the two binaries and records medians.
@@ -35,47 +35,47 @@
 #define HISTORY 1000
 #define BLOCK (64 * 1024)
 
-#if defined(VT_BACKEND_TERMY)
-#include <termy.h>
+#if defined(VT_BACKEND_MOONTERM)
+#include <moonterm.h>
 
 typedef struct {
-  TermyFfiTerminal *terminal;
+  MoonTermFfiTerminal *terminal;
 } Vt;
 
-static void check(TermyFfiStatus status, const char *what) {
-  if (status != TERMY_FFI_OK) {
+static void check(MoonTermFfiStatus status, const char *what) {
+  if (status != MOONTERM_FFI_OK) {
     fprintf(stderr, "%s failed: %d\n", what, (int)status);
     exit(1);
   }
 }
 
-static void vt_describe(void) { printf("engine: libtermy\n"); }
+static void vt_describe(void) { printf("engine: libmoonterm\n"); }
 
 static Vt vt_new(void) {
   Vt vt = {0};
-  TermyFfiSize size = termy_size_default();
+  MoonTermFfiSize size = moonterm_size_default();
   size.cols = COLS;
   size.rows = ROWS;
-  check(termy_display_terminal_new(size, &vt.terminal), "termy_display_terminal_new");
-  check(termy_terminal_set_scrollback_history(vt.terminal, HISTORY),
-        "termy_terminal_set_scrollback_history");
+  check(moonterm_display_terminal_new(size, &vt.terminal), "moonterm_display_terminal_new");
+  check(moonterm_terminal_set_scrollback_history(vt.terminal, HISTORY),
+        "moonterm_terminal_set_scrollback_history");
   return vt;
 }
 
 static void vt_feed(Vt *vt, const uint8_t *bytes, size_t len) {
-  check(termy_terminal_feed_output(vt->terminal, bytes, len), "termy_terminal_feed_output");
+  check(moonterm_terminal_feed_output(vt->terminal, bytes, len), "moonterm_terminal_feed_output");
 }
 
 static size_t vt_frame(Vt *vt) {
-  TermyFfiFrameUpdate update = {0};
-  check(termy_terminal_take_frame_update(vt->terminal, false, &update),
-        "termy_terminal_take_frame_update");
+  MoonTermFfiFrameUpdate update = {0};
+  check(moonterm_terminal_take_frame_update(vt->terminal, false, &update),
+        "moonterm_terminal_take_frame_update");
   size_t touched = update.cells_len + update.spans_len;
-  check(termy_frame_update_free(&update), "termy_frame_update_free");
+  check(moonterm_frame_update_free(&update), "moonterm_frame_update_free");
   return touched;
 }
 
-static void vt_free(Vt *vt) { check(termy_terminal_free(vt->terminal), "termy_terminal_free"); }
+static void vt_free(Vt *vt) { check(moonterm_terminal_free(vt->terminal), "moonterm_terminal_free"); }
 
 #elif defined(VT_BACKEND_GHOSTTY)
 #include <ghostty/vt.h>
@@ -134,7 +134,7 @@ static void vt_free(Vt *vt) {
 }
 
 #else
-#error "define VT_BACKEND_TERMY or VT_BACKEND_GHOSTTY"
+#error "define VT_BACKEND_MOONTERM or VT_BACKEND_GHOSTTY"
 #endif
 
 typedef struct {

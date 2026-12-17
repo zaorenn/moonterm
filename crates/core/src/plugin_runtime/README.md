@@ -1,4 +1,4 @@
-# termy_core::plugin_runtime
+# moonterm_core::plugin_runtime
 
 On-demand Bun runtime for trusted local plugins.
 
@@ -11,7 +11,7 @@ It returns typed commands, actions, and allowlisted UI document nodes to callers
 ## Validation
 
 ```sh
-cargo test -p termy_core
+cargo test -p moonterm_core
 ```
 
 ## Boundaries

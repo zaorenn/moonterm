@@ -5,7 +5,7 @@ use std::{
     path::Path,
     process::{Child, Command, Stdio},
 };
-use termy_core::multiplexer::SessionClient;
+use moonterm_core::multiplexer::SessionClient;
 
 mod layout;
 
@@ -122,20 +122,20 @@ fn ids(client: &SessionClient) -> Vec<(String, Option<u32>)> {
 // This is invoked as a separate OS process by the integration test below.
 #[test]
 fn host_process() {
-    if let Ok(root) = std::env::var("TERMY_DESKTOP_MUX_ROOT") {
-        termy_core::multiplexer::serve(Path::new(&root)).unwrap();
+    if let Ok(root) = std::env::var("MOONTERM_DESKTOP_MUX_ROOT") {
+        moonterm_core::multiplexer::serve(Path::new(&root)).unwrap();
     }
 }
 
 #[gpui_kit::test]
 fn desktop_client_process(cx: &mut TestAppContext) {
-    let Ok(root) = std::env::var("TERMY_DESKTOP_MUX_ROOT") else {
+    let Ok(root) = std::env::var("MOONTERM_DESKTOP_MUX_ROOT") else {
         return;
     };
     let root = Path::new(&root);
     let client = SessionClient::connect(root).unwrap();
     cx.update(|cx| crate::multiplexer::install_for_test(client.clone(), cx).unwrap());
-    let phase = std::env::var("TERMY_DESKTOP_MUX_PHASE").unwrap();
+    let phase = std::env::var("MOONTERM_DESKTOP_MUX_PHASE").unwrap();
     let first = window(cx, phase == "create");
     if phase == "create" {
         update(cx, first, |view, cx| {
@@ -332,7 +332,7 @@ fn multiplexer_text_selection_survives_scrolling_and_output(cx: &mut TestAppCont
     let _host = Host(
         Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &format!("{PREFIX}host_process"), "--nocapture"])
-            .env("TERMY_DESKTOP_MUX_ROOT", &root)
+            .env("MOONTERM_DESKTOP_MUX_ROOT", &root)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .spawn()
@@ -476,7 +476,7 @@ fn desktop_saves_preserve_cli_workspace_edits(cx: &mut TestAppContext) {
     let _host = Host(
         Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &format!("{PREFIX}host_process"), "--nocapture"])
-            .env("TERMY_DESKTOP_MUX_ROOT", &root)
+            .env("MOONTERM_DESKTOP_MUX_ROOT", &root)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .spawn()
@@ -488,10 +488,10 @@ fn desktop_saves_preserve_cli_workspace_edits(cx: &mut TestAppContext) {
         crate::multiplexer::install_for_test(client.clone(), cx).unwrap();
         crate::multiplexer::claim_window(cx, false).unwrap().0
     });
-    let local = termy_core::session_model::StoredSession {
+    let local = moonterm_core::session_model::StoredSession {
         active_workspace: 0,
         zoom_steps: 0,
-        workspaces: vec![termy_core::session_model::StoredWorkspace {
+        workspaces: vec![moonterm_core::session_model::StoredWorkspace {
             name: "Development".into(),
             pinned: false,
             active_tab: 0,
@@ -499,25 +499,25 @@ fn desktop_saves_preserve_cli_workspace_edits(cx: &mut TestAppContext) {
         }],
     };
     session.save(local.clone(), session.base()).unwrap();
-    let saved: termy_core::session_model::StoredMultiplexer =
+    let saved: moonterm_core::session_model::StoredMultiplexer =
         serde_json::from_str(&client.layout().unwrap().unwrap()).unwrap();
     client
         .edit_workspace(
             &saved.windows[0].id,
             0,
             &local.workspaces[0],
-            &termy_core::session_model::WorkspaceEdit::SetPinned { pinned: true },
+            &moonterm_core::session_model::WorkspaceEdit::SetPinned { pinned: true },
         )
         .unwrap();
     session.save(local.clone(), session.base()).unwrap();
     session.save(local.clone(), session.base()).unwrap();
-    let saved: termy_core::session_model::StoredMultiplexer =
+    let saved: moonterm_core::session_model::StoredMultiplexer =
         serde_json::from_str(&client.layout().unwrap().unwrap()).unwrap();
     assert!(saved.windows[0].session.workspaces[0].pinned);
     let mut changed = local;
     changed.workspaces[0].name = "Desktop renamed".into();
     session.save(changed, session.base()).unwrap();
-    let saved: termy_core::session_model::StoredMultiplexer =
+    let saved: moonterm_core::session_model::StoredMultiplexer =
         serde_json::from_str(&client.layout().unwrap().unwrap()).unwrap();
     assert_eq!(
         saved.windows[0].session.workspaces[0].name,
@@ -534,7 +534,7 @@ fn desktop_windows_restore_live_sessions_after_client_exit() {
     let mut host = Host(
         Command::new(&exe)
             .args(["--exact", &format!("{PREFIX}host_process"), "--nocapture"])
-            .env("TERMY_DESKTOP_MUX_ROOT", &root)
+            .env("MOONTERM_DESKTOP_MUX_ROOT", &root)
             .env("XDG_CONFIG_HOME", temp.path().join("config"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -551,8 +551,8 @@ fn desktop_windows_restore_live_sessions_after_client_exit() {
                 &format!("{PREFIX}desktop_client_process"),
                 "--nocapture",
             ])
-            .env("TERMY_DESKTOP_MUX_ROOT", &root)
-            .env("TERMY_DESKTOP_MUX_PHASE", phase)
+            .env("MOONTERM_DESKTOP_MUX_ROOT", &root)
+            .env("MOONTERM_DESKTOP_MUX_PHASE", phase)
             .env("XDG_CONFIG_HOME", temp.path().join("config"))
             .output()
             .unwrap();
@@ -579,7 +579,7 @@ fn start_host(cx: &mut TestAppContext) -> (tempfile::TempDir, Host, SessionClien
     let host = Host(
         Command::new(std::env::current_exe().unwrap())
             .args(["--exact", &format!("{PREFIX}host_process"), "--nocapture"])
-            .env("TERMY_DESKTOP_MUX_ROOT", &root)
+            .env("MOONTERM_DESKTOP_MUX_ROOT", &root)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .spawn()
@@ -810,7 +810,7 @@ fn a_closed_window_can_be_reopened_while_others_stay_open(cx: &mut TestAppContex
 
 fn layout_window_count(client: &SessionClient) -> usize {
     client.layout().unwrap().map_or(0, |json| {
-        serde_json::from_str::<termy_core::session_model::StoredMultiplexer>(&json)
+        serde_json::from_str::<moonterm_core::session_model::StoredMultiplexer>(&json)
             .unwrap()
             .windows
             .len()
@@ -937,13 +937,13 @@ fn the_first_host_save_marks_the_local_session_as_imported(cx: &mut TestAppConte
     client.shutdown().unwrap();
 }
 
-/// A program that starts a host the way Termy's own executable does: this
+/// A program that starts a host the way MoonTerm's own executable does: this
 /// test binary runs `host_process` for `--multiplexer-host <root>`.
 fn host_launcher(dir: &Path) -> std::path::PathBuf {
     use std::os::unix::fs::PermissionsExt;
-    let launcher = dir.join("termy-host");
+    let launcher = dir.join("moonterm-host");
     let script = format!(
-        "#!/bin/sh\nTERMY_DESKTOP_MUX_ROOT=\"$2\" exec '{}' --exact '{PREFIX}host_process' --nocapture\n",
+        "#!/bin/sh\nMOONTERM_DESKTOP_MUX_ROOT=\"$2\" exec '{}' --exact '{PREFIX}host_process' --nocapture\n",
         std::env::current_exe().unwrap().display()
     );
     fs::write(&launcher, script).unwrap();
@@ -954,22 +954,22 @@ fn host_launcher(dir: &Path) -> std::path::PathBuf {
 use crate::multiplexer::HOST_LOSS_REPORTED;
 
 fn kill_host(root: &Path) {
-    termy_core::multiplexer::kill_host(root).unwrap();
-    wait(|| !termy_core::multiplexer::host_is_running(root));
+    moonterm_core::multiplexer::kill_host(root).unwrap();
+    wait(|| !moonterm_core::multiplexer::host_is_running(root));
 }
 
 /// Stops whatever host runs in its directory, also when a test fails.
 struct HostDirectory(std::path::PathBuf);
 impl Drop for HostDirectory {
     fn drop(&mut self) {
-        if termy_core::multiplexer::host_is_running(&self.0) {
-            let _ = termy_core::multiplexer::kill_host(&self.0);
+        if moonterm_core::multiplexer::host_is_running(&self.0) {
+            let _ = moonterm_core::multiplexer::kill_host(&self.0);
         }
     }
 }
 
 /// Audit B12, review finding 2: when the host dies, its tabs stay open,
-/// marked as ended, and Termy keeps running; a new tab and a new window then
+/// marked as ended, and MoonTerm keeps running; a new tab and a new window then
 /// start a new host instead of failing.
 #[gpui_kit::test]
 fn new_tabs_and_windows_start_a_new_host_after_it_died(cx: &mut TestAppContext) {
@@ -977,7 +977,7 @@ fn new_tabs_and_windows_start_a_new_host_after_it_died(cx: &mut TestAppContext) 
     let root = temp.path().join("host");
     let _host = HostDirectory(root.clone());
     let client =
-        termy_core::multiplexer::connect_or_start(&root, &host_launcher(temp.path())).unwrap();
+        moonterm_core::multiplexer::connect_or_start(&root, &host_launcher(temp.path())).unwrap();
     cx.update(|cx| crate::multiplexer::install_for_test(client.clone(), cx).unwrap());
     let handle = window(cx, true);
     update(cx, handle, |view, cx| {
@@ -1001,7 +1001,7 @@ fn new_tabs_and_windows_start_a_new_host_after_it_died(cx: &mut TestAppContext) 
         assert_eq!(view.session.tabs.len(), 1, "the ended tab stays");
     });
     assert!(HOST_LOSS_REPORTED.load(Ordering::Acquire));
-    assert!(!termy_core::multiplexer::host_is_running(&root));
+    assert!(!moonterm_core::multiplexer::host_is_running(&root));
 
     update(cx, handle, |view, cx| {
         assert!(view.add_tab_with_launch(None, Some(&shell("read done")), cx));

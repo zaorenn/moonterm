@@ -940,7 +940,7 @@ impl Handler for State {
             // XTVERSION reports the engine crate, which every host embeds.
             (Some(b'>'), b'q') if value(params, 0, 0) == 0 => {
                 self.reply(
-                    concat!("\x1bP>|Termy ", env!("CARGO_PKG_VERSION"), "\x1b\\").as_bytes(),
+                    concat!("\x1bP>|MoonTerm ", env!("CARGO_PKG_VERSION"), "\x1b\\").as_bytes(),
                 );
             }
             (None, b'n') if value(params, 0, 0) == 5 => self.reply(b"\x1b[0n"),

@@ -1,6 +1,6 @@
 use super::*;
 use gpui_kit::{AppContext, TestAppContext, WindowHandle, WindowOptions};
-use termy_core::TerminalSize;
+use moonterm_core::TerminalSize;
 
 fn search_test_window(cx: &TestAppContext, buffers: &[&[u8]]) -> WindowHandle<TerminalView> {
     cx.update(|cx| {
@@ -316,7 +316,7 @@ fn terminal_search_maps_hidden_and_separate_cells_without_resegmenting() {
     let terminal = Terminal::new_test_display(TerminalSize::default());
     terminal.hydrate_output("A\x1b[8m界\x1b[0mZ\r\n👩\x07\u{200d}💻Z".as_bytes());
     let lines = collect_search_line_texts(&terminal, 0, 1);
-    let mut state = termy_core::search_engine::SearchState::new();
+    let mut state = moonterm_core::search_engine::SearchState::new();
     state.set_query("Z");
     state.search_mapped(0, 1, |line| lines.mapped_line(line));
     let positions: Vec<_> = state
@@ -340,7 +340,7 @@ fn terminal_search_maps_wide_clusters_in_one_physical_column() {
     });
     terminal.hydrate_output("界\r\n👩🏽‍💻".as_bytes());
     let lines = collect_search_line_texts(&terminal, 0, 3);
-    let mut state = termy_core::search_engine::SearchState::new();
+    let mut state = moonterm_core::search_engine::SearchState::new();
     for query in ["界", "💻"] {
         state.set_query(query);
         state.search_mapped(0, 3, |line| lines.mapped_line(line));

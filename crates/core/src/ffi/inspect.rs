@@ -1,11 +1,11 @@
-//! Reading a terminal's state for tools that drive it, such as Termy Next's
+//! Reading a terminal's state for tools that drive it, such as MoonTerm Next's
 //! plugin API: the modes programs turned on, and the screen and scrollback as
 //! text.
 
 use std::fmt::Write as _;
 
 use super::{
-    TermyFfiBytes, TermyFfiStatus, TermyFfiTerminal, ffi_bytes_from_string, ffi_status_guard,
+    MoonTermFfiBytes, MoonTermFfiStatus, MoonTermFfiTerminal, ffi_bytes_from_string, ffi_status_guard,
 };
 use crate::{TerminalRenderCell, TerminalRenderColor, TerminalUnderlineStyle};
 
@@ -14,15 +14,15 @@ use crate::{TerminalRenderCell, TerminalRenderColor, TerminalUnderlineStyle};
 /// `report_motion`, `sgr_encoding`, `utf8_encoding`) and `keyboard`
 /// (`application_keypad`, `disambiguate_escape_codes`, `report_event_types`,
 /// `report_alternate_keys`, `report_all_keys_as_esc`,
-/// `report_associated_text`). Free with `termy_buffer_free`.
+/// `report_associated_text`). Free with `moonterm_buffer_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_modes_json(
-    terminal: *mut TermyFfiTerminal,
-    out_json: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_modes_json(
+    terminal: *mut MoonTermFfiTerminal,
+    out_json: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_json.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let terminal = unsafe { &(*terminal).terminal };
         let mouse = terminal.mouse_mode();
@@ -48,11 +48,11 @@ pub unsafe extern "C" fn termy_terminal_modes_json(
             },
         });
         unsafe { *out_json = ffi_bytes_from_string(json.to_string()) };
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
-/// How `termy_terminal_text` writes cells.
+/// How `moonterm_terminal_text` writes cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextFormat {
     Plain,
@@ -62,28 +62,28 @@ pub enum TextFormat {
     Html,
 }
 
-/// `TERMY_TEXT_UNWRAP`: lines the terminal wrapped join into one.
-pub const TERMY_TEXT_UNWRAP: u32 = 1 << 8;
+/// `MOONTERM_TEXT_UNWRAP`: lines the terminal wrapped join into one.
+pub const MOONTERM_TEXT_UNWRAP: u32 = 1 << 8;
 
 /// The screen and scrollback as text: the last `max_lines` lines (0 for
 /// all of them), oldest first. `flags` is the format (0 plain, 1 VT, 2
-/// HTML), or'd with `TERMY_TEXT_UNWRAP`. Free with `termy_buffer_free`.
+/// HTML), or'd with `MOONTERM_TEXT_UNWRAP`. Free with `moonterm_buffer_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_text(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_text(
+    terminal: *mut MoonTermFfiTerminal,
     flags: u32,
     max_lines: u32,
-    out_text: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+    out_text: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_text.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let format = match flags & 0xff {
             0 => TextFormat::Plain,
             1 => TextFormat::Vt,
             2 => TextFormat::Html,
-            _ => return TermyFfiStatus::InvalidArgument,
+            _ => return MoonTermFfiStatus::InvalidArgument,
         };
         let terminal = unsafe { &(*terminal).terminal };
         let (first, last) = terminal.line_bounds();
@@ -103,9 +103,9 @@ pub unsafe extern "C" fn termy_terminal_text(
                 cells.push(cell.clone());
             }
         });
-        let text = format_lines(&lines, format, flags & TERMY_TEXT_UNWRAP != 0);
+        let text = format_lines(&lines, format, flags & MOONTERM_TEXT_UNWRAP != 0);
         unsafe { *out_text = ffi_bytes_from_string(text) };
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -114,7 +114,7 @@ pub unsafe extern "C" fn termy_terminal_text(
 pub fn format_lines(lines: &[Vec<TerminalRenderCell>], format: TextFormat, unwrap: bool) -> String {
     let mut out = String::new();
     if format == TextFormat::Html {
-        out.push_str("<pre class=\"termy\">");
+        out.push_str("<pre class=\"moonterm\">");
     }
     let mut rendered: Vec<(String, bool)> = lines
         .iter()
@@ -283,12 +283,12 @@ impl Style {
         if let Some(color) = foreground.and_then(css_color) {
             let _ = write!(css, "color:{color};");
         } else if self.inverse {
-            css.push_str("color:var(--termy-background,#000);");
+            css.push_str("color:var(--moonterm-background,#000);");
         }
         if let Some(color) = background.and_then(css_color) {
             let _ = write!(css, "background-color:{color};");
         } else if self.inverse {
-            css.push_str("background-color:var(--termy-foreground,#fff);");
+            css.push_str("background-color:var(--moonterm-foreground,#fff);");
         }
         for (on, rule) in [
             (self.bold, "font-weight:bold;"),
@@ -412,7 +412,7 @@ mod tests {
         );
         assert_eq!(
             format_lines(&lines, TextFormat::Html, false),
-            "<pre class=\"termy\"><span style=\"color:#cd0000;font-weight:bold;\">x</span>y\n</pre>\n"
+            "<pre class=\"moonterm\"><span style=\"color:#cd0000;font-weight:bold;\">x</span>y\n</pre>\n"
         );
     }
 }

@@ -2,8 +2,8 @@ use super::*;
 use gpui_kit::prelude::FluentBuilder as _;
 use std::ops::Range;
 use std::sync::atomic::{AtomicBool, Ordering};
-use termy_core::search_engine::{SearchEngine, SearchLineMapping, SearchResults};
-use termy_core::{SearchReadError, TerminalSearcher};
+use moonterm_core::search_engine::{SearchEngine, SearchLineMapping, SearchResults};
+use moonterm_core::{SearchReadError, TerminalSearcher};
 
 const SEARCH_CHUNK_CELL_LIMIT: i32 = 8192;
 const SEARCH_CHUNK_LINE_LIMIT: i32 = 64;
@@ -547,7 +547,7 @@ impl TerminalView {
     #[cfg(target_os = "macos")]
     pub(super) fn install_native_search_bar(&mut self, window: &Window, cx: &mut Context<Self>) {
         let Some((bar, events)) = macos_native_search::NativeSearchBar::new(window) else {
-            log::warn!("No AppKit view for the native search bar; using Termy's own");
+            log::warn!("No AppKit view for the native search bar; using MoonTerm's own");
             return;
         };
         self.native_search_bar = Some(bar);
@@ -609,7 +609,7 @@ impl TerminalView {
                 }
                 let regex_mode = matches!(
                     self.search_state.mode(),
-                    termy_core::search_engine::SearchMode::Regex
+                    moonterm_core::search_engine::SearchMode::Regex
                 );
                 if regex != regex_mode {
                     self.execute_search_command_action(CommandAction::ToggleSearchRegex, cx);
@@ -649,7 +649,7 @@ impl TerminalView {
                 case_sensitive: self.search_state.is_case_sensitive(),
                 regex: matches!(
                     self.search_state.mode(),
-                    termy_core::search_engine::SearchMode::Regex
+                    moonterm_core::search_engine::SearchMode::Regex
                 ),
                 focus_request: self.search_focus_request,
             };
@@ -713,7 +713,7 @@ impl TerminalView {
         let case_sensitive = self.search_state.is_case_sensitive();
         let regex_mode = matches!(
             self.search_state.mode(),
-            termy_core::search_engine::SearchMode::Regex
+            moonterm_core::search_engine::SearchMode::Regex
         );
         let error_color = gpui_kit::Rgba {
             r: 0.98,

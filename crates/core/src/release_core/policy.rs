@@ -212,31 +212,31 @@ mod tests {
     #[test]
     fn selects_platform_assets_by_convention() {
         let assets = vec![
-            asset("Termy-v1.0.0-macos-arm64.dmg"),
-            asset("Termy-v1.0.0-macos-x86_64.dmg"),
-            asset("Termy-v1.0.0-windows-x64.msi"),
-            asset("Termy-v1.0.0-windows-arm64.exe"),
-            asset("Termy-v1.0.0-linux-aarch64.tar.gz"),
-            asset("Termy-v1.0.0-linux-x86_64.tar.gz"),
+            asset("MoonTerm-v1.0.0-macos-arm64.dmg"),
+            asset("MoonTerm-v1.0.0-macos-x86_64.dmg"),
+            asset("MoonTerm-v1.0.0-windows-x64.msi"),
+            asset("MoonTerm-v1.0.0-windows-arm64.exe"),
+            asset("MoonTerm-v1.0.0-linux-aarch64.tar.gz"),
+            asset("MoonTerm-v1.0.0-linux-x86_64.tar.gz"),
         ];
 
         assert_eq!(
             select_platform_asset(&assets, PlatformKind::MacOs, "arm64")
                 .expect("macOS asset")
                 .name,
-            "Termy-v1.0.0-macos-arm64.dmg"
+            "MoonTerm-v1.0.0-macos-arm64.dmg"
         );
         assert_eq!(
             select_platform_asset(&assets, PlatformKind::Windows, "x86_64")
                 .expect("Windows asset")
                 .name,
-            "Termy-v1.0.0-windows-x64.msi"
+            "MoonTerm-v1.0.0-windows-x64.msi"
         );
         assert_eq!(
             select_platform_asset(&assets, PlatformKind::Linux, "arm64")
                 .expect("Linux asset")
                 .name,
-            "Termy-v1.0.0-linux-aarch64.tar.gz"
+            "MoonTerm-v1.0.0-linux-aarch64.tar.gz"
         );
         assert!(select_platform_asset(&assets, PlatformKind::Other, "x86_64").is_none());
     }
@@ -244,11 +244,11 @@ mod tests {
     #[test]
     fn fallbacks_never_pick_another_architecture() {
         let other_arch_only = [
-            ("Termy-v1.0.0-macos-x86_64.dmg", PlatformKind::MacOs),
-            ("Termy-v1.0.0-windows-x64-Setup.exe", PlatformKind::Windows),
-            ("Termy-v1.0.0-windows-x64.msi", PlatformKind::Windows),
-            ("Termy-v1.0.0-linux-x86_64.tar.gz", PlatformKind::Linux),
-            ("termy-1.0.0-amd64.linux.tar.gz", PlatformKind::Linux),
+            ("MoonTerm-v1.0.0-macos-x86_64.dmg", PlatformKind::MacOs),
+            ("MoonTerm-v1.0.0-windows-x64-Setup.exe", PlatformKind::Windows),
+            ("MoonTerm-v1.0.0-windows-x64.msi", PlatformKind::Windows),
+            ("MoonTerm-v1.0.0-linux-x86_64.tar.gz", PlatformKind::Linux),
+            ("moonterm-1.0.0-amd64.linux.tar.gz", PlatformKind::Linux),
         ];
         for (name, platform) in other_arch_only {
             assert!(
@@ -258,7 +258,7 @@ mod tests {
         }
         assert!(
             select_platform_asset(
-                &[asset("Termy-v1.0.0-linux-aarch64.tar.gz")],
+                &[asset("MoonTerm-v1.0.0-linux-aarch64.tar.gz")],
                 PlatformKind::Linux,
                 "x86_64"
             )
@@ -267,11 +267,11 @@ mod tests {
 
         // Architecture-neutral assets remain a fallback.
         for (name, platform) in [
-            ("Termy-v1.0.0-macos-universal.dmg", PlatformKind::MacOs),
-            ("Termy-v1.0.0-windows-Setup.exe", PlatformKind::Windows),
-            ("Termy-v1.0.0-linux.tar.gz", PlatformKind::Linux),
+            ("MoonTerm-v1.0.0-macos-universal.dmg", PlatformKind::MacOs),
+            ("MoonTerm-v1.0.0-windows-Setup.exe", PlatformKind::Windows),
+            ("MoonTerm-v1.0.0-linux.tar.gz", PlatformKind::Linux),
         ] {
-            let assets = [asset("Termy-v1.0.0-other-x86_64.bin"), asset(name)];
+            let assets = [asset("MoonTerm-v1.0.0-other-x86_64.bin"), asset(name)];
             assert_eq!(
                 select_platform_asset(&assets, platform, "arm64").map(|asset| asset.name.as_str()),
                 Some(name)
@@ -279,14 +279,14 @@ mod tests {
         }
         // The current architecture's installer wins over a neutral one.
         let assets = [
-            asset("Termy-v1.0.0-windows.msi"),
-            asset("Termy-v1.0.0-windows-arm64-Setup.exe"),
+            asset("MoonTerm-v1.0.0-windows.msi"),
+            asset("MoonTerm-v1.0.0-windows-arm64-Setup.exe"),
         ];
         assert_eq!(
             select_platform_asset(&assets, PlatformKind::Windows, "arm64")
                 .expect("Windows asset")
                 .name,
-            "Termy-v1.0.0-windows-arm64-Setup.exe"
+            "MoonTerm-v1.0.0-windows-arm64-Setup.exe"
         );
     }
 
@@ -295,13 +295,13 @@ mod tests {
         // The names the release workflow uploads for each Windows matrix entry.
         let assets = vec![
             asset("checksums.txt"),
-            asset("Termy-v1.0.0-windows-x64-Setup.exe"),
-            asset("Termy-v1.0.0-windows-arm64-Setup.exe"),
+            asset("MoonTerm-v1.0.0-windows-x64-Setup.exe"),
+            asset("MoonTerm-v1.0.0-windows-arm64-Setup.exe"),
         ];
 
         for (arch, expected_name) in [
-            ("x86_64", "Termy-v1.0.0-windows-x64-Setup.exe"),
-            ("arm64", "Termy-v1.0.0-windows-arm64-Setup.exe"),
+            ("x86_64", "MoonTerm-v1.0.0-windows-x64-Setup.exe"),
+            ("arm64", "MoonTerm-v1.0.0-windows-arm64-Setup.exe"),
         ] {
             let selected = select_platform_asset(&assets, PlatformKind::Windows, arch)
                 .expect("Windows Setup asset");
@@ -314,13 +314,13 @@ mod tests {
     fn selects_signed_macos_assets_and_checksum_manifest() {
         let assets = vec![
             asset("checksums.txt"),
-            asset("Termy-v0.2.75-macos-x86_64-signed.dmg"),
-            asset("Termy-v0.2.75-macos-arm64-signed.dmg"),
+            asset("MoonTerm-v0.2.75-macos-x86_64-signed.dmg"),
+            asset("MoonTerm-v0.2.75-macos-arm64-signed.dmg"),
         ];
 
         for (arch, expected_name) in [
-            ("arm64", "Termy-v0.2.75-macos-arm64-signed.dmg"),
-            ("x86_64", "Termy-v0.2.75-macos-x86_64-signed.dmg"),
+            ("arm64", "MoonTerm-v0.2.75-macos-arm64-signed.dmg"),
+            ("x86_64", "MoonTerm-v0.2.75-macos-x86_64-signed.dmg"),
         ] {
             let selected = select_platform_asset(&assets, PlatformKind::MacOs, arch)
                 .expect("signed macOS asset");
@@ -339,26 +339,26 @@ mod tests {
     fn selects_asset_specific_checksum_before_manifest() {
         let assets = vec![
             asset("checksums.txt"),
-            asset("Termy-v1.0.0-windows-x64-Setup.exe.sha256"),
+            asset("MoonTerm-v1.0.0-windows-x64-Setup.exe.sha256"),
         ];
 
         assert_eq!(
-            select_checksum_asset(&assets, "Termy-v1.0.0-windows-x64-Setup.exe")
+            select_checksum_asset(&assets, "MoonTerm-v1.0.0-windows-x64-Setup.exe")
                 .expect("checksum asset")
                 .name,
-            "Termy-v1.0.0-windows-x64-Setup.exe.sha256"
+            "MoonTerm-v1.0.0-windows-x64-Setup.exe.sha256"
         );
     }
 
     #[test]
     fn selects_checksum_manifest_when_asset_specific_checksum_is_missing() {
         let assets = vec![
-            asset("Termy-v1.0.0-windows-x64-Setup.exe"),
+            asset("MoonTerm-v1.0.0-windows-x64-Setup.exe"),
             asset("checksums.txt"),
         ];
 
         assert_eq!(
-            select_checksum_asset(&assets, "Termy-v1.0.0-windows-x64-Setup.exe")
+            select_checksum_asset(&assets, "MoonTerm-v1.0.0-windows-x64-Setup.exe")
                 .expect("checksum manifest")
                 .name,
             "checksums.txt"

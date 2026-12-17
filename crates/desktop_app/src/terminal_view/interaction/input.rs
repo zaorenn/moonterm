@@ -297,13 +297,13 @@ const CLIPBOARD_IMAGE_PREFIX: &str = "clipboard-image-";
 /// pasted images, or plant files where the paste expects to write them.
 fn clipboard_image_cache_dir() -> std::io::Result<PathBuf> {
     #[cfg(test)]
-    let base = Some(std::env::temp_dir().join(format!("termy-test-cache-{}", std::process::id())));
+    let base = Some(std::env::temp_dir().join(format!("moonterm-test-cache-{}", std::process::id())));
     #[cfg(not(test))]
     let base = dirs::cache_dir();
     let base = base.ok_or_else(|| {
         std::io::Error::new(std::io::ErrorKind::NotFound, "no user cache directory")
     })?;
-    Ok(base.join("termy").join("clipboard-images"))
+    Ok(base.join("moonterm").join("clipboard-images"))
 }
 
 fn create_private_dir(dir: &Path) -> std::io::Result<()> {

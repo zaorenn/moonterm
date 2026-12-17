@@ -5,7 +5,7 @@
         what its appcast item needs (signature, length, bundle versions).
   feed  Turn those records into one appcast-<arch>.xml per architecture.
 
-The app reads https://github.com/lassejlv/termy/releases/latest/download/appcast-<arch>.xml
+The app reads https://github.com/zaorenn/moonterm/releases/latest/download/appcast-<arch>.xml
 (SUFeedURL, set by scripts/build-dmg.sh), so each release carries a feed that
 lists itself.
 """
@@ -136,7 +136,7 @@ def main() -> None:
     feed_parser.add_argument("--tag", required=True)
     feed_parser.add_argument("--notes-html", help="Release notes rendered as HTML")
     feed_parser.add_argument("--style-notes", action="store_true", help="Style the notes for Sparkle's update window")
-    feed_parser.add_argument("--app-name", default="Termy", help="App name for the feed and item titles")
+    feed_parser.add_argument("--app-name", default="MoonTerm", help="App name for the feed and item titles")
     feed_parser.add_argument("--out-dir", required=True)
     feed_parser.add_argument("records", nargs="+", help="JSON records from `sign`")
     feed_parser.set_defaults(run=feed)

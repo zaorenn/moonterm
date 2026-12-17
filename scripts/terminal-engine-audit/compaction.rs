@@ -4,7 +4,7 @@ use std::{
     sync::atomic::{AtomicUsize, Ordering},
     time::Instant,
 };
-use termy_core::terminal_engine::{Engine, Options, Size};
+use moonterm_core::terminal_engine::{Engine, Options, Size};
 struct Count;
 static ALLOCS: AtomicUsize = AtomicUsize::new(0);
 static BYTES: AtomicUsize = AtomicUsize::new(0);

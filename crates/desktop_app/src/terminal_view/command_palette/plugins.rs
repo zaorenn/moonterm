@@ -4,7 +4,7 @@ use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     sync::atomic::{AtomicU64, Ordering},
 };
-use termy_core::plugin_runtime::{
+use moonterm_core::plugin_runtime::{
     PluginAction, PluginCommand, PluginCommandPlacement, PluginContext, PluginEvent,
     PluginEventDispatch, PluginIcon, PluginInput, PluginOriginContext, PluginPaneContext,
     PluginPaneKind, PluginRuntimeKind, PluginSelectOption, PluginTabContext, PluginTerminalLaunch,
@@ -964,7 +964,7 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) {
         let Some(window_handle) = window.window_handle().downcast::<Self>() else {
-            crate::ui::toast::error("Plugin keybinding lost its Termy window");
+            crate::ui::toast::error("Plugin keybinding lost its MoonTerm window");
             self.notify_overlay(cx);
             return;
         };
@@ -1103,7 +1103,7 @@ impl TerminalView {
         let command_id = command.id.clone();
         let title = command.title;
         let Some(window_handle) = window.window_handle().downcast::<Self>() else {
-            crate::ui::toast::error("Plugin command lost its Termy window");
+            crate::ui::toast::error("Plugin command lost its MoonTerm window");
             self.notify_overlay(cx);
             return;
         };
@@ -1114,7 +1114,7 @@ impl TerminalView {
             Some("Cancel".to_string()),
         );
         let (progress_tx, progress_rx) = flume::bounded(32);
-        let control = termy_core::plugin_runtime::PluginInvocationControl::with_progress_handler(
+        let control = moonterm_core::plugin_runtime::PluginInvocationControl::with_progress_handler(
             move |progress| {
                 let _ = progress_tx.try_send(progress);
             },
@@ -1219,10 +1219,10 @@ impl TerminalView {
         cx: &mut Context<Self>,
     ) -> Result<(), String> {
         for action in &actions {
-            if let PluginAction::TermyCommand { command } = action
+            if let PluginAction::MoonTermCommand { command } = action
                 && CommandAction::from_config_name(command).is_none()
             {
-                return Err(format!("Plugin returned unknown Termy command `{command}`"));
+                return Err(format!("Plugin returned unknown MoonTerm command `{command}`"));
             }
         }
 
@@ -1339,9 +1339,9 @@ impl TerminalView {
                         self.restore_plugin_terminal_focus(previous_tab_id, previous_pane_id, cx);
                     }
                 }
-                PluginAction::TermyCommand { command } => {
+                PluginAction::MoonTermCommand { command } => {
                     let action = CommandAction::from_config_name(&command)
-                        .ok_or_else(|| format!("Unknown Termy command `{command}`"))?;
+                        .ok_or_else(|| format!("Unknown MoonTerm command `{command}`"))?;
                     self.execute_command_action(action, false, window, cx);
                 }
                 PluginAction::ClipboardWrite { text } => {

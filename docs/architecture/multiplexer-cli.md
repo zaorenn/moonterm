@@ -1,51 +1,51 @@
 # Multiplexer CLI
 
-`termy-cli mux` controls the same persistent host used by desktop.
-The installed launcher exposes this as `termy mux`. Commands are noninteractive
+`moonterm-cli mux` controls the same persistent host used by desktop.
+The installed launcher exposes this as `moonterm mux`. Commands are noninteractive
 and return one JSON object with `schema_version: 2`, `ok`, and `result`.
 Only `start` and `create` start a missing host. Other commands fail if it is
 absent; `status` reports whether one runs without starting it.
 
 ```sh
-termy mux start
-termy mux status
-termy mux create --cols 100 --rows 30 --working-directory path/to/project
-termy mux create --window WINDOW_ID --workspace 0
-termy mux list
-termy mux list --verbose
-termy mux send PANE_ID "make; printf '%s_%s\n' build done" --enter --wait build_done
-termy mux wait PANE_ID build_done --after ANCHOR --timeout-ms 5000
-printf 'literal input' | termy mux send PANE_ID --stdin
-termy mux send PANE_ID -- -h
-termy mux send PANE_ID 'make test' --enter
-termy mux wait PANE_ID --command-done --timeout-ms 600000
-termy mux capture PANE_ID
-termy mux capture PANE_ID --start -500 --end -1
-termy mux key PANE_ID ctrl+c
-termy mux key PANE_ID up up enter
-termy mux key PANE_ID c --control
-termy mux resize PANE_ID 120 40
-termy mux split PANE_ID --axis horizontal
-termy mux layout
-termy mux tab PANE_ID rename 'Build logs'
-termy mux tab PANE_ID reset-title
-termy mux tab PANE_ID pin
-termy mux tab PANE_ID unpin
-termy mux tab PANE_ID zoom
-termy mux tab PANE_ID unzoom
-termy mux tab PANE_ID focus OTHER_PANE_ID
-termy mux tab PANE_ID resize-divider right 8
-termy mux tab PANE_ID resize-divider right -8
-termy mux workspace WINDOW_ID 0 rename 'Agent work'
-termy mux workspace WINDOW_ID 0 pin
-termy mux workspace WINDOW_ID 0 unpin
-termy mux workspace WINDOW_ID 0 select-tab 1
-termy mux workspace WINDOW_ID 0 move-tab 0 1
-termy mux window WINDOW_ID create-workspace Review
-termy mux window WINDOW_ID select-workspace 1
-termy mux window WINDOW_ID move-workspace 1 0
-termy mux window WINDOW_ID delete-empty-workspace 1
-termy mux close PANE_ID
+moonterm mux start
+moonterm mux status
+moonterm mux create --cols 100 --rows 30 --working-directory path/to/project
+moonterm mux create --window WINDOW_ID --workspace 0
+moonterm mux list
+moonterm mux list --verbose
+moonterm mux send PANE_ID "make; printf '%s_%s\n' build done" --enter --wait build_done
+moonterm mux wait PANE_ID build_done --after ANCHOR --timeout-ms 5000
+printf 'literal input' | moonterm mux send PANE_ID --stdin
+moonterm mux send PANE_ID -- -h
+moonterm mux send PANE_ID 'make test' --enter
+moonterm mux wait PANE_ID --command-done --timeout-ms 600000
+moonterm mux capture PANE_ID
+moonterm mux capture PANE_ID --start -500 --end -1
+moonterm mux key PANE_ID ctrl+c
+moonterm mux key PANE_ID up up enter
+moonterm mux key PANE_ID c --control
+moonterm mux resize PANE_ID 120 40
+moonterm mux split PANE_ID --axis horizontal
+moonterm mux layout
+moonterm mux tab PANE_ID rename 'Build logs'
+moonterm mux tab PANE_ID reset-title
+moonterm mux tab PANE_ID pin
+moonterm mux tab PANE_ID unpin
+moonterm mux tab PANE_ID zoom
+moonterm mux tab PANE_ID unzoom
+moonterm mux tab PANE_ID focus OTHER_PANE_ID
+moonterm mux tab PANE_ID resize-divider right 8
+moonterm mux tab PANE_ID resize-divider right -8
+moonterm mux workspace WINDOW_ID 0 rename 'Agent work'
+moonterm mux workspace WINDOW_ID 0 pin
+moonterm mux workspace WINDOW_ID 0 unpin
+moonterm mux workspace WINDOW_ID 0 select-tab 1
+moonterm mux workspace WINDOW_ID 0 move-tab 0 1
+moonterm mux window WINDOW_ID create-workspace Review
+moonterm mux window WINDOW_ID select-workspace 1
+moonterm mux window WINDOW_ID move-workspace 1 0
+moonterm mux window WINDOW_ID delete-empty-workspace 1
+moonterm mux close PANE_ID
 ```
 
 Pane and window IDs come from `list` and `layout`. Workspace indices are
@@ -60,7 +60,7 @@ stops the host.
 
 A failure writes `{"schema_version":2,"ok":false,"error":{"code":...,"message":...}}`
 to stderr. Command-line errors use the same shape, also a missing subcommand
-(`termy mux`, `termy mux tab ID`); only `--help` and `--version` print plain
+(`moonterm mux`, `moonterm mux tab ID`); only `--help` and `--version` print plain
 text. The exit status is 2 for `invalid_argument` and 1 for every other code;
 tell failures apart by `code`:
 
@@ -74,7 +74,7 @@ tell failures apart by `code`:
 | `output_lost` | `wait` gave up, and output it should have searched left the scrollback (`scrollback_history`) before it could read it, so the text may have been there. |
 | `unsupported` | The pane's state does not allow the command, such as `resize` of a pane that shares its tab. |
 | `host_unavailable` | No host runs in the session directory, it cannot be reached, or it shut down while the command ran (a running `wait` ends at once). |
-| `version_mismatch` | A host of another Termy version runs; `termy mux shutdown` stops it. |
+| `version_mismatch` | A host of another MoonTerm version runs; `moonterm mux shutdown` stops it. |
 | `failed` | Anything else, such as a layout edit the saved layout rejects. |
 
 ## Input
@@ -156,7 +156,7 @@ command line the shell echoed. Split the marker so that only the program's
 output contains it:
 
 ```sh
-termy mux send PANE_ID "make; printf '%s_%s\n' build done" --enter --wait build_done
+moonterm mux send PANE_ID "make; printf '%s_%s\n' build done" --enter --wait build_done
 ```
 
 The echo shows `printf '%s_%s\n' build done`; only the output reads
@@ -166,8 +166,8 @@ the echo before the command ran.
 `wait PANE_ID --command-done` waits until the command that the pane's latest
 input started has finished, and returns its `exit_code`. It needs shell
 integration: a shell that reports each command's start and exit code with
-OSC 133, such as one that sources Termy's integration script
-(`assets/shell/termy.*`) while `tab_title_shell_integration` is on (the
+OSC 133, such as one that sources MoonTerm's integration script
+(`assets/shell/moonterm.*`) while `tab_title_shell_integration` is on (the
 default). Without it, the wait ends in `timeout` and says so. The host decides
 which finish (`D`) belongs to the input, in order with the input: only one
 that follows a command start (`C`) after the input. A command that was
@@ -185,7 +185,7 @@ the pane reported shell integration, then `running` (a command runs),
 
 ## Creating, splitting and resizing
 
-`create` starts the shell and settings of the user's Termy config, as a new
+`create` starts the shell and settings of the user's MoonTerm config, as a new
 desktop tab would: `shell`, `term`, `colorterm`, `term_program`,
 `scrollback_history`, `cursor_style` and shell integration. `--shell` replaces
 the shell. Invalid config lines are reported in `warnings`, and the rest
@@ -197,7 +197,7 @@ desktop tab, and the host uses the path as given. A path that is not a
 directory fails with `invalid_argument` before anything starts. Each pane starts from the environment of the command that created it,
 not that of the process that started the host. `list` shows the directory a
 pane started in, then the one its shell last reported (OSC 7). Panes see
-`TERMY_MUX_DIR` and their own ID in `TERMY_MUX_PANE`. Terminal sizes are
+`MOONTERM_MUX_DIR` and their own ID in `MOONTERM_MUX_PANE`. Terminal sizes are
 1–400 columns and 1–200 rows.
 
 Creation saves a tab in the selected workspace: `--window` alone selects that
@@ -226,18 +226,18 @@ with `unsupported`; use `tab PANE_ID resize-divider`. A desktop window that
 shows the pane normally wins a size conflict: after `resize`, it sets the pane
 back to the size it draws on its next layout pass. It does so at most 3 times
 within 10 seconds per pane. After that (for example when two windows or two
-Termy processes show the same pane at different sizes), it keeps the size the
+MoonTerm processes show the same pane at different sizes), it keeps the size the
 host has until its own layout changes.
 
 ## Session directory and layout
 
 Pass `--session-dir PATH` anywhere after `mux` to select an isolated host.
 Inside a multiplexer pane the default is the pane's own host, from
-`TERMY_MUX_DIR`; elsewhere it is the desktop config directory's `multiplexer`
-subdirectory (`%LOCALAPPDATA%\termy\multiplexer` on Windows, falling back to
+`MOONTERM_MUX_DIR`; elsewhere it is the desktop config directory's `multiplexer`
+subdirectory (`%LOCALAPPDATA%\moonterm\multiplexer` on Windows, falling back to
 the old location while an older host still runs there). The directory holds
 the host's access token, so it must be private: on Unix yours and mode 0700;
-on Windows owned by you (or SYSTEM or the administrators), and Termy replaces
+on Windows owned by you (or SYSTEM or the administrators), and MoonTerm replaces
 its permissions with ones granting access only to you and SYSTEM. Use a
 dedicated directory; one owned by another account is refused.
 
@@ -264,16 +264,16 @@ its own beside it.
 When the desktop starts, it closes terminals whose process already exited
 and removes them from the layout, so reattaching never replays their exit.
 This trades away their final output: `capture` a script's pane before
-launching Termy if you still need what it printed. A saved window left with no
+launching MoonTerm if you still need what it printed. A saved window left with no
 tab at all is not restored.
 
 Once a layout change is committed, follow-up steps are best effort. `split`,
 `close`, `resize` and `tab ... resize-divider` report their failures in a
 `warnings` array in `result` and still succeed; do not retry them. `create`
-also warns when the Termy config cannot be read and the defaults apply.
+also warns when the MoonTerm config cannot be read and the defaults apply.
 
-A host started by a Termy version with another session protocol cannot serve
-this version's commands; they fail with `version_mismatch` and name `termy mux
+A host started by a MoonTerm version with another session protocol cannot serve
+this version's commands; they fail with `version_mismatch` and name `moonterm mux
 shutdown`. Commands never restart such a host or kill its sessions
 automatically. `shutdown` is the exception that works with any host version:
 it authenticates with the frozen handshake frames every host understands,
@@ -306,8 +306,8 @@ start-up errors and panics, to `host.log` in the session directory (rotated to
 ## Validation
 
 ```sh
-cargo test -p termy_cli --test mux
-cargo test -p termy_cli --bin termy-cli mux
-cargo test -p termy_core --test ipc
-cargo test -p termy_core
+cargo test -p moonterm_cli --test mux
+cargo test -p moonterm_cli --bin moonterm-cli mux
+cargo test -p moonterm_core --test ipc
+cargo test -p moonterm_core
 ```

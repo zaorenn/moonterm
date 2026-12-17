@@ -1120,7 +1120,7 @@ fn writes_report_the_cursor_line_as_their_anchor() {
 #[cfg(unix)]
 #[test]
 fn panes_keep_their_launch_settings_and_actual_directory() {
-    let missing = std::env::temp_dir().join("termy-no-such-directory");
+    let missing = std::env::temp_dir().join("moonterm-no-such-directory");
     let pane = launched_pane("sleep 30", Some(&missing.to_string_lossy()));
     let started = std::env::current_dir().unwrap();
     assert_eq!(

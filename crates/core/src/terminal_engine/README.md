@@ -1,7 +1,7 @@
 # Terminal engine replacement
 
 This directory owns the parser, screen storage, and platform PTY transport used
-by native, display-only, tmux and persistent Termy sessions.
+by native, display-only, tmux and persistent MoonTerm sessions.
 
 ## Design
 
@@ -125,8 +125,8 @@ cover shared-memory truncation, resize image anchors, grapheme damage and retain
 placement lookup costs.
 
 ```sh
-cargo test -p termy_core terminal_engine
-cargo run --release -p termy_core --example terminal_engine_bench -- 32
+cargo test -p moonterm_core terminal_engine
+cargo run --release -p moonterm_core --example terminal_engine_bench -- 32
 ```
 
 The allocation benchmark warms each workload first, feeds both 64 KiB and
@@ -160,8 +160,8 @@ one case with `-- <MiB> <plain|long|unicode> <rows|unlimited> <byte limit MiB>`.
 Compare revisions by running their builds alternately; shared machines vary.
 
 ```sh
-cargo run --release -p termy_core --example scrollback_bench -- 32
-cargo run --release -p termy_core --example scrollback_bench -- 32 plain unlimited 16
+cargo run --release -p moonterm_core --example scrollback_bench -- 32
+cargo run --release -p moonterm_core --example scrollback_bench -- 32 plain unlimited 16
 ```
 
 Run the saved binaries with `scripts/benchmark-terminal-facades.py` from the

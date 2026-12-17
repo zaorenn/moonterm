@@ -1,7 +1,7 @@
 # Custom terminal engine: cloud handoff and completion
 
 Continue on `feat/custom-terminal-engine` in
-[PR #400](https://github.com/lassejlv/termy/pull/400). The user requested this
+[PR #400](https://github.com/zaorenn/moonterm/pull/400). The user requested this
 checkpoint so implementation could continue in the cloud. The replacement is
 complete; the cloud results and measurement limits are recorded below.
 
@@ -66,7 +66,7 @@ limits and measured regressions as well as improvements.
   dependency-output fixture verifies that an early search exit cannot hide it.
 - All checks at `b651c7bd` passed, including all four macOS performance scenarios.
   Echo-train and steady-scroll now finish with the bounded startup allowance.
-  See [the tracing run](https://github.com/lassejlv/termy/actions/runs/37296537917)
+  See [the tracing run](https://github.com/zaorenn/moonterm/actions/runs/37296537917)
   and the PR for final-head checks; earlier runs do not prove a later revision.
 - Implemented and evaluated the proposed 2 KiB width cache, including exhaustive
   scalar/hit/miss tests and collisions. Rejected it after six alternating pairs:
@@ -112,7 +112,7 @@ The hosted echo run recorded 40 samples and zero missed echoes per binary, but
 its displayed-frame samples are unavailable. Render callbacks do not establish
 presented-frame or key-to-photon latency. This cloud executor is Linux and cannot
 perform paired focused native macOS window measurements. For future measurement,
-preserve `HOME`, isolate `XDG_CONFIG_HOME` and `TERMY_INSTANCE_HOME`, focus the
+preserve `HOME`, isolate `XDG_CONFIG_HOME` and `MOONTERM_INSTANCE_HOME`, focus the
 window, then release an explicit workload start gate. Do not claim those
 measurements are complete or replace them with a virtual-display smoke test.
 

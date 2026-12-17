@@ -1,5 +1,5 @@
 use super::*;
-use termy_core::plugin_runtime::{PLUGIN_FULL_ACCESS_WARNING, PluginInventory, PluginSetting};
+use moonterm_core::plugin_runtime::{PLUGIN_FULL_ACCESS_WARNING, PluginInventory, PluginSetting};
 
 const PLUGIN_SETTING_CONTROL_WIDTH: f32 = SETTINGS_CONTROL_WIDTH;
 const PLUGIN_SETTING_CONTROL_HEIGHT: f32 = SETTINGS_CONTROL_HEIGHT;
@@ -323,7 +323,7 @@ impl SettingsWindow {
         let runtime = self.plugin_runtime.clone();
         cx.spawn(async move |this: WeakEntity<Self>, cx: &mut AsyncApp| {
             let folder = rfd::AsyncFileDialog::new()
-                .set_title("Install Termy Plugin")
+                .set_title("Install MoonTerm Plugin")
                 .pick_folder()
                 .await;
             let Some(folder) = folder else {
@@ -462,7 +462,7 @@ impl SettingsWindow {
             return;
         }
         let Some(path) = self.plugin_runtime.plugins_directory() else {
-            crate::ui::toast::error("Termy config path is unavailable");
+            crate::ui::toast::error("MoonTerm config path is unavailable");
             return;
         };
 
@@ -673,7 +673,7 @@ impl SettingsWindow {
         plugin_id: String,
         key: String,
         value: String,
-        options: Vec<termy_core::plugin_runtime::PluginSettingOption>,
+        options: Vec<moonterm_core::plugin_runtime::PluginSettingOption>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let open = self

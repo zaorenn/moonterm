@@ -4,69 +4,69 @@
 //! the newest history row.
 
 use super::{
-    TermyFfiBytes, TermyFfiStatus, TermyFfiTerminal, ffi_bytes_from_string, ffi_status_guard,
+    MoonTermFfiBytes, MoonTermFfiStatus, MoonTermFfiTerminal, ffi_bytes_from_string, ffi_status_guard,
     inspect::{TextFormat, format_line},
     leak_vec,
 };
 use crate::TerminalRenderCell;
 
-/// A line OSC 133 marked; see `termy_terminal_prompt_marks`.
+/// A line OSC 133 marked; see `moonterm_terminal_prompt_marks`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiPromptMark {
+pub struct MoonTermFfiPromptMark {
     pub line: i32,
-    /// `TERMY_PROMPT_MARK_PROMPT` and/or `TERMY_PROMPT_MARK_OUTPUT`.
+    /// `MOONTERM_PROMPT_MARK_PROMPT` and/or `MOONTERM_PROMPT_MARK_OUTPUT`.
     pub kinds: u8,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiPromptMarkBatch {
-    pub marks_ptr: *mut TermyFfiPromptMark,
+pub struct MoonTermFfiPromptMarkBatch {
+    pub marks_ptr: *mut MoonTermFfiPromptMark,
     pub marks_len: usize,
     pub marks_capacity: usize,
 }
 
 /// OSC 133;A: the shell's prompt starts on the line.
-pub const TERMY_PROMPT_MARK_PROMPT: u8 = crate::remote::PromptMark::PROMPT;
+pub const MOONTERM_PROMPT_MARK_PROMPT: u8 = crate::remote::PromptMark::PROMPT;
 /// OSC 133;C: the command's output starts on the line.
-pub const TERMY_PROMPT_MARK_OUTPUT: u8 = crate::remote::PromptMark::OUTPUT;
+pub const MOONTERM_PROMPT_MARK_OUTPUT: u8 = crate::remote::PromptMark::OUTPUT;
 
 /// The first and last line of the buffer, history included.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_line_bounds(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_line_bounds(
+    terminal: *mut MoonTermFfiTerminal,
     out_first: *mut i32,
     out_last: *mut i32,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_first.is_null() || out_last.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let (first, last) = unsafe { (*terminal).terminal.line_bounds() };
         unsafe {
             *out_first = first;
             *out_last = last;
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// The lines of `first..=last` that OSC 133;A or 133;C marked, oldest first.
 /// `*out_supported` is false, with no marks, when the terminal cannot tell:
 /// it views a pane of a session host of another build. Free the batch with
-/// `termy_prompt_mark_batch_free`.
+/// `moonterm_prompt_mark_batch_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_prompt_marks(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_prompt_marks(
+    terminal: *mut MoonTermFfiTerminal,
     first: i32,
     last: i32,
     out_supported: *mut bool,
-    out_batch: *mut TermyFfiPromptMarkBatch,
-) -> TermyFfiStatus {
+    out_batch: *mut MoonTermFfiPromptMarkBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_supported.is_null() || out_batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let marks = match unsafe { (*terminal).terminal.prompt_marks(first, last) } {
             Ok(marks) => marks,
@@ -76,7 +76,7 @@ pub unsafe extern "C" fn termy_terminal_prompt_marks(
         let marks: Vec<_> = marks
             .unwrap_or_default()
             .into_iter()
-            .map(|mark| TermyFfiPromptMark {
+            .map(|mark| MoonTermFfiPromptMark {
                 line: mark.line,
                 kinds: mark.kinds,
             })
@@ -84,23 +84,23 @@ pub unsafe extern "C" fn termy_terminal_prompt_marks(
         let (marks_ptr, marks_len, marks_capacity) = leak_vec(marks);
         unsafe {
             *out_supported = supported;
-            *out_batch = TermyFfiPromptMarkBatch {
+            *out_batch = MoonTermFfiPromptMarkBatch {
                 marks_ptr,
                 marks_len,
                 marks_capacity,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_prompt_mark_batch_free(
-    batch: *mut TermyFfiPromptMarkBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_prompt_mark_batch_free(
+    batch: *mut MoonTermFfiPromptMarkBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let batch = unsafe { &mut *batch };
         if !batch.marks_ptr.is_null() {
@@ -108,25 +108,25 @@ pub unsafe extern "C" fn termy_prompt_mark_batch_free(
                 Vec::from_raw_parts(batch.marks_ptr, batch.marks_len, batch.marks_capacity)
             });
         }
-        *batch = TermyFfiPromptMarkBatch::default();
-        TermyFfiStatus::Ok
+        *batch = MoonTermFfiPromptMarkBatch::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// The text of lines `first..=last` (clamped to the buffer): a line the
 /// terminal soft-wrapped joins the next without a newline, every other line
 /// ends with one (none after the last), and trailing blanks of each line are
-/// dropped. Free with `termy_buffer_free`.
+/// dropped. Free with `moonterm_buffer_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_line_range_text(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_line_range_text(
+    terminal: *mut MoonTermFfiTerminal,
     first: i32,
     last: i32,
-    out_text: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+    out_text: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_text.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let terminal = unsafe { &(*terminal).terminal };
         let mut lines: Vec<Vec<TerminalRenderCell>> = Vec::new();
@@ -143,11 +143,11 @@ pub unsafe extern "C" fn termy_terminal_line_range_text(
             });
         }
         unsafe { *out_text = ffi_bytes_from_string(join_lines(&lines)) };
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
-/// `lines` as `termy_terminal_line_range_text` writes them.
+/// `lines` as `moonterm_terminal_line_range_text` writes them.
 fn join_lines(lines: &[Vec<TerminalRenderCell>]) -> String {
     let mut out = String::new();
     for (index, cells) in lines.iter().enumerate() {
@@ -173,32 +173,32 @@ mod tests {
     use super::super::*;
     use super::*;
 
-    fn display_terminal(cols: u16, rows: u16) -> *mut TermyFfiTerminal {
+    fn display_terminal(cols: u16, rows: u16) -> *mut MoonTermFfiTerminal {
         let mut terminal = ptr::null_mut();
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols,
             rows,
-            ..termy_size_default()
+            ..moonterm_size_default()
         };
         assert_eq!(
-            unsafe { termy_display_terminal_new(size, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         terminal
     }
 
-    fn feed(terminal: *mut TermyFfiTerminal, bytes: &[u8]) {
+    fn feed(terminal: *mut MoonTermFfiTerminal, bytes: &[u8]) {
         assert_eq!(
-            unsafe { termy_terminal_feed_output(terminal, bytes.as_ptr(), bytes.len()) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_feed_output(terminal, bytes.as_ptr(), bytes.len()) },
+            MoonTermFfiStatus::Ok
         );
     }
 
-    fn text(terminal: *mut TermyFfiTerminal, first: i32, last: i32) -> String {
-        let mut bytes = termy_null_buffer();
+    fn text(terminal: *mut MoonTermFfiTerminal, first: i32, last: i32) -> String {
+        let mut bytes = moonterm_null_buffer();
         assert_eq!(
-            unsafe { termy_terminal_line_range_text(terminal, first, last, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_line_range_text(terminal, first, last, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         let text = if bytes.ptr.is_null() {
             String::new()
@@ -206,7 +206,7 @@ mod tests {
             String::from_utf8(unsafe { slice::from_raw_parts(bytes.ptr, bytes.len) }.to_vec())
                 .unwrap()
         };
-        unsafe { termy_buffer_free(bytes) };
+        unsafe { moonterm_buffer_free(bytes) };
         text
     }
 
@@ -220,41 +220,41 @@ mod tests {
         // Five rows on a three-row screen.
         let (mut first, mut last) = (0, 0);
         assert_eq!(
-            unsafe { termy_terminal_line_bounds(terminal, &mut first, &mut last) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_line_bounds(terminal, &mut first, &mut last) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!((first, last), (-2, 2));
 
         let mut supported = false;
-        let mut batch = TermyFfiPromptMarkBatch::default();
+        let mut batch = MoonTermFfiPromptMarkBatch::default();
         assert_eq!(
             unsafe {
-                termy_terminal_prompt_marks(terminal, first, last, &mut supported, &mut batch)
+                moonterm_terminal_prompt_marks(terminal, first, last, &mut supported, &mut batch)
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         assert!(supported);
         let marks = unsafe { slice::from_raw_parts(batch.marks_ptr, batch.marks_len) };
         assert_eq!(
             marks,
             [
-                TermyFfiPromptMark {
+                MoonTermFfiPromptMark {
                     line: -2,
-                    kinds: TERMY_PROMPT_MARK_PROMPT,
+                    kinds: MOONTERM_PROMPT_MARK_PROMPT,
                 },
-                TermyFfiPromptMark {
+                MoonTermFfiPromptMark {
                     line: -1,
-                    kinds: TERMY_PROMPT_MARK_OUTPUT,
+                    kinds: MOONTERM_PROMPT_MARK_OUTPUT,
                 },
-                TermyFfiPromptMark {
+                MoonTermFfiPromptMark {
                     line: 2,
-                    kinds: TERMY_PROMPT_MARK_PROMPT,
+                    kinds: MOONTERM_PROMPT_MARK_PROMPT,
                 },
             ]
         );
         assert_eq!(
-            unsafe { termy_prompt_mark_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_prompt_mark_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
         assert!(batch.marks_ptr.is_null());
 
@@ -264,10 +264,10 @@ mod tests {
         assert_eq!(text(terminal, -50, -2), "$ ls");
         assert_eq!(text(terminal, 3, 9), "");
         assert_eq!(
-            unsafe { termy_terminal_prompt_marks(terminal, 0, 0, ptr::null_mut(), &mut batch) },
-            TermyFfiStatus::Null
+            unsafe { moonterm_terminal_prompt_marks(terminal, 0, 0, ptr::null_mut(), &mut batch) },
+            MoonTermFfiStatus::Null
         );
-        unsafe { termy_terminal_free(terminal) };
+        unsafe { moonterm_terminal_free(terminal) };
     }
 
     #[test]
@@ -275,6 +275,6 @@ mod tests {
         let terminal = display_terminal(10, 4);
         feed(terminal, b"a   \r\n\r\nb");
         assert_eq!(text(terminal, 0, 3), "a\n\nb\n");
-        unsafe { termy_terminal_free(terminal) };
+        unsafe { moonterm_terminal_free(terminal) };
     }
 }

@@ -82,7 +82,7 @@ fn wait_for_pty_writable(master: &File, wake: &UnixStream) -> io::Result<()> {
     if descriptor.revents & POLLNVAL != 0 {
         return Err(io::Error::new(
             ErrorKind::BrokenPipe,
-            "Termy native PTY writer descriptor is invalid",
+            "MoonTerm native PTY writer descriptor is invalid",
         ));
     }
     // A hung-up master stays ready, so retrying the write would spin until
@@ -92,7 +92,7 @@ fn wait_for_pty_writable(master: &File, wake: &UnixStream) -> io::Result<()> {
     if hung_up || descriptor.revents & POLLERR != 0 {
         return Err(io::Error::new(
             ErrorKind::BrokenPipe,
-            "Termy native PTY was hung up",
+            "MoonTerm native PTY was hung up",
         ));
     }
     Ok(())

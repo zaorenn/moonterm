@@ -8,8 +8,8 @@ let mode = CommandLine.arguments[1]
 let bundle = URL(fileURLWithPath: CommandLine.arguments[2])
 let keys = [
     "HOME", "CFFIXED_USER_HOME", "USER", "LOGNAME", "PATH", "SHELL", "TMPDIR", "LANG",
-    "XDG_CONFIG_HOME", "XDG_DATA_HOME", "TERMY_INSTANCE_HOME", "TERMY_LAUNCH_PROBE_FILE",
-    "TERMY_CRASH_LOG_PATH", "RUST_LOG",
+    "XDG_CONFIG_HOME", "XDG_DATA_HOME", "MOONTERM_INSTANCE_HOME", "MOONTERM_LAUNCH_PROBE_FILE",
+    "MOONTERM_CRASH_LOG_PATH", "RUST_LOG",
 ]
 let environment = ProcessInfo.processInfo.environment.filter { keys.contains($0.key) }
 
@@ -74,7 +74,7 @@ func usable(_ window: [String: Any]) -> Bool {
 
     if mode == "direct" {
         let process = Process()
-        process.executableURL = bundle.appendingPathComponent("Contents/MacOS/termy")
+        process.executableURL = bundle.appendingPathComponent("Contents/MacOS/moonterm")
         process.environment = environment
         try process.run()
         defer { if process.isRunning { process.terminate() } }
@@ -105,8 +105,8 @@ func usable(_ window: [String: Any]) -> Bool {
 do {
     let visible = try await run()
     if mode != "stock" {
-        outputFile("TERMY_LAUNCH_PROBE_FILE")
-        if !visible { outputFile("TERMY_CRASH_LOG_PATH") }
+        outputFile("MOONTERM_LAUNCH_PROBE_FILE")
+        if !visible { outputFile("MOONTERM_CRASH_LOG_PATH") }
     }
     exit(visible ? 0 : 1)
 } catch {

@@ -14,23 +14,23 @@ pub(crate) fn config_path_with(
     #[cfg(target_os = "windows")]
     {
         if let Some(app_data) = get_var("APPDATA").filter(|v| !v.trim().is_empty()) {
-            return Some(Path::new(&app_data).join("termy").join("config.txt"));
+            return Some(Path::new(&app_data).join("moonterm").join("config.txt"));
         }
 
         if let Some(user_profile) = get_var("USERPROFILE").filter(|v| !v.trim().is_empty()) {
-            return Some(Path::new(&user_profile).join(".config/termy/config.txt"));
+            return Some(Path::new(&user_profile).join(".config/moonterm/config.txt"));
         }
     }
 
     if let Some(xdg_config_home) = get_var("XDG_CONFIG_HOME").filter(|v| !v.trim().is_empty()) {
-        return Some(Path::new(&xdg_config_home).join("termy/config.txt"));
+        return Some(Path::new(&xdg_config_home).join("moonterm/config.txt"));
     }
 
     if let Some(home) = get_var("HOME").filter(|v| !v.trim().is_empty()) {
-        return Some(Path::new(&home).join(".config/termy/config.txt"));
+        return Some(Path::new(&home).join(".config/moonterm/config.txt"));
     }
 
-    current_dir.map(|dir| dir.join(".config/termy/config.txt"))
+    current_dir.map(|dir| dir.join(".config/moonterm/config.txt"))
 }
 
 #[cfg(test)]
@@ -49,7 +49,7 @@ mod tests {
         )
         .expect("config path");
 
-        assert_eq!(path, PathBuf::from("/tmp/xdg/termy/config.txt"));
+        assert_eq!(path, PathBuf::from("/tmp/xdg/moonterm/config.txt"));
 
         let path = config_path_with(
             |name| match name {
@@ -61,11 +61,11 @@ mod tests {
         )
         .expect("config path");
 
-        assert_eq!(path, PathBuf::from("/tmp/home/.config/termy/config.txt"));
+        assert_eq!(path, PathBuf::from("/tmp/home/.config/moonterm/config.txt"));
 
         let path =
             config_path_with(|_| None, Some(PathBuf::from("/tmp/cwd"))).expect("config path");
-        assert_eq!(path, PathBuf::from("/tmp/cwd/.config/termy/config.txt"));
+        assert_eq!(path, PathBuf::from("/tmp/cwd/.config/moonterm/config.txt"));
     }
 
     #[cfg(target_os = "windows")]
@@ -83,7 +83,7 @@ mod tests {
 
         assert_eq!(
             path,
-            PathBuf::from(r"C:\\Users\\alice\\AppData\\Roaming\\termy\\config.txt")
+            PathBuf::from(r"C:\\Users\\alice\\AppData\\Roaming\\moonterm\\config.txt")
         );
     }
 }

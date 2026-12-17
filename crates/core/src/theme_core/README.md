@@ -1,4 +1,4 @@
-# termy_core::theme_core
+# moonterm_core::theme_core
 
 Shared theme data model.
 
@@ -6,12 +6,12 @@ Shared theme data model.
 
 This module owns theme structs, serialization-compatible color types, theme id normalization, and the theme JSON format used by config, bundled themes, local theme files, docs, and embedders.
 
-Keep bundled theme values in `termy_core::themes`. Filesystem paths stay with their callers.
+Keep bundled theme values in `moonterm_core::themes`. Filesystem paths stay with their callers.
 
 ## Validation
 
 ```sh
-cargo test -p termy_core
+cargo test -p moonterm_core
 ```
 
 ## Boundaries

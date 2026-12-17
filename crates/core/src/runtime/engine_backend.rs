@@ -375,14 +375,14 @@ impl Backend {
         }
     }
 
-    pub(super) fn snapshot(&self) -> TermyFrame {
+    pub(super) fn snapshot(&self) -> MoonTermFrame {
         match self {
             Self::Custom(backend) => backend.snapshot(),
             Self::Remote(backend) => backend.snapshot(),
         }
     }
 
-    pub(super) fn frame_update(&self, force_full: bool) -> TermyFrameUpdate {
+    pub(super) fn frame_update(&self, force_full: bool) -> MoonTermFrameUpdate {
         match self {
             Self::Custom(backend) => backend.frame_update(force_full),
             Self::Remote(backend) => backend.frame_update(force_full),
@@ -392,7 +392,7 @@ impl Backend {
     pub(super) fn frame_update_with_scrolls(
         &self,
         force_full: bool,
-    ) -> (TermyFrameUpdate, Vec<crate::TerminalViewportScroll>) {
+    ) -> (MoonTermFrameUpdate, Vec<crate::TerminalViewportScroll>) {
         match self {
             Self::Custom(backend) => backend.frame_update_with_scrolls(force_full, true),
             Self::Remote(backend) => backend.frame_update_with_scrolls(force_full),
@@ -498,7 +498,7 @@ impl Backend {
         }
     }
 
-    pub(super) fn search(&self, query: &str) -> Vec<TermySearchMatch> {
+    pub(super) fn search(&self, query: &str) -> Vec<MoonTermSearchMatch> {
         match self {
             Self::Custom(backend) => backend.search(query),
             Self::Remote(backend) => backend.search(query),
@@ -508,15 +508,15 @@ impl Backend {
     pub(super) fn search_with_options(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSearchMatch> {
         match self {
             Self::Custom(backend) => backend.search_with_options(query, options),
             Self::Remote(backend) => backend.search_with_options(query, options),
         }
     }
 
-    pub(super) fn search_shared(&self, query: &str) -> Vec<TermySharedSearchMatch> {
+    pub(super) fn search_shared(&self, query: &str) -> Vec<MoonTermSharedSearchMatch> {
         match self {
             Self::Custom(backend) => backend.search_shared(query),
             Self::Remote(backend) => backend.search_shared(query),
@@ -526,8 +526,8 @@ impl Backend {
     pub(super) fn search_shared_with_options(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySharedSearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSharedSearchMatch> {
         match self {
             Self::Custom(backend) => backend.search_shared_with_options(query, options),
             Self::Remote(backend) => backend.search_shared_with_options(query, options),

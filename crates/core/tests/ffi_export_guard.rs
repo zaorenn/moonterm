@@ -90,7 +90,7 @@ fn header_function_names(header: &str) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     let mut cursor = 0usize;
 
-    while let Some(offset) = header[cursor..].find("termy_") {
+    while let Some(offset) = header[cursor..].find("moonterm_") {
         let start = cursor + offset;
         let mut end = start;
         while end < bytes.len() && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_') {
@@ -134,7 +134,7 @@ fn canonical_rust_type(raw_type: &str) -> String {
         "u32" => "u32".to_string(),
         "u64" => "u64".to_string(),
         "usize" => "usize".to_string(),
-        "crate::tmux_control_core::session::ControlSession" => "TermyFfiTmuxControl".to_string(),
+        "crate::tmux_control_core::session::ControlSession" => "MoonTermFfiTmuxControl".to_string(),
         other => other.to_string(),
     }
 }
@@ -219,7 +219,7 @@ fn header_function_signatures(header: &str) -> BTreeMap<String, AbiSignature> {
     let mut declaration = String::new();
 
     for line in header.lines().map(str::trim) {
-        if declaration.is_empty() && !line.contains("termy_") {
+        if declaration.is_empty() && !line.contains("moonterm_") {
             continue;
         }
 
@@ -281,7 +281,7 @@ fn repr_c_blocks(source: &str) -> Vec<String> {
                 break;
             }
         }
-        if block.contains("pub struct TermyFfi") || block.contains("pub enum TermyFfi") {
+        if block.contains("pub struct MoonTermFfi") || block.contains("pub enum MoonTermFfi") {
             blocks.push(block);
         }
     }
@@ -401,7 +401,7 @@ fn upper_snake_to_pascal(name: &str) -> String {
 }
 
 fn header_enum_variant_name(name: &str) -> String {
-    name.strip_prefix("TERMY_FFI_")
+    name.strip_prefix("MOONTERM_FFI_")
         .map_or_else(|| name.to_string(), upper_snake_to_pascal)
 }
 
@@ -427,7 +427,7 @@ fn header_enum_shapes(header: &str) -> BTreeMap<String, EnumShape> {
             }
             if let Some((variant, value)) = trimmed.split_once(" = ") {
                 let value = value.trim_end_matches(',').parse().unwrap_or_else(|_| {
-                    panic!("unparsable enum value in termy.h: {trimmed}");
+                    panic!("unparsable enum value in moonterm.h: {trimmed}");
                 });
                 variants.push((header_enum_variant_name(variant.trim()), value));
             }
@@ -455,7 +455,7 @@ fn status_returning_exports_use_panic_guard() {
     let mut checked = 0usize;
 
     for export in exports {
-        if export.signature.contains("TermyFfiStatus") {
+        if export.signature.contains("MoonTermFfiStatus") {
             checked += 1;
             if !export.body.contains("ffi_status_guard") {
                 missing.push(format!("{}:{}", export.line_number, export.name));
@@ -494,7 +494,7 @@ fn c_header_declares_all_rust_exports() {
         .into_iter()
         .map(|export| export.name)
         .collect::<BTreeSet<_>>();
-    let header_exports = header_function_names(include_str!("../include/termy.h"));
+    let header_exports = header_function_names(include_str!("../include/moonterm.h"));
 
     let missing_from_header = rust_exports
         .difference(&header_exports)
@@ -507,11 +507,11 @@ fn c_header_declares_all_rust_exports() {
 
     assert!(
         missing_from_header.is_empty(),
-        "Rust exports missing from termy.h: {missing_from_header:?}"
+        "Rust exports missing from moonterm.h: {missing_from_header:?}"
     );
     assert!(
         missing_from_rust.is_empty(),
-        "termy.h declarations missing Rust exports: {missing_from_rust:?}"
+        "moonterm.h declarations missing Rust exports: {missing_from_rust:?}"
     );
     assert!(!rust_exports.is_empty(), "expected exported Rust functions");
 }
@@ -522,7 +522,7 @@ fn c_header_signatures_match_rust_exports() {
         .into_iter()
         .map(|export| (export.name.clone(), rust_export_signature(&export)))
         .collect::<BTreeMap<_, _>>();
-    let header_signatures = header_function_signatures(include_str!("../include/termy.h"));
+    let header_signatures = header_function_signatures(include_str!("../include/moonterm.h"));
 
     let mismatches = rust_signatures
         .iter()
@@ -537,7 +537,7 @@ fn c_header_signatures_match_rust_exports() {
 
     assert!(
         mismatches.is_empty(),
-        "termy.h signatures drifted from Rust exports: {mismatches:#?}"
+        "moonterm.h signatures drifted from Rust exports: {mismatches:#?}"
     );
     assert!(
         !rust_signatures.is_empty(),
@@ -548,7 +548,7 @@ fn c_header_signatures_match_rust_exports() {
 #[test]
 fn c_header_struct_layouts_match_rust_repr_c_types() {
     let rust_structs = rust_repr_c_struct_shapes(&ffi_source());
-    let header_structs = header_struct_shapes(include_str!("../include/termy.h"));
+    let header_structs = header_struct_shapes(include_str!("../include/moonterm.h"));
 
     let missing_from_header = rust_structs
         .keys()
@@ -572,15 +572,15 @@ fn c_header_struct_layouts_match_rust_repr_c_types() {
 
     assert!(
         missing_from_header.is_empty(),
-        "Rust repr(C) structs missing from termy.h: {missing_from_header:?}"
+        "Rust repr(C) structs missing from moonterm.h: {missing_from_header:?}"
     );
     assert!(
         missing_from_rust.is_empty(),
-        "termy.h structs missing Rust repr(C) structs: {missing_from_rust:?}"
+        "moonterm.h structs missing Rust repr(C) structs: {missing_from_rust:?}"
     );
     assert!(
         mismatches.is_empty(),
-        "termy.h struct layouts drifted from Rust repr(C) types: {mismatches:#?}"
+        "moonterm.h struct layouts drifted from Rust repr(C) types: {mismatches:#?}"
     );
     assert!(!rust_structs.is_empty(), "expected Rust repr(C) structs");
 }
@@ -588,7 +588,7 @@ fn c_header_struct_layouts_match_rust_repr_c_types() {
 #[test]
 fn c_header_enums_match_rust_repr_c_enums() {
     let rust_enums = rust_repr_c_enum_shapes(&ffi_source());
-    let header_enums = header_enum_shapes(include_str!("../include/termy.h"));
+    let header_enums = header_enum_shapes(include_str!("../include/moonterm.h"));
 
     let missing_from_header = rust_enums
         .keys()
@@ -607,11 +607,11 @@ fn c_header_enums_match_rust_repr_c_enums() {
 
     assert!(
         missing_from_header.is_empty(),
-        "Rust repr(C) enums missing from termy.h: {missing_from_header:?}"
+        "Rust repr(C) enums missing from moonterm.h: {missing_from_header:?}"
     );
     assert!(
         mismatches.is_empty(),
-        "termy.h enum values drifted from Rust repr(C) types: {mismatches:#?}"
+        "moonterm.h enum values drifted from Rust repr(C) types: {mismatches:#?}"
     );
     assert!(!rust_enums.is_empty(), "expected Rust repr(C) enums");
 }

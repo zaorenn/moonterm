@@ -1,10 +1,10 @@
-# termy::design_system
+# moonterm::design_system
 
-Termy's settings design system as reusable GPUI components.
+MoonTerm's settings design system as reusable GPUI components.
 
 ## Owner
 
-This module owns Termy's chrome vocabulary: color tokens derived from the active
+This module owns MoonTerm's chrome vocabulary: color tokens derived from the active
 terminal theme, layout metrics, and the stateless components built on them —
 sidebar, section headers, grouped cards, setting rows, controls (select,
 stepper, switch, slider, text field, segmented control, shortcut box), and
@@ -23,15 +23,15 @@ the alpha ladder.
 ## Validation
 
 ```sh
-cargo test -p termy
-cargo run -p termy --example settings_gallery
+cargo test -p moonterm
+cargo run -p moonterm --example settings_gallery
 ```
 
 The desktop app consumes this module from `crates/desktop_app/src/settings_view/`.
 After changing tokens or a component used there, also run:
 
 ```sh
-cargo test -p termy settings
+cargo test -p moonterm settings
 ```
 
 ## Boundaries

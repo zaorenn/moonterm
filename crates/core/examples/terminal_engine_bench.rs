@@ -1,5 +1,5 @@
 //! Reproducible parser/grid throughput and allocation measurements.
-//! cargo run --release -p termy_core --example terminal_engine_bench -- 32
+//! cargo run --release -p moonterm_core --example terminal_engine_bench -- 32
 
 use std::{
     alloc::{GlobalAlloc, Layout, System},
@@ -7,7 +7,7 @@ use std::{
     sync::atomic::{AtomicU64, Ordering},
     time::Instant,
 };
-use termy_core::terminal_engine::{Cell, Engine, Options, Size};
+use moonterm_core::terminal_engine::{Cell, Engine, Options, Size};
 
 struct Allocator;
 static ALLOCS: AtomicU64 = AtomicU64::new(0);

@@ -4,7 +4,7 @@
 /// How long a closing shell may take to exit before it is terminated.
 const CLOSE_GRACE_MS: Dword = 250;
 
-/// Exit code of a child Termy terminated: `STATUS_CONTROL_C_EXIT`, what
+/// Exit code of a child MoonTerm terminated: `STATUS_CONTROL_C_EXIT`, what
 /// Windows reports for a console program ended by closing its console, so a
 /// forced close is distinguishable from a program's own exit code 1.
 const FORCED_EXIT_CODE: u32 = 0xC000_013A;
@@ -46,7 +46,7 @@ struct JobObjectExtendedLimitInformation {
 /// A job holding the terminal's child and, by inheritance, everything it
 /// starts. It only records membership: nothing dies when it closes, so GUI
 /// programs launched from the shell (`code .`, `notepad`, `start ...`)
-/// outlive their tab and Termy itself, as in other Windows terminals.
+/// outlive their tab and MoonTerm itself, as in other Windows terminals.
 /// Closing a tab ends the job's console programs, which belong to the tab.
 /// Programs that ask for `CREATE_BREAKAWAY_FROM_JOB` may leave it.
 struct JobObject(OwnedHandle);
@@ -337,7 +337,7 @@ impl ChildResources {
         drop(self.pseudo_console.take());
     }
 
-    /// The child's exit code; [`FORCED_EXIT_CODE`] when Termy terminated it.
+    /// The child's exit code; [`FORCED_EXIT_CODE`] when MoonTerm terminated it.
     fn exit_code(&self) -> Option<Dword> {
         if !self.process_exited {
             return None;

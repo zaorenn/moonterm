@@ -1,12 +1,12 @@
 use gpui_kit::{FocusHandle, KeyBinding, MenuItem, OsAction, Window, actions};
-use termy_core::command_core::{CommandAvailability, CommandCapabilities, CommandId};
+use moonterm_core::command_core::{CommandAvailability, CommandCapabilities, CommandId};
 
 const GLOBAL_CONTEXT: Option<&str> = None;
 const TERMINAL_CONTEXT: Option<&str> = Some("Terminal");
 const INLINE_INPUT_CONTEXT: Option<&str> = Some("InlineInput");
 
 #[derive(Clone, Debug, PartialEq, Eq, gpui_kit::Action)]
-#[action(namespace = termy, no_json)]
+#[action(namespace = moonterm, no_json)]
 pub struct RunNamedTask {
     pub task_name: String,
 }
@@ -18,7 +18,7 @@ impl RunNamedTask {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, gpui_kit::Action)]
-#[action(namespace = termy, no_json)]
+#[action(namespace = moonterm, no_json)]
 pub struct RunPluginCommand {
     pub plugin_id: String,
     pub command_id: String,
@@ -87,7 +87,7 @@ pub enum MenuRoot {
 impl MenuRoot {
     pub const fn title(self) -> &'static str {
         match self {
-            Self::App => "Termy",
+            Self::App => "MoonTerm",
             Self::File => "File",
             Self::Edit => "Edit",
             Self::View => "View",
@@ -202,7 +202,7 @@ const fn command(
 macro_rules! define_commands {
     ($(($variant:ident, $context:expr, $palette:expr, $menu:expr)),+ $(,)?) => {
         actions!(
-            termy,
+            moonterm,
             [$( $variant, )+]
         );
 
@@ -977,14 +977,14 @@ define_commands!(
         Quit,
         GLOBAL_CONTEXT,
         Some(palette(
-            "Quit Termy",
+            "Quit MoonTerm",
             "quit exit close",
             CommandPaletteVisibility::Always
         )),
         Some(menu(
             MenuRoot::App,
             2,
-            "Quit Termy",
+            "Quit MoonTerm",
             MenuVisibility::Always,
             MenuActionRole::Normal
         ))
@@ -1140,10 +1140,10 @@ define_commands!(
     ),
 );
 
-termy_core::termy_command_catalog!(impl_command_action_id_mapping);
+moonterm_core::moonterm_command_catalog!(impl_command_action_id_mapping);
 
 actions!(
-    termy_inline_input,
+    moonterm_inline_input,
     [
         InlineBackspace,
         InlineDelete,

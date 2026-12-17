@@ -17,7 +17,7 @@ impl TestDirectory {
             .unwrap_or_default()
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "termy-native-conpty-{label}-{}-{sequence}-{timestamp}",
+            "moonterm-native-conpty-{label}-{}-{sequence}-{timestamp}",
             std::process::id()
         ));
         fs::create_dir(&path).expect("test directory should be created");
@@ -89,7 +89,7 @@ fn output_contains(output: &[u8], marker: &str) -> bool {
 
 fn unique_marker(label: &str) -> String {
     let sequence = WINDOWS_TEST_SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    format!("TERMY_NATIVE_{label}_{}_{sequence}", std::process::id())
+    format!("MOONTERM_NATIVE_{label}_{}_{sequence}", std::process::id())
 }
 
 fn decode_nul_terminated(value: &[u16]) -> String {
@@ -744,7 +744,7 @@ fn control_wait_wakes_for_preexisting_requests_and_child_exit() {
 fn conpty_delivers_final_child_output_before_exit_callback() {
     let marker = unique_marker("FINAL_OUTPUT");
     let command =
-        format!("(for /L %i in (1,1,512) do @echo termy-native-drain-%i) & echo {marker}");
+        format!("(for /L %i in (1,1,512) do @echo moonterm-native-drain-%i) & echo {marker}");
     let output = collect_session_output(
         SpawnConfig {
             program: windows_command_processor(),
@@ -808,9 +808,9 @@ fn reader_drains_final_output_when_the_reply_lane_is_already_closed() {
 #[test]
 fn conpty_immediate_resize_and_stdin_round_trip_exit_cleanly() {
     let payload = unique_marker("INPUT");
-    let expected = format!("TERMY_NATIVE_ROUND_TRIP_{payload}");
+    let expected = format!("MOONTERM_NATIVE_ROUND_TRIP_{payload}");
     let input = format!(
-        "set /p TERMY_NATIVE_VALUE=& echo TERMY_NATIVE_ROUND_TRIP_!TERMY_NATIVE_VALUE!& exit\r\n{payload}\r\n"
+        "set /p MOONTERM_NATIVE_VALUE=& echo MOONTERM_NATIVE_ROUND_TRIP_!MOONTERM_NATIVE_VALUE!& exit\r\n{payload}\r\n"
     );
     let output = collect_session_output(
         SpawnConfig {

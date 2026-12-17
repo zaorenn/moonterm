@@ -163,7 +163,7 @@ impl Connection {
                     && timed_out(&error)
                 {
                     let _ = std::thread::Builder::new()
-                        .name("termy-session-late-reply".into())
+                        .name("moonterm-session-late-reply".into())
                         .spawn(move || {
                             let _ = stream.set_read_timeout(Some(LATE_REPLY_TIMEOUT));
                             if let Ok(response) = read_message(&mut stream) {
@@ -494,7 +494,7 @@ impl SessionClient {
         let reader_shared = Arc::clone(&shared);
         let reader_input = Arc::clone(&input_queue);
         std::thread::Builder::new()
-            .name("termy-session-read".into())
+            .name("moonterm-session-read".into())
             .spawn(move || {
                 let mut delay = Duration::ZERO;
                 let mut short_streams = 0;
@@ -637,7 +637,7 @@ impl SessionClient {
         let input_rx = Arc::clone(&input_queue);
         let pane_id = id.to_owned();
         std::thread::Builder::new()
-            .name("termy-session-input".into())
+            .name("moonterm-session-input".into())
             .spawn(move || {
                 while let Some(Input { command, reply }) = input_rx.pop() {
                     // While the stream is lost, the host is out of reach or

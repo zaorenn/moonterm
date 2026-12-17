@@ -14,6 +14,8 @@ mod deeplink;
 mod default_terminal;
 mod font_families;
 mod instance;
+#[cfg(target_os = "windows")]
+mod jump_list;
 mod keybindings;
 mod launch_probe;
 #[cfg(any(target_os = "linux", test))]
@@ -25,7 +27,7 @@ mod macos_titlebar_drag;
 mod menus;
 mod multiplexer;
 #[cfg(target_os = "macos")]
-// Tests keep Termy's own Settings window, so the bridge's entry points go unused there.
+// Tests keep MoonTerm's own Settings window, so the bridge's entry points go unused there.
 #[cfg_attr(test, allow(dead_code))]
 mod native_settings;
 mod native_titlebar;
@@ -55,10 +57,10 @@ pub(crate) use native_window_tabs::{
 use startup::StartupBlocker;
 use terminal_view::{TerminalView, initial_window_background_appearance};
 #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
-use termy::{auto_update, design_system, native_sdk, terminal_ui};
+use moonterm::{auto_update, design_system, native_sdk, terminal_ui};
 
 pub(crate) const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
-pub(crate) const APP_ID: &str = "termy";
+pub(crate) const APP_ID: &str = "moonterm";
 
 const MIN_WINDOW_WIDTH: f32 = 480.0;
 const MIN_WINDOW_HEIGHT: f32 = 320.0;
@@ -95,14 +97,14 @@ where
     let mut args = args.into_iter().map(Into::into);
 
     while let Some(arg) = args.next() {
-        if arg.starts_with("termy://") {
+        if arg.starts_with("moonterm://") {
             startup.deeplinks.push(arg);
         } else if arg == "--new-window" {
             startup.launch_target = LaunchTarget::Window;
         } else if arg == "--new-tab" {
             startup.launch_target = LaunchTarget::Tab;
         } else if arg == WINDOWS_DOCK_ACTION_FLAG {
-            // Jump List tasks relaunch Termy with their index.
+            // Jump List tasks relaunch MoonTerm with their index.
             if args.next().as_deref() == Some(WINDOWS_DOCK_NEW_WINDOW_INDEX) {
                 startup.launch_target = LaunchTarget::Window;
             }
@@ -123,8 +125,8 @@ where
     startup
 }
 
-/// GPUI's Windows Jump List launches `termy --dock-action <index>` for each
-/// entry passed to `set_dock_menu`; Termy registers only "New Window".
+/// GPUI's Windows Jump List launches `moonterm --dock-action <index>` for each
+/// entry passed to `set_dock_menu`; MoonTerm registers only "New Window".
 const WINDOWS_DOCK_ACTION_FLAG: &str = "--dock-action";
 const WINDOWS_DOCK_NEW_WINDOW_INDEX: &str = "0";
 
@@ -193,7 +195,7 @@ fn absorb_pending_open_urls(startup: &mut StartupArguments, urls: Vec<String>) {
             }
             continue;
         }
-        if raw_url.starts_with("termy://") {
+        if raw_url.starts_with("moonterm://") {
             startup.deeplinks.push(raw_url);
         }
     }
@@ -381,7 +383,7 @@ pub(crate) fn open_terminal_window_with_placement(
     };
     let window_background = initial_window_background_appearance(&startup_config);
     let startup_window_size = normalized_startup_window_size(&startup_config);
-    let benchmark_mode = std::env::var_os("TERMY_BENCHMARK_COMMAND").is_some();
+    let benchmark_mode = std::env::var_os("MOONTERM_BENCHMARK_COMMAND").is_some();
     // Benchmarks compare fixed-size windows, so they neither restore nor
     // save geometry. Only the first window gets the saved position back.
     let restored_geometry = (!benchmark_mode && tab_host.is_none())
@@ -414,29 +416,29 @@ pub(crate) fn open_terminal_window_with_placement(
     #[cfg(target_os = "macos")]
     let titlebar = Some(if native_tabs {
         gpui_kit::TitlebarOptions {
-            title: Some("Termy".into()),
+            title: Some("MoonTerm".into()),
             appears_transparent: false,
             traffic_light_position: None,
         }
     } else {
         gpui_kit::TitlebarOptions {
-            title: Some("Termy".into()),
+            title: Some("MoonTerm".into()),
             appears_transparent: true,
             traffic_light_position: Some(gpui_kit::point(px(12.0), px(10.0))),
         }
     });
     // Windows hides the OS caption: the tab strip is the titlebar, with
-    // Termy-drawn caption buttons hit-tested by Windows (drag, snap, snap
+    // MoonTerm-drawn caption buttons hit-tested by Windows (drag, snap, snap
     // layouts, double-click maximize).
     #[cfg(target_os = "windows")]
     let titlebar = Some(gpui_kit::TitlebarOptions {
-        title: Some("Termy".into()),
+        title: Some("MoonTerm".into()),
         appears_transparent: true,
         traffic_light_position: None,
     });
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
     let titlebar = Some(gpui_kit::TitlebarOptions {
-        title: Some("Termy".into()),
+        title: Some("MoonTerm".into()),
         appears_transparent: false,
         traffic_light_position: None,
     });
@@ -481,11 +483,11 @@ pub(crate) fn open_terminal_window_with_placement(
         move |window, cx| {
             #[cfg(target_os = "linux")]
             {
-                window.set_window_title("Termy");
+                window.set_window_title("MoonTerm");
             }
             // Before the view exists, so its DWM theming finds the handle.
             #[cfg(target_os = "windows")]
-            native_sdk::win32_window::register_window(window, "Termy");
+            native_sdk::win32_window::register_window(window, "MoonTerm");
             if benchmark_mode {
                 #[cfg(target_os = "macos")]
                 if let Err(error) =
@@ -755,7 +757,7 @@ fn set_windows_app_user_model_id() {
 
     // SAFETY: `w!` yields a static, null-terminated string.
     if let Err(error) =
-        unsafe { SetCurrentProcessExplicitAppUserModelID(windows::core::w!("lassejlv.Termy")) }
+        unsafe { SetCurrentProcessExplicitAppUserModelID(windows::core::w!("FoolMoon.MoonTerm")) }
     {
         log::warn!("Failed to set the AppUserModelID: {error}");
     }
@@ -773,19 +775,31 @@ fn main() {
         let _ = crate::native_sdk::unregister_open_tab_here();
         std::process::exit(0);
     }
+    #[cfg(target_os = "windows")]
+    if cli_args.first().is_some_and(|arg| arg == jump_list::FLAG) {
+        set_windows_app_user_model_id();
+        let code = match jump_list::write() {
+            Ok(()) => 0,
+            Err(error) => {
+                eprintln!("Jump List: {error:#}");
+                1
+            }
+        };
+        std::process::exit(code);
+    }
     if cli_args
         .first()
         .is_some_and(|arg| arg == "--multiplexer-host")
     {
         // The host logs to `host.log`; its launcher also appends stderr there.
         let result = match cli_args.as_slice() {
-            [_, directory] => termy_core::multiplexer::run_host(std::path::Path::new(directory)),
+            [_, directory] => moonterm_core::multiplexer::run_host(std::path::Path::new(directory)),
             _ => Err(anyhow::anyhow!(
                 "multiplexer host requires its private session directory"
             )),
         };
         if let Err(error) = result {
-            eprintln!("Termy session host: {error:#}");
+            eprintln!("MoonTerm session host: {error:#}");
             std::process::exit(1);
         }
         return;
@@ -811,13 +825,13 @@ fn main() {
     let (deeplink_tx, deeplink_rx) = flume::unbounded::<Vec<String>>();
     match instance::claim_or_forward(&instance::urls_to_forward(&startup_arguments)) {
         Ok(instance::InstanceClaim::Forwarded) => {
-            log::info!("Forwarded launch request to the running Termy instance.");
+            log::info!("Forwarded launch request to the running MoonTerm instance.");
             std::process::exit(0);
         }
         Ok(instance::InstanceClaim::Primary(guard)) => {
             instance::spawn_listener(guard, deeplink_tx.clone());
         }
-        Err(error) => log::warn!("Termy instance handoff unavailable: {error}"),
+        Err(error) => log::warn!("MoonTerm instance handoff unavailable: {error}"),
     }
 
     let application = gpui_kit::application().with_assets(crate::asset_source::EmbeddedAssets);
@@ -868,10 +882,17 @@ fn main() {
                 crate::ui::toast::error(error);
             }
         });
-        // The taskbar Jump List entry relaunches Termy with `--dock-action
-        // 0`, which the running instance turns into a new window.
+        // The taskbar Jump List entry relaunches MoonTerm with `--dock-action
+        // 0`, which the running instance turns into a new window. Built by
+        // MoonTerm itself: the UI library's own never reached the taskbar.
         #[cfg(target_os = "windows")]
-        cx.set_dock_menu(vec![gpui_kit::MenuItem::action("New Window", NewWindow)]);
+        jump_list::install();
+        // The launcher and the other FoolMoon apps find MoonTerm in the shared list.
+        std::thread::spawn(|| {
+            if let Err(error) = foolmoon_core::apps::register("moonterm", "MoonTerm", env!("CARGO_PKG_VERSION"), "") {
+                log::debug!("FoolMoon apps list: {error}");
+            }
+        });
 
         let mut startup_config_error = None;
         let startup_load =
@@ -926,7 +947,7 @@ fn main() {
             };
             #[cfg(target_os = "windows")]
             if let Err(error) = std::thread::Builder::new()
-                .name("termy-explorer-integration".to_string())
+                .name("moonterm-explorer-integration".to_string())
                 .spawn(move || {
                     if let Err(error) = register() {
                         log::warn!("File manager integration was not registered: {error}");
@@ -1031,19 +1052,19 @@ mod tests {
 
     #[test]
     fn startup_arguments_keep_deeplinks() {
-        let parsed = parse_startup_arguments(["termy://new?dir=%2Ftmp%2Fproject"]);
+        let parsed = parse_startup_arguments(["moonterm://new?dir=%2Ftmp%2Fproject"]);
         assert_eq!(parsed.working_dir, None);
-        assert_eq!(parsed.deeplinks, vec!["termy://new?dir=%2Ftmp%2Fproject"]);
+        assert_eq!(parsed.deeplinks, vec!["moonterm://new?dir=%2Ftmp%2Fproject"]);
     }
 
     #[test]
     fn startup_window_deeplink_uses_initial_window_but_pending_requests_are_retained() {
-        let mut startup = parse_startup_arguments(["termy://window?dir=%2Ftmp%2Fproject"]);
+        let mut startup = parse_startup_arguments(["moonterm://window?dir=%2Ftmp%2Fproject"]);
         super::fold_startup_window_deeplink(&mut startup);
         assert_eq!(startup.working_dir.as_deref(), Some("/tmp/project"));
         assert!(startup.deeplinks.is_empty());
-        absorb_pending_open_urls(&mut startup, vec!["termy://window".into()]);
-        assert_eq!(startup.deeplinks, vec!["termy://window"]);
+        absorb_pending_open_urls(&mut startup, vec!["moonterm://window".into()]);
+        assert_eq!(startup.deeplinks, vec!["moonterm://window"]);
     }
 
     #[gpui_kit::test]
@@ -1099,7 +1120,7 @@ mod tests {
 
     #[test]
     fn fold_single_new_tab_deeplink_into_first_window_working_dir() {
-        let mut startup = parse_startup_arguments(["termy://new?dir=%2Ftmp%2Fproject"]);
+        let mut startup = parse_startup_arguments(["moonterm://new?dir=%2Ftmp%2Fproject"]);
         fold_startup_new_tab_into_working_dir(&mut startup);
         assert_eq!(startup.working_dir.as_deref(), Some("/tmp/project"));
         assert!(startup.deeplinks.is_empty());
@@ -1107,10 +1128,10 @@ mod tests {
 
     #[test]
     fn fold_leaves_settings_deeplinks_for_later_dispatch() {
-        let mut startup = parse_startup_arguments(["termy://settings"]);
+        let mut startup = parse_startup_arguments(["moonterm://settings"]);
         fold_startup_new_tab_into_working_dir(&mut startup);
         assert_eq!(startup.working_dir, None);
-        assert_eq!(startup.deeplinks, vec!["termy://settings"]);
+        assert_eq!(startup.deeplinks, vec!["moonterm://settings"]);
     }
 
     #[cfg(unix)]
@@ -1127,7 +1148,7 @@ mod tests {
         assert_eq!(startup.working_dir.as_deref(), Some("/tmp/first"));
         assert_eq!(
             startup.deeplinks,
-            vec!["termy://new?dir=%2Ftmp%2Fsecond".to_string()]
+            vec!["moonterm://new?dir=%2Ftmp%2Fsecond".to_string()]
         );
     }
 
@@ -1136,7 +1157,7 @@ mod tests {
     fn tmux_startup_guard_falls_back_to_native_when_binary_is_missing() {
         let mut config = AppConfig {
             tmux_enabled: true,
-            tmux_binary: "/termy-test-bin/tmux-does-not-exist".to_string(),
+            tmux_binary: "/moonterm-test-bin/tmux-does-not-exist".to_string(),
             ..AppConfig::default()
         };
 
@@ -1153,7 +1174,7 @@ mod tests {
         let mut config = AppConfig {
             tmux_enabled: true,
             tmux_binary: "tmux".to_string(),
-            tmux_command_prefix: Some("env PATH=/termy-test-bin".to_string()),
+            tmux_command_prefix: Some("env PATH=/moonterm-test-bin".to_string()),
             ..AppConfig::default()
         };
 
@@ -1223,7 +1244,7 @@ mod tests {
         cx.update(|app| {
             handle_open_urls_with_main_window::<ReopenTestView>(
                 app,
-                &[String::from("termy://settings")],
+                &[String::from("moonterm://settings")],
                 open_test_window,
                 |_, route, route_argument| {
                     handled.borrow_mut().push((route, route_argument));
@@ -1243,7 +1264,7 @@ mod tests {
         cx.update(|app| {
             handle_open_urls_with_main_window::<ReopenTestView>(
                 app,
-                &[String::from("termy://")],
+                &[String::from("moonterm://")],
                 open_test_window,
                 |_, route, route_argument| {
                     handled.borrow_mut().push((route, route_argument));
@@ -1326,7 +1347,7 @@ mod tests {
         cx.update(|app| {
             handle_open_urls_with_main_window::<ReopenTestView>(
                 app,
-                &[String::from("termy://new")],
+                &[String::from("moonterm://new")],
                 open_test_window,
                 |_, route, route_argument| {
                     handled.borrow_mut().push((route, route_argument));
@@ -1405,7 +1426,7 @@ mod tests {
         cx.update(|app| {
             handle_open_urls_with_main_window::<ReopenTestView>(
                 app,
-                &[String::from("termy://new?cmd=git%20status")],
+                &[String::from("moonterm://new?cmd=git%20status")],
                 open_test_window,
                 |_, route, route_argument| {
                     handled.borrow_mut().push((route, route_argument));
@@ -1426,7 +1447,7 @@ mod tests {
             handle_open_urls_with_main_window::<ReopenTestView>(
                 app,
                 &[String::from(
-                    "termy://new?cmd=git%20status&dir=%2Ftmp%2Fdemo",
+                    "moonterm://new?cmd=git%20status&dir=%2Ftmp%2Fdemo",
                 )],
                 open_test_window,
                 |_, route, route_argument| {
@@ -1455,7 +1476,7 @@ mod tests {
             app_actions::open_settings_window(app).expect("settings window should open");
             handle_open_urls_with_main_window::<ReopenTestView>(
                 app,
-                &[String::from("termy://settings")],
+                &[String::from("moonterm://settings")],
                 open_test_window,
                 super::dispatch_deeplink,
             );

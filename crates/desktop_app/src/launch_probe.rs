@@ -6,7 +6,7 @@ use std::{
     time::Instant,
 };
 
-const PROBE_PATH_ENV: &str = "TERMY_LAUNCH_PROBE_FILE";
+const PROBE_PATH_ENV: &str = "MOONTERM_LAUNCH_PROBE_FILE";
 static PROCESS_STARTED_AT: OnceLock<Instant> = OnceLock::new();
 static STAGES: Mutex<Vec<(&'static str, u128)>> = Mutex::new(Vec::new());
 

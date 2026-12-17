@@ -80,7 +80,7 @@ impl std::fmt::Display for VersionMismatch {
     fn fmt(&self, formatter: &mut std::fmt::Formatter) -> std::fmt::Result {
         write!(
             formatter,
-            "an older or newer Termy session host is running (multiplexer protocol {}, this Termy uses {VERSION}); run `termy mux shutdown` to stop it, which ends its terminals",
+            "an older or newer MoonTerm session host is running (multiplexer protocol {}, this MoonTerm uses {VERSION}); run `moonterm mux shutdown` to stop it, which ends its terminals",
             self.running
         )
     }
@@ -107,7 +107,7 @@ impl std::error::Error for Unreachable {}
 
 /// Whether `error` (from [`connect_or_start`] or [`SessionClient::connect`])
 /// means that a host of another protocol version is running. Stopping it with
-/// [`shutdown_host`] (`termy mux shutdown`) lets this version start its own.
+/// [`shutdown_host`] (`moonterm mux shutdown`) lets this version start its own.
 pub fn is_version_mismatch(error: &anyhow::Error) -> bool {
     error.chain().any(|cause| {
         cause.is::<VersionMismatch>()
@@ -140,7 +140,7 @@ pub fn default_root() -> Option<PathBuf> {
     #[cfg(windows)]
     if let Some(local) = std::env::var_os("LOCALAPPDATA")
         .filter(|value| !value.is_empty())
-        .map(|value| PathBuf::from(value).join("termy").join("multiplexer"))
+        .map(|value| PathBuf::from(value).join("moonterm").join("multiplexer"))
     {
         return Some(match legacy {
             Some(legacy) if host_is_running(&legacy) => legacy,
@@ -633,7 +633,7 @@ pub(crate) fn authenticate(stream: &mut TcpStream, token: &str) -> anyhow::Resul
 }
 
 /// Stops the session host in `root` and ends all of its terminals. Works for
-/// a host of any protocol version, so a user can stop the host an older Termy
+/// a host of any protocol version, so a user can stop the host an older MoonTerm
 /// left running before upgrading. Returns once the host has exited.
 pub fn shutdown_host(root: &Path) -> anyhow::Result<()> {
     // Checked first: without a live host, `endpoint.json` is stale and its
@@ -641,7 +641,7 @@ pub fn shutdown_host(root: &Path) -> anyhow::Result<()> {
     // retired greeting sends it in plain text).
     let endpoint = running_host_endpoint(root)?;
     const HUNG: &str =
-        "if the session host is hung, `termy mux shutdown --force` stops its process";
+        "if the session host is hung, `moonterm mux shutdown --force` stops its process";
     if endpoint.version == VERSION {
         SessionClient::connect(root)
             .and_then(|client| client.shutdown())
@@ -674,7 +674,7 @@ pub fn kill_host(root: &Path) -> anyhow::Result<()> {
     let endpoint = running_host_endpoint(root)?;
     ensure!(
         endpoint.pid != 0,
-        "the running session host did not record its process ID (an older Termy started it); stop it with `termy mux shutdown` or your system's process manager"
+        "the running session host did not record its process ID (an older MoonTerm started it); stop it with `moonterm mux shutdown` or your system's process manager"
     );
     signal_host(endpoint.pid, false)?;
     if !wait_for_exit(root, GRACE) {
@@ -801,7 +801,7 @@ fn signal_host(_pid: u32, _kill: bool) -> anyhow::Result<()> {
 /// machine, which the host needs for itself and for panes created without an
 /// environment (by clients that send none): identity and the default shell,
 /// temporary and XDG base directories, the display, SSH agent and session bus
-/// of the login session, the log level, `TERMY_*` overrides, and on Windows
+/// of the login session, the log level, `MOONTERM_*` overrides, and on Windows
 /// the system and profile folders that programs and the shell lookup expect.
 /// One-shot launch tokens are left out. PATH is replaced by the login
 /// default.
@@ -863,10 +863,10 @@ fn host_keeps_variable(name: &str) -> bool {
             || name.starts_with("LC_")
             || (name.starts_with("XDG_") && name != "XDG_ACTIVATION_TOKEN")
     };
-    let termy = name
-        .get(.."TERMY_".len())
-        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("TERMY_"));
-    (kept || termy)
+    let moonterm = name
+        .get(.."MOONTERM_".len())
+        .is_some_and(|prefix| prefix.eq_ignore_ascii_case("MOONTERM_"));
+    (kept || moonterm)
         && !crate::terminal_engine::transport::belongs_to_parent_terminal(std::ffi::OsStr::new(
             name,
         ))
@@ -965,9 +965,9 @@ pub fn connect_or_start(root: &Path, executable: &Path) -> anyhow::Result<Sessio
     }
 }
 
-/// Starts the host outside the caller's console and job (audit B8). A Termy
+/// Starts the host outside the caller's console and job (audit B8). A MoonTerm
 /// tab puts its shell in a job that ends the tab's console programs when it
-/// closes; a host started from that shell (`termy mux create`) would end with
+/// closes; a host started from that shell (`moonterm mux create`) would end with
 /// it, taking every persistent session along. Tab jobs allow breakaway; a job
 /// that does not (some CI and service hosts) fails the spawn with
 /// `ERROR_ACCESS_DENIED`, and the host then starts inside it.

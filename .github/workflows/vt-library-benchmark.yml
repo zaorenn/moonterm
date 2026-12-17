@@ -1,6 +1,6 @@
-name: libtermy vs libghostty-vt
+name: libmoonterm vs libghostty-vt
 
-# Builds libtermy (termy_core cdylib) and libghostty-vt from source, compiles
+# Builds libmoonterm (moonterm_core cdylib) and libghostty-vt from source, compiles
 # scripts/vt-library-bench/vt_library_bench.c once against each C ABI, and
 # runs alternating paired throughput comparisons on hosted runners. Reports
 # only; nothing here gates merges.
@@ -38,7 +38,7 @@ concurrency:
 
 jobs:
   compare:
-    name: libtermy vs libghostty-vt (${{ matrix.os }})
+    name: libmoonterm vs libghostty-vt (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -65,10 +65,10 @@ jobs:
           fi
           mkdir -p "$REPORT_DIR"
 
-      - name: Checkout termy
+      - name: Checkout moonterm
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          path: termy
+          path: moonterm
 
       - name: Checkout ghostty
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -86,7 +86,7 @@ jobs:
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: vt-library-benchmark
-          workspaces: termy -> target
+          workspaces: moonterm -> target
 
       - name: Setup Zig
         uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
@@ -100,28 +100,28 @@ jobs:
         working-directory: ghostty
         run: zig build -Demit-lib-vt -Doptimize=ReleaseFast -Dcpu=baseline
 
-      - name: Build libtermy
-        working-directory: termy
-        run: cargo build --locked --release -p termy_core --lib
+      - name: Build libmoonterm
+        working-directory: moonterm
+        run: cargo build --locked --release -p moonterm_core --lib
 
       - name: Compile benchmark harnesses
         shell: bash
         run: |
           set -euo pipefail
-          source="$GITHUB_WORKSPACE/termy/scripts/vt-library-bench/vt_library_bench.c"
-          termy_lib="$GITHUB_WORKSPACE/termy/target/release"
+          source="$GITHUB_WORKSPACE/moonterm/scripts/vt-library-bench/vt_library_bench.c"
+          moonterm_lib="$GITHUB_WORKSPACE/moonterm/target/release"
           ghostty_root="$GITHUB_WORKSPACE/ghostty"
-          ls -l "$termy_lib"/libtermy_core.* "$ghostty_root"/zig-out/lib
-          cc -std=c11 -O2 -Wall -Wextra -Werror -DVT_BACKEND_TERMY \
-            -I "$GITHUB_WORKSPACE/termy/crates/core/include" "$source" \
-            -L "$termy_lib" -ltermy_core -Wl,-rpath,"$termy_lib" \
-            -o "$REPORT_DIR/bench-termy"
+          ls -l "$moonterm_lib"/libmoonterm_core.* "$ghostty_root"/zig-out/lib
+          cc -std=c11 -O2 -Wall -Wextra -Werror -DVT_BACKEND_MOONTERM \
+            -I "$GITHUB_WORKSPACE/moonterm/crates/core/include" "$source" \
+            -L "$moonterm_lib" -lmoonterm_core -Wl,-rpath,"$moonterm_lib" \
+            -o "$REPORT_DIR/bench-moonterm"
           cc -std=c11 -O2 -Wall -Wextra -Werror -DVT_BACKEND_GHOSTTY \
             -I "$ghostty_root/include" "$source" \
             -L "$ghostty_root/zig-out/lib" -lghostty-vt -Wl,-rpath,"$ghostty_root/zig-out/lib" \
             -o "$REPORT_DIR/bench-ghostty"
           # Smoke run: both binaries load their library and finish every case.
-          "$REPORT_DIR/bench-termy" 1 all --frame
+          "$REPORT_DIR/bench-moonterm" 1 all --frame
           "$REPORT_DIR/bench-ghostty" 1 all --frame
 
       - name: Record provenance
@@ -129,7 +129,7 @@ jobs:
         run: |
           set -euo pipefail
           {
-            echo "termy commit: $(git -C termy rev-parse HEAD)"
+            echo "moonterm commit: $(git -C moonterm rev-parse HEAD)"
             echo "ghostty commit: $(git -C ghostty rev-parse HEAD)"
             "$REPORT_DIR/bench-ghostty" 1 plain | grep '^ghostty:'
             echo "runner: $RUNNER_OS/$RUNNER_ARCH ${ImageOS:-unknown}/${ImageVersion:-unknown}"
@@ -143,8 +143,8 @@ jobs:
         id: feed
         shell: bash
         run: |
-          python3 termy/scripts/benchmark-vt-libraries.py \
-            --termy "$REPORT_DIR/bench-termy" --ghostty "$REPORT_DIR/bench-ghostty" \
+          python3 moonterm/scripts/benchmark-vt-libraries.py \
+            --moonterm "$REPORT_DIR/bench-moonterm" --ghostty "$REPORT_DIR/bench-ghostty" \
             --mib "$BENCH_MIB" --pairs "$BENCH_PAIRS" \
             --output "$REPORT_DIR/feed.json" --markdown "$REPORT_DIR/summary.md"
 
@@ -152,8 +152,8 @@ jobs:
         if: ${{ !cancelled() }}
         shell: bash
         run: |
-          python3 termy/scripts/benchmark-vt-libraries.py \
-            --termy "$REPORT_DIR/bench-termy" --ghostty "$REPORT_DIR/bench-ghostty" \
+          python3 moonterm/scripts/benchmark-vt-libraries.py \
+            --moonterm "$REPORT_DIR/bench-moonterm" --ghostty "$REPORT_DIR/bench-ghostty" \
             --mib "$BENCH_MIB" --pairs "$BENCH_PAIRS" --frame \
             --output "$REPORT_DIR/frame.json" --markdown "$REPORT_DIR/summary.md"
 
@@ -162,7 +162,7 @@ jobs:
         shell: bash
         run: |
           {
-            echo "## libtermy vs libghostty-vt (${{ matrix.os }})"
+            echo "## libmoonterm vs libghostty-vt (${{ matrix.os }})"
             echo
             echo 'Same C harness, same payloads, 120x40 grid, 1000 history lines. The fragmented case makes one C call per byte, so it includes per-call ABI overhead.'
             echo

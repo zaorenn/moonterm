@@ -141,7 +141,7 @@ fn runtime_config() -> TerminalRuntimeConfig {
         windows_shell: WindowsShell::PowerShellCore,
         term: "xterm-256color".into(),
         colorterm: Some("truecolor".into()),
-        term_program: TermProgram::Termy,
+        term_program: TermProgram::MoonTerm,
         environment: HashMap::from([("KEY".into(), "value".into())]),
         query_colors: query_colors(),
         working_dir_fallback: WorkingDirFallback::Home,
@@ -156,7 +156,7 @@ fn pane_launch() -> PaneLaunch {
         working_directory: Some("/tmp".into()),
         shell_integration: Some(TabTitleShellIntegration {
             enabled: true,
-            explicit_prefix: "termy:".into(),
+            explicit_prefix: "moonterm:".into(),
         }),
         config: runtime_config(),
         launch: Some(TerminalLaunch::Program {
@@ -393,7 +393,7 @@ fn frame_updates() -> (FrameUpdate, FrameUpdate) {
     )
 }
 
-fn termy_cell(flags: [bool; 8]) -> TermyCell {
+fn moonterm_cell(flags: [bool; 8]) -> MoonTermCell {
     let [
         uses_terminal_default_bg,
         bold,
@@ -404,15 +404,15 @@ fn termy_cell(flags: [bool; 8]) -> TermyCell {
         underline,
         strikethrough,
     ] = flags;
-    TermyCell {
+    MoonTermCell {
         char: 'x',
-        fg: TermyColor {
+        fg: MoonTermColor {
             r: 1,
             g: 2,
             b: 3,
             a: 4,
         },
-        bg: TermyColor {
+        bg: MoonTermColor {
             r: 5,
             g: 6,
             b: 7,
@@ -429,11 +429,11 @@ fn termy_cell(flags: [bool; 8]) -> TermyCell {
     }
 }
 
-fn frame() -> TermyFrame {
-    TermyFrame {
+fn frame() -> MoonTermFrame {
+    MoonTermFrame {
         cols: 3,
         rows: 2,
-        cells: vec![termy_cell([
+        cells: vec![moonterm_cell([
             true, true, true, false, true, true, false, true,
         ])],
         cursor: Some(cursor()),
@@ -486,7 +486,7 @@ fn add_flag_groups(samples: &mut Samples) {
     samples.one_hot("TerminalMouseMode", mouse_mode);
     samples.one_hot("TerminalKeyboardMode", keyboard_mode);
     samples.one_hot("RemoteState", remote_state_with);
-    samples.one_hot("TermyCell", termy_cell);
+    samples.one_hot("MoonTermCell", moonterm_cell);
     samples.one_hot("TerminalClipboardReadRequest", read_request_with);
     samples.one_hot("TerminalClipboardWriteRequest", write_request_with);
 }
@@ -686,7 +686,7 @@ fn add_remote(samples: &mut Samples) {
             C::Lines { first: -5, last: 2 },
             C::Search {
                 query: "needle".into(),
-                options: TermySearchOptions {
+                options: MoonTermSearchOptions {
                     case_sensitive: true,
                     regex: false,
                 },
@@ -757,7 +757,7 @@ fn add_remote(samples: &mut Samples) {
                 bounds: (-5, 2, 7),
                 cells: vec![render_cell()],
             },
-            R::Search(vec![TermySearchMatch {
+            R::Search(vec![MoonTermSearchMatch {
                 row: 1,
                 start_col: 2,
                 end_col: 3,
@@ -938,9 +938,9 @@ fn add_embedded_enums(samples: &mut Samples) {
     );
     samples.variants(
         "TermProgram",
-        vec![TermProgram::Termy, TermProgram::Ghostty],
+        vec![TermProgram::MoonTerm, TermProgram::Ghostty],
         |program| match program {
-            TermProgram::Termy => 0,
+            TermProgram::MoonTerm => 0,
             TermProgram::Ghostty => 1,
         },
     );

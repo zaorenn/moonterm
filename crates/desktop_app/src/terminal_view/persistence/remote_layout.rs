@@ -1,10 +1,10 @@
-//! Applying layout changes made by other clients (`termy mux`, other
+//! Applying layout changes made by other clients (`moonterm mux`, other
 //! windows) to an open window (audit B5), and pruning cold workspaces
 //! against the host before they start (audit B15).
 use super::*;
 use crate::multiplexer::RemoteLayout;
 use std::sync::atomic::AtomicU64;
-use termy_core::session_model::{match_workspaces, rebase_session};
+use moonterm_core::session_model::{match_workspaces, rebase_session};
 
 /// View IDs for panes attached because another client added them.
 static NEXT_REMOTE_PANE_ID: AtomicU64 = AtomicU64::new(1);

@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 pub fn run(path: Option<PathBuf>, new_window: bool, new_tab: bool) {
-    match launch_termy(path, new_window, new_tab) {
+    match launch_moonterm(path, new_window, new_tab) {
         Ok(()) => {}
         Err(error) => {
             eprintln!("{error}");
@@ -11,9 +11,9 @@ pub fn run(path: Option<PathBuf>, new_window: bool, new_tab: bool) {
     }
 }
 
-fn launch_termy(path: Option<PathBuf>, new_window: bool, new_tab: bool) -> Result<(), String> {
+fn launch_moonterm(path: Option<PathBuf>, new_window: bool, new_tab: bool) -> Result<(), String> {
     let working_dir = path.as_deref().map(resolve_working_dir).transpose()?;
-    let app_binary = find_termy_app_binary()?;
+    let app_binary = find_moonterm_app_binary()?;
 
     let mut command = Command::new(&app_binary);
     if new_window {
@@ -55,7 +55,7 @@ fn resolve_working_dir(path: &Path) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-fn find_termy_app_binary() -> Result<PathBuf, String> {
+fn find_moonterm_app_binary() -> Result<PathBuf, String> {
     let reported_exe_path =
         std::env::current_exe().map_err(|error| format!("Failed to resolve CLI path: {error}"))?;
     find_app_for_cli(reported_exe_path, sibling_app_binary_names())
@@ -75,10 +75,10 @@ fn find_app_for_cli_with_fallbacks(
         .parent()
         .ok_or_else(|| format!("CLI path {} has no parent directory", exe_path.display()))?;
 
-    // Debian/RPM put the CLI in lib/termy and the launcher in bin. Prefer
+    // Debian/RPM put the CLI in lib/moonterm and the launcher in bin. Prefer
     // that launcher so its X11/Wayland environment setup is preserved.
-    if exe_dir.ends_with("lib/termy") {
-        let launcher = resolve_executable_path(exe_dir.join("../../bin/termy"));
+    if exe_dir.ends_with("lib/moonterm") {
+        let launcher = resolve_executable_path(exe_dir.join("../../bin/moonterm"));
         if is_executable_file(&launcher) && !is_same_file(&launcher, &exe_path) {
             return Ok(launcher);
         }
@@ -91,8 +91,8 @@ fn find_app_for_cli_with_fallbacks(
         }
     }
 
-    // A copied CLI (Windows Install CLI puts `termy.exe` in
-    // %LOCALAPPDATA%\Termy\bin) has no app beside it; the sibling check above
+    // A copied CLI (Windows Install CLI puts `moonterm.exe` in
+    // %LOCALAPPDATA%\MoonTerm\bin) has no app beside it; the sibling check above
     // finds the CLI itself there, so ask where the app was installed.
     for candidate in fallbacks(exe_dir) {
         if is_executable_file(&candidate) && !is_same_file(&candidate, &exe_path) {
@@ -101,20 +101,20 @@ fn find_app_for_cli_with_fallbacks(
     }
 
     // Never look relative to the current directory: that would let an
-    // untrusted checkout's `target/*/termy` run when the CLI is used inside it.
+    // untrusted checkout's `target/*/moonterm` run when the CLI is used inside it.
     Err(APP_NOT_FOUND_MESSAGE.to_string())
 }
 
 #[cfg(target_os = "windows")]
-const APP_NOT_FOUND_MESSAGE: &str = "Termy app binary not found. Reinstall Termy or run Install CLI from the app again (from source: cargo build -p termy)";
+const APP_NOT_FOUND_MESSAGE: &str = "MoonTerm app binary not found. Reinstall MoonTerm or run Install CLI from the app again (from source: cargo build -p moonterm)";
 
 #[cfg(not(target_os = "windows"))]
 const APP_NOT_FOUND_MESSAGE: &str =
-    "Termy app binary not found. Build it with: cargo build -p termy";
+    "MoonTerm app binary not found. Build it with: cargo build -p moonterm";
 
 #[cfg(target_os = "windows")]
 fn installed_app_candidates(cli_dir: &Path) -> Vec<PathBuf> {
-    termy_core::cli_install_core::windows_app_binary_candidates(cli_dir)
+    moonterm_core::cli_install_core::windows_app_binary_candidates(cli_dir)
 }
 
 #[cfg(not(target_os = "windows"))]
@@ -146,12 +146,12 @@ fn is_same_file(a: &Path, b: &Path) -> bool {
 fn sibling_app_binary_names() -> &'static [&'static str] {
     #[cfg(target_os = "macos")]
     {
-        &["Termy", "termy"]
+        &["MoonTerm", "moonterm"]
     }
 
     #[cfg(target_os = "windows")]
     {
-        &["termy.exe"]
+        &["moonterm.exe"]
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
@@ -161,7 +161,7 @@ fn sibling_app_binary_names() -> &'static [&'static str] {
 }
 
 #[cfg(any(not(any(target_os = "macos", target_os = "windows")), all(test, unix)))]
-const LINUX_APP_BINARY_NAMES: &[&str] = &["termy", "termy-bin"];
+const LINUX_APP_BINARY_NAMES: &[&str] = &["moonterm", "moonterm-bin"];
 
 fn is_executable_file(path: &Path) -> bool {
     std::fs::metadata(path).is_ok_and(|metadata| metadata.is_file())
@@ -177,28 +177,28 @@ mod tests {
     #[test]
     fn packaged_linux_cli_finds_gui_after_resolving_symlink() {
         let temp = tempfile::tempdir().unwrap();
-        let bundle = temp.path().join("usr/lib/termy");
+        let bundle = temp.path().join("usr/lib/moonterm");
         let bin = temp.path().join("usr/bin");
         std::fs::create_dir_all(&bundle).unwrap();
         std::fs::create_dir_all(&bin).unwrap();
-        std::fs::write(bundle.join("termy-cli"), b"cli").unwrap();
-        std::fs::write(bundle.join("termy-bin"), b"gui").unwrap();
-        std::os::unix::fs::symlink("../lib/termy/termy-cli", bin.join("termy-cli")).unwrap();
+        std::fs::write(bundle.join("moonterm-cli"), b"cli").unwrap();
+        std::fs::write(bundle.join("moonterm-bin"), b"gui").unwrap();
+        std::os::unix::fs::symlink("../lib/moonterm/moonterm-cli", bin.join("moonterm-cli")).unwrap();
         assert_eq!(
-            super::find_app_for_cli(bin.join("termy-cli"), super::LINUX_APP_BINARY_NAMES).unwrap(),
-            bundle.join("termy-bin").canonicalize().unwrap()
+            super::find_app_for_cli(bin.join("moonterm-cli"), super::LINUX_APP_BINARY_NAMES).unwrap(),
+            bundle.join("moonterm-bin").canonicalize().unwrap()
         );
-        std::fs::write(bin.join("termy"), b"system launcher").unwrap();
+        std::fs::write(bin.join("moonterm"), b"system launcher").unwrap();
         assert_eq!(
-            super::find_app_for_cli(bin.join("termy-cli"), super::LINUX_APP_BINARY_NAMES).unwrap(),
-            bin.join("termy").canonicalize().unwrap()
+            super::find_app_for_cli(bin.join("moonterm-cli"), super::LINUX_APP_BINARY_NAMES).unwrap(),
+            bin.join("moonterm").canonicalize().unwrap()
         );
-        std::fs::remove_file(bin.join("termy")).unwrap();
+        std::fs::remove_file(bin.join("moonterm")).unwrap();
         // Tarball installations should keep using the launcher when available.
-        std::fs::write(bundle.join("termy"), b"launcher").unwrap();
+        std::fs::write(bundle.join("moonterm"), b"launcher").unwrap();
         assert_eq!(
-            super::find_app_for_cli(bin.join("termy-cli"), super::LINUX_APP_BINARY_NAMES).unwrap(),
-            bundle.join("termy").canonicalize().unwrap()
+            super::find_app_for_cli(bin.join("moonterm-cli"), super::LINUX_APP_BINARY_NAMES).unwrap(),
+            bundle.join("moonterm").canonicalize().unwrap()
         );
     }
 
@@ -224,18 +224,18 @@ mod tests {
     fn copied_cli_skips_itself_and_uses_installed_app() {
         let temp = tempfile::tempdir().unwrap();
         let bin = temp.path().join("bin");
-        let app_dir = temp.path().join("Termy");
+        let app_dir = temp.path().join("MoonTerm");
         std::fs::create_dir_all(&bin).unwrap();
         std::fs::create_dir_all(&app_dir).unwrap();
         // The installed CLI copy has the app's file name.
-        let cli = bin.join("termy.exe");
-        let app = app_dir.join("termy.exe");
+        let cli = bin.join("moonterm.exe");
+        let app = app_dir.join("moonterm.exe");
         std::fs::write(&cli, b"cli").unwrap();
         std::fs::write(&app, b"gui").unwrap();
 
         let fallback_cli = cli.clone();
         let fallback_app = app.clone();
-        let found = super::find_app_for_cli_with_fallbacks(cli, &["termy.exe"], move |_| {
+        let found = super::find_app_for_cli_with_fallbacks(cli, &["moonterm.exe"], move |_| {
             vec![fallback_cli, bin.join("missing.exe"), fallback_app]
         })
         .unwrap();
@@ -245,14 +245,14 @@ mod tests {
     #[test]
     fn copied_cli_without_installed_app_reports_not_found() {
         let temp = tempfile::tempdir().unwrap();
-        let cli = temp.path().join("termy.exe");
+        let cli = temp.path().join("moonterm.exe");
         std::fs::write(&cli, b"cli").unwrap();
         let fallback_cli = cli.clone();
-        let error = super::find_app_for_cli_with_fallbacks(cli, &["termy.exe"], move |_| {
+        let error = super::find_app_for_cli_with_fallbacks(cli, &["moonterm.exe"], move |_| {
             vec![fallback_cli]
         })
         .unwrap_err();
-        assert!(error.contains("Termy app binary not found"));
+        assert!(error.contains("MoonTerm app binary not found"));
     }
 
     #[test]
@@ -267,7 +267,7 @@ mod tests {
     #[test]
     fn bundled_native_app_binary_is_a_sibling_candidate() {
         #[cfg(target_os = "macos")]
-        assert_eq!(super::sibling_app_binary_names().first(), Some(&"Termy"));
+        assert_eq!(super::sibling_app_binary_names().first(), Some(&"MoonTerm"));
     }
 
     #[cfg(unix)]
@@ -276,10 +276,10 @@ mod tests {
         use std::os::unix::fs::symlink;
 
         let temp = tempfile::tempdir().unwrap();
-        let bundled = temp.path().join("Termy.app/Contents/MacOS/termy-cli");
+        let bundled = temp.path().join("MoonTerm.app/Contents/MacOS/moonterm-cli");
         std::fs::create_dir_all(bundled.parent().unwrap()).unwrap();
         std::fs::write(&bundled, b"cli").unwrap();
-        let installed = temp.path().join("home/.local/bin/termy");
+        let installed = temp.path().join("home/.local/bin/moonterm");
         std::fs::create_dir_all(installed.parent().unwrap()).unwrap();
         symlink(&bundled, &installed).unwrap();
 

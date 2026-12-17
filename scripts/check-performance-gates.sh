@@ -16,18 +16,18 @@ usage() {
   cat <<EOF
 Usage: $0 (--summary PATH | --run-compare [options]) [gate options]
 
-Validate Termy benchmark output against soft regression gates.
+Validate MoonTerm benchmark output against soft regression gates.
 
 Input options:
   --summary PATH          Existing benchmark-compare summary.json
   --run-compare           Run benchmark-compare before gating
-  --baseline-root PATH    Baseline Termy repo root for --run-compare
-  --candidate-root PATH   Candidate Termy repo root for --run-compare (default: repo root)
+  --baseline-root PATH    Baseline MoonTerm repo root for --run-compare
+  --candidate-root PATH   Candidate MoonTerm repo root for --run-compare (default: repo root)
   --output PATH           Output directory for --run-compare (default: target/performance-gate)
   --duration-secs SECS    Scenario duration for --run-compare (default: 5)
 
 Gate options are forwarded to:
-  cargo run -p termy_cli --bin xtask -- benchmark-gate
+  cargo run -p moonterm_cli --bin xtask -- benchmark-gate
 
 Useful gate options:
   --max-cpu-delta-percent N
@@ -97,7 +97,7 @@ if [[ "$RUN_COMPARE" -eq 1 ]]; then
   echo "==> Running benchmark compare"
   (
     cd "$CANDIDATE_ROOT"
-    cargo run -p termy_cli --bin xtask -- benchmark-compare \
+    cargo run -p moonterm_cli --bin xtask -- benchmark-compare \
       --baseline-root "$BASELINE_ROOT" \
       --candidate-root "$CANDIDATE_ROOT" \
       --output "$OUTPUT_ROOT" \
@@ -118,4 +118,4 @@ fi
 
 echo "==> Checking performance gates"
 # ${arr[@]+...} guard: empty-array expansion under `set -u` errors on bash 3.2 (macOS /bin/bash).
-(cd "$REPO_ROOT" && cargo run -p termy_cli --bin xtask -- benchmark-gate --summary "$SUMMARY" ${GATE_ARGS[@]+"${GATE_ARGS[@]}"})
+(cd "$REPO_ROOT" && cargo run -p moonterm_cli --bin xtask -- benchmark-gate --summary "$SUMMARY" ${GATE_ARGS[@]+"${GATE_ARGS[@]}"})

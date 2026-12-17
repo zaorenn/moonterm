@@ -5,10 +5,10 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 
 use image::RgbaImage;
-use termy_core::release_core::{self, ReleaseNotes, ReleaseSummary};
+use moonterm_core::release_core::{self, ReleaseNotes, ReleaseSummary};
 
-const GITHUB_USER_AGENT: &str = "Termy-Updater/1.0";
-const SEEN_RELEASE_NOTES_ENV: &str = "TERMY_SEEN_RELEASE_NOTES_PATH";
+const GITHUB_USER_AGENT: &str = "MoonTerm-Updater/1.0";
+const SEEN_RELEASE_NOTES_ENV: &str = "MOONTERM_SEEN_RELEASE_NOTES_PATH";
 const MAX_MARKDOWN_IMAGE_BYTES: u64 = 5 * 1024 * 1024;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -164,7 +164,7 @@ fn seen_release_notes_path_with(
     }
     Some(
         data_local_dir?
-            .join("termy")
+            .join("moonterm")
             .join("seen_release_notes_version"),
     )
 }
@@ -266,7 +266,7 @@ mod tests {
                 },
                 ReleaseSummary {
                     tag: "v1.2.3".to_string(),
-                    title: "Termy 1.2.3".to_string(),
+                    title: "MoonTerm 1.2.3".to_string(),
                     prerelease: false,
                 },
                 ReleaseSummary {
@@ -279,7 +279,7 @@ mod tests {
         );
 
         assert_eq!(rows[0].status_hint.as_deref(), Some("Pre-release"));
-        assert_eq!(rows[1].title, "Termy 1.2.3");
+        assert_eq!(rows[1].title, "MoonTerm 1.2.3");
         assert_eq!(rows[1].status_hint.as_deref(), Some("Latest"));
         assert_eq!(rows[2].status_hint.as_deref(), Some("Installed"));
         assert!(rows[1].keywords.contains("latest"));

@@ -19,6 +19,12 @@ impl Global for GlobalAutoUpdater {}
 pub struct AutoUpdater {
     current_version: &'static str,
     pub state: UpdateState,
+    /// (MoonTerm) This run already made its own check. One that could not
+    /// reach the update server (offline, a captive portal) goes back to Idle
+    /// instead of Error: the original put a red "Update failed" banner over
+    /// the terminal at every start without a network. A check the user asks
+    /// for still says what went wrong.
+    tried: bool,
 }
 
 impl AutoUpdater {
@@ -26,6 +32,7 @@ impl AutoUpdater {
         Self {
             current_version,
             state: UpdateState::Idle,
+            tried: false,
         }
     }
 
@@ -69,17 +76,24 @@ impl AutoUpdater {
     /// startup check) reuse the earlier result.
     pub fn check_if_idle(entity: WeakEntity<Self>, cx: &mut App) {
         let Some(this) = entity.upgrade() else { return };
-        if this.read(cx).state == UpdateState::Idle {
-            Self::check(entity, cx);
+        let first = { let this = this.read(cx); this.state == UpdateState::Idle && !this.tried };
+        if first {
+            Self::check_with(entity, false, cx);
         }
     }
 
+    /// A check the user asked for: a failure is shown.
     pub fn check(entity: WeakEntity<Self>, cx: &mut App) {
+        Self::check_with(entity, true, cx);
+    }
+
+    fn check_with(entity: WeakEntity<Self>, asked: bool, cx: &mut App) {
         let Some(this) = entity.upgrade() else { return };
         if Self::busy(&this.read(cx).state) {
             return;
         }
         this.update(cx, |this, cx| {
+            this.tried = true;
             this.state = UpdateState::Checking;
             cx.notify();
         });
@@ -111,7 +125,7 @@ impl AutoUpdater {
                         }
                         Err(e) => {
                             log::warn!("Update check failed: {e}");
-                            this.state = UpdateState::Error(format!("{e}"));
+                            this.state = after_failed_check(asked, format!("{e}"));
                         }
                     }
                     cx.notify();
@@ -290,5 +304,22 @@ mod tests {
         assert!(AutoUpdater::busy(&UpdateState::Installing {
             version: "1.0.0".to_string(),
         }));
+    }
+}
+
+/// What a check that failed leaves: the error for a check the user asked for,
+/// nothing for one MoonTerm made on its own (see [`AutoUpdater::tried`]).
+fn after_failed_check(asked: bool, error: String) -> UpdateState {
+    if asked { UpdateState::Error(error) } else { UpdateState::Idle }
+}
+
+#[cfg(test)]
+mod quiet_check_tests {
+    use super::*;
+
+    #[test]
+    fn a_check_moonterm_made_on_its_own_fails_quietly_and_one_the_user_asked_for_does_not() {
+        assert_eq!(after_failed_check(false, "offline".into()), UpdateState::Idle);
+        assert_eq!(after_failed_check(true, "offline".into()), UpdateState::Error("offline".into()));
     }
 }

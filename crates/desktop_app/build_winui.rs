@@ -4,9 +4,9 @@
 //! metadata it references) from NuGet, generates C++/WinRT headers with the
 //! Windows SDK's cppwinrt.exe, compiles the helper, and stages beside the
 //! exe what it needs at run time: Microsoft.UI.Xaml.dll, its resources.pri
-//! and termy.manifest (see that file for why it is applied after linking).
+//! and moonterm.manifest (see that file for why it is applied after linking).
 //!
-//! Set `TERMY_WINUI_PACKAGES` to a directory holding the two .nupkg files to
+//! Set `MOONTERM_WINUI_PACKAGES` to a directory holding the two .nupkg files to
 //! build offline.
 
 use std::fs;
@@ -18,7 +18,7 @@ use sha2::{Digest, Sha256};
 use crate::build_winui_artifacts::artifact_dir;
 
 const SOURCE: &str = "native/windows/WinUiTabStrip.cpp";
-const MANIFEST_TEMPLATE: &str = "native/windows/termy.manifest";
+const MANIFEST_TEMPLATE: &str = "native/windows/moonterm.manifest";
 
 struct Package {
     id: &'static str,
@@ -43,7 +43,7 @@ pub fn build() {
     println!("cargo::rerun-if-changed={SOURCE}");
     println!("cargo::rerun-if-changed={MANIFEST_TEMPLATE}");
     println!("cargo::rerun-if-changed=build_winui.rs");
-    println!("cargo::rerun-if-env-changed=TERMY_WINUI_PACKAGES");
+    println!("cargo::rerun-if-env-changed=MOONTERM_WINUI_PACKAGES");
 
     let arch = match std::env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
         Ok("x86_64") => "x64",
@@ -89,7 +89,7 @@ pub fn build() {
         .define("WIN32_LEAN_AND_MEAN", None)
         .define("NOMINMAX", None)
         .warnings(false)
-        .compile("termy_winui");
+        .compile("moonterm_winui");
     println!("cargo::rustc-link-lib=windowsapp");
 
     for file in ["Microsoft.UI.Xaml.dll", "resources.pri"] {
@@ -97,13 +97,13 @@ pub fn build() {
     }
     write_manifest(
         &appx_dir.join("AppxManifest.xml"),
-        &exe_dir.join("termy.manifest"),
+        &exe_dir.join("moonterm.manifest"),
     );
 }
 
 fn extract_package(package: &Package, out_dir: &Path) -> PathBuf {
     let file_name = format!("{}.{}.nupkg", package.id, package.version);
-    let nupkg = if let Some(dir) = std::env::var_os("TERMY_WINUI_PACKAGES") {
+    let nupkg = if let Some(dir) = std::env::var_os("MOONTERM_WINUI_PACKAGES") {
         PathBuf::from(dir).join(&file_name)
     } else {
         let cached = out_dir.join(&file_name);
@@ -160,7 +160,7 @@ fn download(url: &str, destination: &Path) {
         .status()
         .unwrap_or_else(|err| panic!("failed to run curl.exe for {url}: {err}"));
     if !status.success() {
-        panic!("downloading {url} failed ({status}); set TERMY_WINUI_PACKAGES to build offline");
+        panic!("downloading {url} failed ({status}); set MOONTERM_WINUI_PACKAGES to build offline");
     }
     fs::rename(&partial, destination).expect("move downloaded package into place");
 }
@@ -277,7 +277,7 @@ fn copy_if_changed(from: &Path, to: &Path) {
     }
 }
 
-/// termy.manifest with one `activatableClass` per class the package's
+/// moonterm.manifest with one `activatableClass` per class the package's
 /// AppxManifest registers.
 fn write_manifest(appx_manifest: &Path, destination: &Path) {
     let appx = fs::read_to_string(appx_manifest).expect("read AppxManifest.xml");
@@ -300,9 +300,9 @@ fn write_manifest(appx_manifest: &Path, destination: &Path) {
     }
     classes.push_str("    </file>");
     let manifest = fs::read_to_string(MANIFEST_TEMPLATE)
-        .expect("read termy.manifest")
+        .expect("read moonterm.manifest")
         .replace("<!-- WINUI_ACTIVATABLE_CLASSES -->", &classes);
     if fs::read_to_string(destination).ok().as_deref() != Some(manifest.as_str()) {
-        fs::write(destination, manifest).expect("write termy.manifest");
+        fs::write(destination, manifest).expect("write moonterm.manifest");
     }
 }

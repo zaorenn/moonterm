@@ -12,17 +12,17 @@ pub struct TmuxRuntimeConfig {
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TmuxSocketTarget {
-    DedicatedTermy,
+    DedicatedMoonTerm,
     Default,
     Named(String),
 }
 
-pub const TERMY_TMUX_SOCKET_NAME: &str = "termy";
+pub const MOONTERM_TMUX_SOCKET_NAME: &str = "moonterm";
 
 impl TmuxSocketTarget {
     pub fn socket_name(&self) -> Option<&str> {
         match self {
-            Self::DedicatedTermy => Some(TERMY_TMUX_SOCKET_NAME),
+            Self::DedicatedMoonTerm => Some(MOONTERM_TMUX_SOCKET_NAME),
             Self::Default => None,
             Self::Named(name) => Some(name.as_str()),
         }

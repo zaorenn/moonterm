@@ -7,7 +7,7 @@ Release packaging is rooted in `scripts/`. GitHub release workflows should call 
 - macOS DMG: `scripts/build-dmg.sh`
 - signed macOS DMG wrapper: `scripts/build-dmg-signed.sh`
 - Windows installer: `scripts/build-setup.ps1`
-- Windows installer definition: `scripts/installer/termy.iss`
+- Windows installer definition: `scripts/installer/moonterm.iss`
 - Linux tarball and AppImage: `scripts/build-linux.sh`
 - app icon generation: `scripts/generate-icon.sh`
 - release artifact CI: `.github/workflows/release.yml`
@@ -18,7 +18,7 @@ The app version used by packaging scripts comes from `crates/desktop_app/Cargo.t
 
 Architecture Checks builds unsigned Windows Setup executables for x64 and ARM64
 from the real desktop and CLI binaries. The installer checks for all three WinUI
-files beside `termy.exe` and embeds the generated manifest before compiling Setup.
+files beside `moonterm.exe` and embeds the generated manifest before compiling Setup.
 On PRs it also stages the pinned release ConPTY and installs, launches, exercises
 the packaged CLI/PTY, and uninstalls on native hosts. The cross-built ARM64 Setup
 is handed to the native runner as a one-day Actions artifact. PR checks also
@@ -34,21 +34,21 @@ replacing the installed bundle. Installation failures restore the previous bundl
 if restoration also fails, the error identifies the retained recovery files.
 
 The Linux tarball installer in the updater replaces all three executable entries:
-the `termy` launcher, `termy-bin`, and `termy-cli`. It rejects incomplete archives
+the `moonterm` launcher, `moonterm-bin`, and `moonterm-cli`. It rejects incomplete archives
 before changing the installation and stages replacements before publishing them
 by rename. Linux in-app update availability remains controlled by the platform gate.
 
 Run the installer regression tests with
-`cargo test -p termy --lib auto_update`. On Unix hosts these also exercise
+`cargo test -p moonterm --lib auto_update`. On Unix hosts these also exercise
 Linux archive installation using temporary directories, without updating the
 host's installed application.
 
 ## Artifact Paths
 
-- macOS DMG: `dist/Termy-<version>-macos-<arch>[-signed].dmg` (GitHub releases require `-signed`)
-- Windows setup: `target/dist/Termy-<version>-windows-<arch>-Setup.exe`
-- Linux tarball: `target/dist/Termy-<version>-linux-<arch>.tar.gz`
-- Linux AppImage: `target/dist/Termy-<version>-linux-<arch>.AppImage`
+- macOS DMG: `dist/MoonTerm-<version>-macos-<arch>[-signed].dmg` (GitHub releases require `-signed`)
+- Windows setup: `target/dist/MoonTerm-<version>-windows-<arch>-Setup.exe`
+- Linux tarball: `target/dist/MoonTerm-<version>-linux-<arch>.tar.gz`
+- Linux AppImage: `target/dist/MoonTerm-<version>-linux-<arch>.AppImage`
 
 Release workflows must upload these exact locations. If a packaging script changes its output path or file name, update this document, `justfile`, `.github/workflows/release.yml`, and `scripts/check-boundaries.sh` in the same change.
 
@@ -76,7 +76,7 @@ cutover so other refs cannot request the credentials.
 - Keep generated artifacts out of the repo and under `dist/` or `target/dist/`.
 - Keep release CI aligned with the script outputs.
 - Keep platform-specific installer definitions under `scripts/installer/` unless a platform needs a larger packaging tree.
-- File-manager context-menu payloads belong in `scripts/file-manager/` and must be copied by `scripts/build-linux.sh`, `scripts/build-dmg.sh`, and `scripts/installer/termy.iss`. Do not add a parallel `packaging/` tree for those files.
+- File-manager context-menu payloads belong in `scripts/file-manager/` and must be copied by `scripts/build-linux.sh`, `scripts/build-dmg.sh`, and `scripts/installer/moonterm.iss`. Do not add a parallel `packaging/` tree for those files.
 
 ## Validation
 
@@ -94,7 +94,7 @@ just check-boundaries
 For a local GPUI release performance gate:
 
 ```sh
-cargo build --release -p termy
+cargo build --release -p moonterm
 ./scripts/check-gpui-launch-idle.sh
 ```
 

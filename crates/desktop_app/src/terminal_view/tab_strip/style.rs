@@ -1,6 +1,6 @@
 //! Visual styles of the horizontal tab strip.
 //!
-//! `Termy` is Termy's own chip strip. `Windows11` is what `tab_style = native`
+//! `MoonTerm` is MoonTerm's own chip strip. `Windows11` is what `tab_style = native`
 //! means on Windows, which has no OS tab API: the same strip drawn in the
 //! WinUI `TabView` look of Windows Terminal, Explorer and Notepad. Tabs sit
 //! flush on the bottom edge of the titlebar, the selected tab takes the
@@ -16,7 +16,7 @@ use super::super::*;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum HorizontalTabStyle {
     #[default]
-    Termy,
+    MoonTerm,
     Windows11,
 }
 
@@ -38,7 +38,7 @@ pub(crate) struct HorizontalTabMetrics {
 }
 
 impl HorizontalTabMetrics {
-    pub(crate) const TERMY: Self = Self {
+    pub(crate) const MOONTERM: Self = Self {
         leading_padding: TAB_HORIZONTAL_PADDING,
         item_gap: TAB_ITEM_GAP,
         item_height: TAB_ITEM_HEIGHT,
@@ -77,7 +77,7 @@ pub(crate) struct TabStripActionRailMetrics {
 }
 
 impl TabStripActionRailMetrics {
-    pub(crate) const TERMY: Self = Self {
+    pub(crate) const MOONTERM: Self = Self {
         width: TABBAR_ACTION_RAIL_WIDTH,
         buttons_start: 0.0,
         buttons_width: TABBAR_NEW_TAB_BUTTON_SIZE,
@@ -122,7 +122,7 @@ const WINDOWS_TAB_CLOSE_PRESSED_ALPHA: f32 = 0.05;
 impl HorizontalTabStyle {
     pub(crate) fn metrics(self) -> HorizontalTabMetrics {
         match self {
-            Self::Termy => HorizontalTabMetrics::TERMY,
+            Self::MoonTerm => HorizontalTabMetrics::MOONTERM,
             Self::Windows11 => HorizontalTabMetrics::WINDOWS_11,
         }
     }
@@ -131,7 +131,7 @@ impl HorizontalTabStyle {
     /// a separate chevron that opens it (like Windows Terminal).
     pub(crate) fn action_rail(self, menu_button: bool) -> TabStripActionRailMetrics {
         match self {
-            Self::Termy => TabStripActionRailMetrics::TERMY,
+            Self::MoonTerm => TabStripActionRailMetrics::MOONTERM,
             Self::Windows11 => {
                 let buttons_width = WINDOWS_TAB_ADD_BUTTON_WIDTH
                     + if menu_button {
@@ -215,7 +215,7 @@ impl TerminalView {
         if self.windows_native_tab_style {
             HorizontalTabStyle::Windows11
         } else {
-            HorizontalTabStyle::Termy
+            HorizontalTabStyle::MoonTerm
         }
     }
 
@@ -329,8 +329,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn termy_metrics_match_the_existing_strip_constants() {
-        let metrics = HorizontalTabStyle::Termy.metrics();
+    fn moonterm_metrics_match_the_existing_strip_constants() {
+        let metrics = HorizontalTabStyle::MoonTerm.metrics();
         assert_eq!(metrics.leading_padding, TAB_HORIZONTAL_PADDING);
         assert_eq!(metrics.item_gap, TAB_ITEM_GAP);
         assert_eq!(metrics.item_height, TAB_ITEM_HEIGHT);
@@ -339,8 +339,8 @@ mod tests {
         assert_eq!(metrics.text_padding_x, TAB_TEXT_PADDING_X);
         assert_eq!(metrics.close_slot_width, TAB_CLOSE_SLOT_WIDTH);
         assert_eq!(
-            HorizontalTabStyle::Termy.action_rail(true),
-            TabStripActionRailMetrics::TERMY
+            HorizontalTabStyle::MoonTerm.action_rail(true),
+            TabStripActionRailMetrics::MOONTERM
         );
     }
 

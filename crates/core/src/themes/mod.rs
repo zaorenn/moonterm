@@ -1,5 +1,6 @@
 mod catppuccin_mocha;
 mod dracula;
+pub mod foolmoon;
 mod gruvbox_dark;
 mod material_dark;
 mod monokai;
@@ -8,8 +9,8 @@ mod oceanic_next;
 mod one_dark;
 mod palenight;
 mod solarized_dark;
-mod termy;
-mod termy_light;
+mod moonterm;
+mod moonterm_light;
 mod tokyo_night;
 mod tomorrow_night;
 
@@ -23,7 +24,7 @@ pub use crate::theme_core::{
     Rgb8, ThemeColors, normalize_theme_id, parse_theme_colors_json, theme_colors_json_pretty,
 };
 
-/// A theme every Termy host ships offline: core config, libtermy, the CLI
+/// A theme every MoonTerm host ships offline: core config, libmoonterm, the CLI
 /// and the desktop app.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BuiltinTheme {
@@ -39,10 +40,10 @@ pub struct BuiltinTheme {
 /// per line: id, name, background, foreground, cursor, 16 ANSI colors.
 const COLLECTION_THEMES: &str = include_str!("collection/themes.tsv");
 
-/// Termy's own themes, which [`builtin_themes`] lists first.
-pub const TERMY_THEME_IDS: [&str; 2] = ["termy", "termy-light"];
+/// MoonTerm's own themes, which [`builtin_themes`] lists first.
+pub const MOONTERM_THEME_IDS: [&str; 3] = ["foolmoon", "moonterm", "moonterm-light"];
 
-/// Termy's own themes first ([`TERMY_THEME_IDS`]), then the collection in
+/// MoonTerm's own themes first ([`MOONTERM_THEME_IDS`]), then the collection in
 /// name order. The other palettes
 /// below are bundled only for embedders that list them themselves (the web
 /// package).
@@ -50,15 +51,21 @@ pub fn builtin_themes() -> &'static [BuiltinTheme] {
     static THEMES: OnceLock<Vec<BuiltinTheme>> = OnceLock::new();
     THEMES.get_or_init(|| {
         let mut themes = vec![
+            // the look of every FoolMoon app; read again whenever it is asked for by id (see builtin_theme)
             BuiltinTheme {
-                id: "termy",
-                name: "Termy",
-                colors: termy(),
+                id: "foolmoon",
+                name: "FoolMoon",
+                colors: foolmoon::theme(),
             },
             BuiltinTheme {
-                id: "termy-light",
-                name: "Termy Light",
-                colors: termy_light(),
+                id: "moonterm",
+                name: "MoonTerm",
+                colors: moonterm(),
+            },
+            BuiltinTheme {
+                id: "moonterm-light",
+                name: "MoonTerm Light",
+                colors: moonterm_light(),
             },
         ];
         let mut collection: Vec<BuiltinTheme> = COLLECTION_THEMES
@@ -80,7 +87,7 @@ pub fn builtin_themes() -> &'static [BuiltinTheme] {
     })
 }
 
-/// Termy's earlier built-in themes whose ids the collection does not use.
+/// MoonTerm's earlier built-in themes whose ids the collection does not use.
 /// They keep existing configs looking exactly as before.
 type LegacyTheme = (&'static str, &'static str, fn() -> ThemeColors);
 
@@ -117,10 +124,10 @@ fn parse_collection_theme(line: &'static str) -> Option<BuiltinTheme> {
 }
 
 /// The built-in theme with this id, in any spelling [`normalize_theme_id`]
-/// accepts; `termylight` is accepted for `termy-light`.
+/// accepts; `moontermlight` is accepted for `moonterm-light`.
 pub fn find_builtin_theme(theme_id: &str) -> Option<&'static BuiltinTheme> {
     let id = match normalize_theme_id(theme_id).as_str() {
-        "termylight" => "termy-light".to_string(),
+        "moontermlight" => "moonterm-light".to_string(),
         id => id.to_string(),
     };
     builtin_themes().iter().find(|theme| theme.id == id)
@@ -128,19 +135,21 @@ pub fn find_builtin_theme(theme_id: &str) -> Option<&'static BuiltinTheme> {
 
 /// Colors of a built-in theme. See [`find_builtin_theme`].
 pub fn builtin_theme(theme_id: &str) -> Option<ThemeColors> {
-    find_builtin_theme(theme_id).map(|theme| theme.colors)
+    let theme = find_builtin_theme(theme_id)?;
+    // FoolMoon's look is the launcher's choice as it is now, not as it was when the list was first made
+    Some(if theme.id == "foolmoon" { foolmoon::theme() } else { theme.colors })
 }
 
 pub fn tokyo_night() -> ThemeColors {
     tokyo_night::theme()
 }
 
-pub fn termy() -> ThemeColors {
-    termy::theme()
+pub fn moonterm() -> ThemeColors {
+    moonterm::theme()
 }
 
-pub fn termy_light() -> ThemeColors {
-    termy_light::theme()
+pub fn moonterm_light() -> ThemeColors {
+    moonterm_light::theme()
 }
 
 pub fn catppuccin_mocha() -> ThemeColors {
@@ -259,8 +268,8 @@ mod tests {
     }
 
     #[test]
-    fn termy_light_is_an_offline_builtin_with_a_light_background() {
-        let colors = builtin_theme("termy-light").expect("termy-light builtin");
+    fn moonterm_light_is_an_offline_builtin_with_a_light_background() {
+        let colors = builtin_theme("moonterm-light").expect("moonterm-light builtin");
 
         assert_eq!(colors.foreground, Rgb8::new(0x09, 0x09, 0x0B));
         assert_eq!(colors.background, Rgb8::new(0xFA, 0xFA, 0xF9));

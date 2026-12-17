@@ -19,7 +19,7 @@ use std::{
     thread,
     time::{Duration, Instant},
 };
-use termy_core::monotonic_now_ns;
+use moonterm_core::monotonic_now_ns;
 
 const DEFAULT_DURATION_SECS: u64 = 13;
 // Give launched apps enough room to finish the benchmark command, flush metrics,
@@ -33,7 +33,7 @@ const XCTRACE_STARTUP_GRACE_SECS: u64 = 60;
 // Keep a hard outer deadline so one wedged recording cannot consume the job.
 const XCTRACE_FINALIZATION_GRACE_SECS: u64 = 45;
 const XCTRACE_ATTEMPTS: usize = 2;
-const BENCHMARK_EVENTS_PATH_ENV: &str = "TERMY_BENCHMARK_EVENTS_PATH";
+const BENCHMARK_EVENTS_PATH_ENV: &str = "MOONTERM_BENCHMARK_EVENTS_PATH";
 const DRIVER_START_MARKER: &str = "driver_start";
 const IDLE_BURST_PRE_IDLE: Duration = Duration::from_millis(1500);
 const ECHO_TRAIN_PRE_IDLE: Duration = Duration::from_millis(1500);
@@ -45,7 +45,7 @@ const MIN_DISPLAYED_FRAME_SAMPLES: u64 = 100;
 pub(crate) fn run(mut args: impl Iterator<Item = String>) -> Result<()> {
     let Some(command) = args.next() else {
         bail!(
-            "usage: cargo run -p termy_cli --bin xtask -- <benchmark-driver|benchmark-compare|benchmark-gate> [options]"
+            "usage: cargo run -p moonterm_cli --bin xtask -- <benchmark-driver|benchmark-compare|benchmark-gate> [options]"
         );
     };
 
@@ -159,13 +159,13 @@ fn run_compare(mut args: impl Iterator<Item = String>) -> Result<()> {
 
     let baseline = match (baseline_spec, baseline_root) {
         (Some(spec), None) => BenchmarkTargetSpec::parse("baseline", &spec)?,
-        (None, Some(root)) => BenchmarkTargetSpec::from_termy_root("baseline", root)?,
+        (None, Some(root)) => BenchmarkTargetSpec::from_moonterm_root("baseline", root)?,
         (None, None) => bail!("missing --baseline or --baseline-root"),
         (Some(_), Some(_)) => unreachable!(),
     };
     let candidate = match (candidate_spec, candidate_root) {
         (Some(spec), None) => BenchmarkTargetSpec::parse("candidate", &spec)?,
-        (None, Some(root)) => BenchmarkTargetSpec::from_termy_root("candidate", root)?,
+        (None, Some(root)) => BenchmarkTargetSpec::from_moonterm_root("candidate", root)?,
         (None, None) => bail!("missing --candidate or --candidate-root"),
         (Some(_), Some(_)) => unreachable!(),
     };
@@ -546,11 +546,11 @@ impl BenchmarkDriverSpec {
 
 // A baseline checkout or supplied app may predate this engine migration.
 // Report the selected default accurately without assuming its implementation.
-const TERMY_NATIVE_RUNTIME: &str = "native/default";
+const MOONTERM_NATIVE_RUNTIME: &str = "native/default";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BenchmarkTargetKind {
-    Termy,
+    MoonTerm,
     Native,
     Ghostty,
 }
@@ -558,7 +558,7 @@ enum BenchmarkTargetKind {
 impl BenchmarkTargetKind {
     fn parse(value: &str) -> Result<Self> {
         match value {
-            "termy" => Ok(Self::Termy),
+            "moonterm" => Ok(Self::MoonTerm),
             "native" => Ok(Self::Native),
             "ghostty" => Ok(Self::Ghostty),
             other => bail!("unknown benchmark target kind `{other}`"),
@@ -567,8 +567,8 @@ impl BenchmarkTargetKind {
 
     fn display_name(self) -> &'static str {
         match self {
-            Self::Termy => "Termy",
-            Self::Native => "Termy Native",
+            Self::MoonTerm => "MoonTerm",
+            Self::Native => "MoonTerm Native",
             Self::Ghostty => "Ghostty",
         }
     }
@@ -591,21 +591,21 @@ impl BenchmarkTargetSpec {
             .with_context(|| format!("invalid target spec `{value}`; expected kind:/path"))?;
         let kind = BenchmarkTargetKind::parse(kind)?;
         match kind {
-            BenchmarkTargetKind::Termy => Self::from_termy_root(label, PathBuf::from(path)),
+            BenchmarkTargetKind::MoonTerm => Self::from_moonterm_root(label, PathBuf::from(path)),
             BenchmarkTargetKind::Native => Self::from_native_path(label, PathBuf::from(path)),
             BenchmarkTargetKind::Ghostty => Self::from_ghostty_path(label, PathBuf::from(path)),
         }
     }
 
-    fn from_termy_root(label: &'static str, root: PathBuf) -> Result<Self> {
+    fn from_moonterm_root(label: &'static str, root: PathBuf) -> Result<Self> {
         let root = canonicalize_root(root)?;
         Ok(Self {
             label,
-            kind: BenchmarkTargetKind::Termy,
-            executable_path: root.join("target/release/termy"),
+            kind: BenchmarkTargetKind::MoonTerm,
+            executable_path: root.join("target/release/moonterm"),
             git_sha: Some(git_rev_parse_short(&root)?),
             source_path: root,
-            runtime_name: TERMY_NATIVE_RUNTIME,
+            runtime_name: MOONTERM_NATIVE_RUNTIME,
         })
     }
 
@@ -631,7 +631,7 @@ impl BenchmarkTargetSpec {
             source_path,
             executable_path,
             git_sha: None,
-            runtime_name: TERMY_NATIVE_RUNTIME,
+            runtime_name: MOONTERM_NATIVE_RUNTIME,
         })
     }
 
@@ -640,7 +640,7 @@ impl BenchmarkTargetSpec {
     }
 
     fn metrics_supported(&self) -> bool {
-        matches!(self.kind, BenchmarkTargetKind::Termy)
+        matches!(self.kind, BenchmarkTargetKind::MoonTerm)
     }
 
     fn runtime_name(&self) -> &'static str {
@@ -717,14 +717,14 @@ fn resolve_native_executable(path: &Path) -> Result<PathBuf> {
         .and_then(|extension| extension.to_str())
         .is_some_and(|extension| extension.eq_ignore_ascii_case("app"))
     {
-        path.join("Contents/MacOS/Termy")
+        path.join("Contents/MacOS/MoonTerm")
     } else {
         path.to_path_buf()
     };
 
     if !executable.is_file() {
         bail!(
-            "native target must point to the Termy executable or .app bundle: {}",
+            "native target must point to the MoonTerm executable or .app bundle: {}",
             executable.display()
         );
     }
@@ -785,11 +785,11 @@ fn build_release_driver(driver: &BenchmarkDriverSpec) -> Result<()> {
             .arg("build")
             .arg("--release")
             .arg("-p")
-            .arg("termy_cli")
+            .arg("moonterm_cli")
             .args(["--bin", "xtask"])
             .current_dir(&driver.root),
         format!(
-            "cargo build --release -p termy_cli --bin xtask in {}",
+            "cargo build --release -p moonterm_cli --bin xtask in {}",
             driver.root.display()
         ),
     )
@@ -797,15 +797,15 @@ fn build_release_driver(driver: &BenchmarkDriverSpec) -> Result<()> {
 
 fn prepare_target(build: &BenchmarkTargetSpec) -> Result<()> {
     match build.kind {
-        BenchmarkTargetKind::Termy => run_command(
+        BenchmarkTargetKind::MoonTerm => run_command(
             Command::new("cargo")
                 .arg("build")
                 .arg("--release")
                 .arg("-p")
-                .arg("termy")
+                .arg("moonterm")
                 .current_dir(&build.source_path),
             format!(
-                "cargo build --release -p termy in {}",
+                "cargo build --release -p moonterm in {}",
                 build.source_path.display()
             ),
         ),
@@ -1259,7 +1259,7 @@ fn run_single_benchmark(
         fs::remove_dir_all(&animation_dir)
             .with_context(|| format!("failed to clear {}", animation_dir.display()))?;
     }
-    fs::create_dir_all(config_root.join("termy"))
+    fs::create_dir_all(config_root.join("moonterm"))
         .with_context(|| format!("failed to create {}", config_root.display()))?;
     fs::create_dir_all(&metrics_dir)
         .with_context(|| format!("failed to create {}", metrics_dir.display()))?;
@@ -1270,7 +1270,7 @@ fn run_single_benchmark(
     fs::create_dir_all(&animation_dir)
         .with_context(|| format!("failed to create {}", animation_dir.display()))?;
 
-    let config_path = config_root.join("termy/config.txt");
+    let config_path = config_root.join("moonterm/config.txt");
     fs::write(&config_path, benchmark_config_contents(scenario))
         .with_context(|| format!("failed to write {}", config_path.display()))?;
     let ghostty_launch = if matches!(build.kind, BenchmarkTargetKind::Ghostty) {
@@ -1289,9 +1289,9 @@ fn run_single_benchmark(
     let animation_markers_path = driver_dir.join("animation-markers.ndjson");
     let time_limit_secs = duration_secs.saturating_add(TRACE_PADDING_SECS);
     let _activity_pid = match build.kind {
-        BenchmarkTargetKind::Termy | BenchmarkTargetKind::Native => {
+        BenchmarkTargetKind::MoonTerm | BenchmarkTargetKind::Native => {
             let benchmark_command = benchmark_driver_command(driver, scenario, duration_secs);
-            run_launched_termy_trace(
+            run_launched_moonterm_trace(
                 build,
                 "Activity Monitor",
                 &trace_path,
@@ -1369,9 +1369,9 @@ fn run_single_benchmark(
         let animation_trace_path = animation_dir.join("animation-hitches.trace");
         let animation_metrics_dir = raw_dir.join("animation-app");
         let attached_animation_pid = match build.kind {
-            BenchmarkTargetKind::Termy | BenchmarkTargetKind::Native => {
+            BenchmarkTargetKind::MoonTerm | BenchmarkTargetKind::Native => {
                 let benchmark_command = benchmark_driver_command(driver, scenario, duration_secs);
-                run_launched_termy_trace(
+                run_launched_moonterm_trace(
                     build,
                     "Animation Hitches",
                     &animation_trace_path,
@@ -1488,7 +1488,7 @@ fn create_ghostty_launch_artifacts(
         .with_context(|| format!("failed to create {}", ghostty_dir.display()))?;
 
     let script_path = env::temp_dir().join(format!(
-        "termy-ghostty-benchmark-{}-{}.sh",
+        "moonterm-ghostty-benchmark-{}-{}.sh",
         scenario.as_str(),
         monotonic_now_ns()
     ));
@@ -1519,7 +1519,7 @@ fn create_ghostty_launch_artifacts(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn run_launched_termy_trace(
+fn run_launched_moonterm_trace(
     build: &BenchmarkTargetSpec,
     template: &str,
     trace_path: &Path,
@@ -1536,7 +1536,7 @@ fn run_launched_termy_trace(
         remove_file_if_present(markers_path)?;
         remove_xctrace_output_if_present(trace_path)?;
         reset_metrics_dir(metrics_dir)?;
-        let mut trace_command = termy_trace_command(
+        let mut trace_command = moonterm_trace_command(
             build,
             template,
             trace_path,
@@ -1596,7 +1596,7 @@ fn run_launched_termy_trace(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn termy_trace_command(
+fn moonterm_trace_command(
     build: &BenchmarkTargetSpec,
     template: &str,
     trace_path: &Path,
@@ -1624,32 +1624,32 @@ fn termy_trace_command(
         .arg(format!("XDG_CONFIG_HOME={}", config_root.display()))
         .arg("--env")
         .arg(format!(
-            "TERMY_INSTANCE_HOME={}",
+            "MOONTERM_INSTANCE_HOME={}",
             config_root.join("instance").display()
         ))
         .arg("--env")
-        .arg(format!("TERMY_BENCHMARK_COMMAND={benchmark_command}"))
+        .arg(format!("MOONTERM_BENCHMARK_COMMAND={benchmark_command}"))
         .arg("--env")
-        .arg(format!("TERMY_BENCHMARK_SCENARIO={}", scenario.as_str()))
+        .arg(format!("MOONTERM_BENCHMARK_SCENARIO={}", scenario.as_str()))
         .arg("--env")
         .arg(format!(
-            "TERMY_BENCHMARK_METRICS_PATH={}",
+            "MOONTERM_BENCHMARK_METRICS_PATH={}",
             metrics_dir.display()
         ))
         .arg("--env")
-        .arg(format!("TERMY_BENCHMARK_DURATION_SECS={duration_secs}"))
+        .arg(format!("MOONTERM_BENCHMARK_DURATION_SECS={duration_secs}"))
         .arg("--env")
         .arg(format!(
             "{BENCHMARK_EVENTS_PATH_ENV}={}",
             markers_path.display()
         ))
         .arg("--env")
-        .arg("TERMY_BENCHMARK_EXIT_ON_COMPLETE=1")
+        .arg("MOONTERM_BENCHMARK_EXIT_ON_COMPLETE=1")
         .arg("--env")
-        .arg(format!("TERMY_BENCHMARK_BUILD_LABEL={}", build.label))
+        .arg(format!("MOONTERM_BENCHMARK_BUILD_LABEL={}", build.label))
         .arg("--env")
         .arg(format!(
-            "TERMY_BENCHMARK_GIT_SHA={}",
+            "MOONTERM_BENCHMARK_GIT_SHA={}",
             build.git_sha.as_deref().unwrap_or("unknown")
         ));
     command
@@ -2816,7 +2816,7 @@ fn write_report_artifacts(output_root: &Path, summary: &ComparisonSummary) -> Re
 
 fn render_report(summary: &ComparisonSummary) -> String {
     let mut report = String::new();
-    report.push_str("# Termy Render Benchmark Report\n\n");
+    report.push_str("# MoonTerm Render Benchmark Report\n\n");
     report.push_str(&format!(
         "Baseline `{}` ({}, runtime `{}`) vs candidate `{}` ({}, runtime `{}`).\n\n",
         summary.baseline.name,
@@ -3253,7 +3253,7 @@ fn render_report(summary: &ComparisonSummary) -> String {
         }
         if scenario.baseline.app_summary.is_some() || scenario.candidate.app_summary.is_some() {
             report.push_str(
-                "- Termy-only redraw diagnostics are app-specific; use the shared external metrics table for apples-to-apples frame comparison, and the app diagnostics section to explain Termy-side churn.\n",
+                "- MoonTerm-only redraw diagnostics are app-specific; use the shared external metrics table for apples-to-apples frame comparison, and the app diagnostics section to explain MoonTerm-side churn.\n",
             );
         }
         report.push('\n');
@@ -3356,11 +3356,11 @@ mod tests {
     use super::{
         BenchmarkDriverSpec, BenchmarkMarkerWriter, BenchmarkTargetKind, BenchmarkTargetSpec,
         FrameCaptureStatus, FrameEvent, GhosttyVersion, MarkerEvent, Scenario,
-        TERMY_NATIVE_RUNTIME, benchmark_config_contents, create_ghostty_launch_artifacts,
+        MOONTERM_NATIVE_RUNTIME, benchmark_config_contents, create_ghostty_launch_artifacts,
         emit_timed_output, marker_file_contains, parse_animation_summary,
         parse_displayed_frame_starts, parse_ghostty_version, parse_hitch_durations,
         parse_single_row_table, render_report, reset_metrics_dir, resolve_native_executable,
-        summarize_echo_train_latency, summarize_idle_burst_latency, termy_trace_command,
+        summarize_echo_train_latency, summarize_idle_burst_latency, moonterm_trace_command,
     };
     use std::{
         fs,
@@ -3494,8 +3494,8 @@ mod tests {
     #[test]
     fn resolves_native_app_executable() {
         let temp = tempfile::tempdir().unwrap();
-        let app = temp.path().join("Termy.app");
-        let executable = app.join("Contents/MacOS/Termy");
+        let app = temp.path().join("MoonTerm.app");
+        let executable = app.join("Contents/MacOS/MoonTerm");
         fs::create_dir_all(executable.parent().unwrap()).unwrap();
         fs::write(&executable, b"native").unwrap();
 
@@ -3519,20 +3519,20 @@ mod tests {
 
     #[test]
     fn native_runtime_metadata_describes_the_selected_default() {
-        assert_eq!(TERMY_NATIVE_RUNTIME, "native/default");
+        assert_eq!(MOONTERM_NATIVE_RUNTIME, "native/default");
     }
 
     #[test]
-    fn termy_trace_launches_under_xctrace_instead_of_attaching_after_startup() {
+    fn moonterm_trace_launches_under_xctrace_instead_of_attaching_after_startup() {
         let build = BenchmarkTargetSpec {
             label: "candidate",
-            kind: BenchmarkTargetKind::Termy,
-            source_path: PathBuf::from("/tmp/termy"),
-            executable_path: PathBuf::from("/tmp/termy/target/release/termy"),
+            kind: BenchmarkTargetKind::MoonTerm,
+            source_path: PathBuf::from("/tmp/moonterm"),
+            executable_path: PathBuf::from("/tmp/moonterm/target/release/moonterm"),
             git_sha: Some("abc123".to_string()),
             runtime_name: "native/default",
         };
-        let command = termy_trace_command(
+        let command = moonterm_trace_command(
             &build,
             "Animation Hitches",
             PathBuf::from("/tmp/trace").as_path(),
@@ -3552,19 +3552,19 @@ mod tests {
 
         assert!(args.iter().any(|arg| arg == "--launch"));
         let instance_env = format!(
-            "TERMY_INSTANCE_HOME={}",
+            "MOONTERM_INSTANCE_HOME={}",
             PathBuf::from("/tmp/config").join("instance").display()
         );
         assert!(args.contains(&instance_env));
         assert!(!args.iter().any(|arg| arg == "--attach"));
         assert!(
             args.iter()
-                .any(|arg| arg == "TERMY_BENCHMARK_SCENARIO=steady-scroll")
+                .any(|arg| arg == "MOONTERM_BENCHMARK_SCENARIO=steady-scroll")
         );
 
         assert_eq!(
             args.last().map(String::as_str),
-            Some("/tmp/termy/target/release/termy")
+            Some("/tmp/moonterm/target/release/moonterm")
         );
     }
 
@@ -3813,7 +3813,7 @@ mod tests {
         let report = render_report(&super::ComparisonSummary {
             baseline: super::ComparedTargetSummary {
                 label: "baseline".to_string(),
-                name: "Termy".to_string(),
+                name: "MoonTerm".to_string(),
                 runtime_name: "native/default".to_string(),
                 source_path: "/tmp/baseline".to_string(),
                 git_sha: Some("abc".to_string()),
@@ -3829,7 +3829,7 @@ mod tests {
                 scenario: "idle-burst".to_string(),
                 baseline: super::RunResult {
                     build_label: "baseline".to_string(),
-                    target_name: "Termy".to_string(),
+                    target_name: "MoonTerm".to_string(),
                     runtime_name: "native/default".to_string(),
                     git_sha: Some("abc".to_string()),
                     scenario: "idle-burst".to_string(),
@@ -4164,7 +4164,7 @@ mod tests {
     pub(super) fn compared_target(label: &str) -> super::ComparedTargetSummary {
         super::ComparedTargetSummary {
             label: label.to_string(),
-            name: "Termy".to_string(),
+            name: "MoonTerm".to_string(),
             runtime_name: "native/default".to_string(),
             source_path: format!("/tmp/{label}"),
             git_sha: None,
@@ -4179,7 +4179,7 @@ mod tests {
     ) -> super::RunResult {
         super::RunResult {
             build_label: build_label.to_string(),
-            target_name: "Termy".to_string(),
+            target_name: "MoonTerm".to_string(),
             runtime_name: "native/default".to_string(),
             git_sha: None,
             scenario: "idle-burst".to_string(),

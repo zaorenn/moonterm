@@ -3,7 +3,7 @@
 //! Compile identical source against baseline and candidate release libraries.
 
 use std::{hint::black_box, time::Instant};
-use termy_core::terminal_engine::{Engine, Options, Size};
+use moonterm_core::terminal_engine::{Engine, Options, Size};
 fn main() {
     for round in 0..5 {
         let counts = if round % 2 == 0 {

@@ -376,7 +376,7 @@ mod tests {
     #[test]
     fn expand_windows_env_vars_preserves_unknown_variables() {
         let expanded =
-            expand_windows_env_vars(OsString::from(r"%TERMY_MISSING_VAR%\bin").as_os_str());
-        assert_eq!(expanded, OsString::from(r"%TERMY_MISSING_VAR%\bin"));
+            expand_windows_env_vars(OsString::from(r"%MOONTERM_MISSING_VAR%\bin").as_os_str());
+        assert_eq!(expanded, OsString::from(r"%MOONTERM_MISSING_VAR%\bin"));
     }
 }

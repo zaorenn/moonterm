@@ -27,7 +27,7 @@
 
 ## Extraction tranches
 
-Execute **one tranche per release** (or per month), each ≤500 lines moved, with `cargo test -p termy` green.
+Execute **one tranche per release** (or per month), each ≤500 lines moved, with `cargo test -p moonterm` green.
 
 **Progress (2026-08-20):** Extracted render/debug metrics into `terminal_view/metrics.rs`, render-cache state into `terminal_view/render_cache.rs`, background/chrome appearance helpers into `terminal_view/appearance.rs`, pane move/drop state into `interaction/pane_move.rs`, cursor-move state into `interaction/mouse.rs`, hovered-link state into `interaction/selection.rs`, plugin UI host wiring into `plugin_ui/host.rs`, and several other interaction/scrollbar state types into their owning modules. `mod.rs` remains roughly 5.9k lines, so the remaining tranches are still required.
 

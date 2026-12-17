@@ -1,14 +1,14 @@
 [package]
-name = "termy_cli"
+name = "moonterm_cli"
 version = "1.0.0-rc.13"
 edition = "2024"
-default-run = "termy-cli"
+default-run = "moonterm-cli"
 
 [lints]
 workspace = true
 
 [[bin]]
-name = "termy-cli"
+name = "moonterm-cli"
 path = "src/main.rs"
 
 [[bin]]
@@ -33,7 +33,7 @@ url = { workspace = true }
 percent-encoding = "2.3"
 roxmltree = "0.20"
 base64 = "0.22"
-termy_core = { path = "../core" }
+moonterm_core = { path = "../core" }
 
 
 [target."cfg(target_os = \"macos\")".dependencies]

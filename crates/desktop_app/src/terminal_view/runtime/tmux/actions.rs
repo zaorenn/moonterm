@@ -623,7 +623,7 @@ mod tests {
         TerminalSize, TerminalTab,
     };
     use std::cell::{Cell, RefCell};
-    use termy_core::{CommandLifecycle, ProgressState};
+    use moonterm_core::{CommandLifecycle, ProgressState};
 
     #[test]
     fn reorder_active_window_id_preserves_previously_active_window() {

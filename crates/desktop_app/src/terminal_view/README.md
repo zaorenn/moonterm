@@ -1,8 +1,8 @@
 # Terminal view
 
 This directory owns the complete GPUI terminal experience inside the desktop
-app. Reusable terminal semantics belong in `termy_core`; reusable GPUI grid and
-tmux adapters belong in `termy::terminal_ui`.
+app. Reusable terminal semantics belong in `moonterm_core`; reusable GPUI grid and
+tmux adapters belong in `moonterm::terminal_ui`.
 
 ## Find behavior by task
 
@@ -14,14 +14,14 @@ tmux adapters belong in `termy::terminal_ui`.
 - `interaction/`: keyboard, mouse, selection, scroll, context-menu, and
   terminal action routing.
 - `runtime/`: app runtime state and tmux orchestration; low-level tmux protocol
-  handling remains in `termy::terminal_ui` and `termy_core::tmux_control_core`.
+  handling remains in `moonterm::terminal_ui` and `moonterm_core::tmux_control_core`.
 - `render.rs`, `render_cache.rs`, `appearance.rs`, and `metrics.rs`: terminal
   paint orchestration, cached cells, visual policy, and render diagnostics.
 - `command_palette/`: palette state, presentation, built-in actions, and plugin
   command integration. Public command definitions remain in
-  `termy_core::command_core`.
+  `moonterm_core::command_core`.
 - `plugin_ui.rs` and `plugin_ui/`: desktop presentation and interaction for
-  validated plugin documents returned by `termy_core::plugin_runtime`.
+  validated plugin documents returned by `moonterm_core::plugin_runtime`.
 - `search.rs`, `inline_input.rs`, and `overlay_view.rs`: terminal overlays and
   focused input surfaces.
 - `titles/`: title source tracking, formatting, and asynchronous updates.
@@ -35,8 +35,8 @@ a broad rewrite.
 ## Validation
 
 ```sh
-cargo check -p termy
-cargo test -p termy
+cargo check -p moonterm
+cargo test -p moonterm
 ```
 
 Run the desktop app manually when rendering or interaction behavior changes.

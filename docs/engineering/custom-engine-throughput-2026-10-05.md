@@ -43,12 +43,12 @@ window accepts keyboard input and executes a command through a real PTY shell.
 ## Comparable measurements
 
 - Baseline: `64945371249fb123db92dc0ce55f32970c7536e1`, built in an isolated worktree.
-  `TERMY_CORE_TEST_BACKEND=alacritty` selects its historical native engine;
+  `MOONTERM_CORE_TEST_BACKEND=alacritty` selects its historical native engine;
   otherwise the old display facade defaults to the experimental engine. Every
   process reports its engine, and the runner verifies the labels.
 - Candidate runtime: `6b3613b27519f015673ad8ed429a80c901432618`, the performance
   follow-up to `fed48fda`. Saved binary hashes below identify the measured builds.
-  Both use release `termy_core` libraries and the
+  Both use release `moonterm_core` libraries and the
   **identical, uninstrumented** `terminal_facade_bench.rs` source.
 - Linux x86_64, Intel Xeon Platinum 8573C, Rust 1.99.0, locked dependencies.
   Timed throughput processes were pinned to CPU 2. No builds or tests overlapped.

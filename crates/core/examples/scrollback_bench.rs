@@ -1,12 +1,12 @@
 //! Feed throughput while output scrolls through history under row and byte
 //! limits: a 117x32 engine fed 64 KiB chunks, best of several runs.
 //!
-//! cargo run --release -p termy_core --example scrollback_bench -- [MiB]
-//! cargo run --release -p termy_core --example scrollback_bench -- \
+//! cargo run --release -p moonterm_core --example scrollback_bench -- [MiB]
+//! cargo run --release -p moonterm_core --example scrollback_bench -- \
 //!     [MiB] <plain|long|unicode> <rows|unlimited> <byte limit MiB>
 
 use std::{hint::black_box, time::Instant};
-use termy_core::terminal_engine::{Engine, Options, Size};
+use moonterm_core::terminal_engine::{Engine, Options, Size};
 
 const MIB: usize = 1024 * 1024;
 const CHUNK: usize = 64 * 1024;

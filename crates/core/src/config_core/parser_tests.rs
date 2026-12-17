@@ -68,20 +68,20 @@ fn simple_mode_parses_as_boolean_and_defaults_off() {
 
 #[test]
 fn app_icon_parses_default_and_old_values() {
-    assert_eq!(parse("").app_icon, AppIcon::TermyDefault);
+    assert_eq!(parse("").app_icon, AppIcon::MoonTermDefault);
     assert_eq!(
         parse("app_icon = default\n").app_icon,
-        AppIcon::TermyDefault
+        AppIcon::MoonTermDefault
     );
-    assert_eq!(parse("app_icon = old\n").app_icon, AppIcon::TermyOld);
-    assert_eq!(parse("app_icon = Termy Old\n").app_icon, AppIcon::TermyOld);
+    assert_eq!(parse("app_icon = old\n").app_icon, AppIcon::MoonTermOld);
+    assert_eq!(parse("app_icon = MoonTerm Old\n").app_icon, AppIcon::MoonTermOld);
 }
 
 #[test]
 fn invalid_app_icon_keeps_default_and_reports_diagnostic() {
     let report = parse_report("app_icon = neon\n");
 
-    assert_eq!(report.config.app_icon, AppIcon::TermyDefault);
+    assert_eq!(report.config.app_icon, AppIcon::MoonTermDefault);
     assert_eq!(report.diagnostics.len(), 1);
     assert_eq!(
         report.diagnostics[0].kind,
@@ -221,7 +221,7 @@ fn tab_title_priority_overrides_mode() {
         "tab_title_mode = static\n\
          tab_title_priority = shell, explicit, fallback\n\
          tab_title_fallback = Session\n\
-         tab_title_explicit_prefix = termy:custom:\n\
+         tab_title_explicit_prefix = moonterm:custom:\n\
          tab_title_shell_integration = false\n\
          tab_title_prompt_format = cwd:{cwd}\n\
          tab_title_command_format = run:{command}\n",
@@ -237,7 +237,7 @@ fn tab_title_priority_overrides_mode() {
         ]
     );
     assert_eq!(config.tab_title.fallback, "Session");
-    assert_eq!(config.tab_title.explicit_prefix, "termy:custom:");
+    assert_eq!(config.tab_title.explicit_prefix, "moonterm:custom:");
     assert!(!config.tab_title.shell_integration);
     assert_eq!(config.tab_title.prompt_format, "cwd:{cwd}");
     assert_eq!(config.tab_title.command_format, "run:{command}");
@@ -406,7 +406,7 @@ fn bool_root_setting_value(config: &AppConfig, setting: RootSettingId) -> Option
         RootSettingId::AutoHideTabbar => Some(config.auto_hide_tabbar),
         RootSettingId::SidebarEnabled => Some(config.sidebar_enabled),
         RootSettingId::SidebarWidth => None,
-        RootSettingId::ShowTermyInTitlebar => Some(config.show_termy_in_titlebar),
+        RootSettingId::ShowMoonTermInTitlebar => Some(config.show_moonterm_in_titlebar),
         RootSettingId::MacosOptionAsAlt => Some(config.macos_option_as_alt),
         RootSettingId::CursorBlink => Some(config.cursor_blink),
         RootSettingId::BackgroundOpacityCells => Some(config.background_opacity_cells),
@@ -797,7 +797,7 @@ fn dotted_task_name_reports_clear_diagnostic() {
 #[test]
 fn custom_colors_parse() {
     let config = parse(
-        "theme = termy\n\
+        "theme = moonterm\n\
          \n\
          [colors]\n\
          foreground = #e7ebf5\n\
@@ -840,7 +840,7 @@ fn custom_colors_parse() {
 #[test]
 fn root_settings_in_colors_section_parse_for_legacy_settings_writes() {
     let report = parse_report(
-        "theme = termy\n\
+        "theme = moonterm\n\
          [colors]\n\
          theme_mode = system\n\
          theme_dark = tokyo-night\n\

@@ -24,7 +24,7 @@ use std::{
     sync::OnceLock,
 };
 
-const OVERLAY_STATE_IVAR: &str = "termyNativeFileDropState";
+const OVERLAY_STATE_IVAR: &str = "moontermNativeFileDropState";
 const NS_DRAG_OPERATION_NONE: NSUInteger = 0;
 const NS_DRAG_OPERATION_COPY: NSUInteger = 1;
 static OVERLAY_CLASS: OnceLock<usize> = OnceLock::new();
@@ -124,7 +124,7 @@ unsafe fn install_overlay(
 fn overlay_class() -> *const Class {
     OVERLAY_CLASS
         .get_or_init(|| {
-            let mut decl = ClassDecl::new("TermyNativeFileDropOverlayView", class!(NSView))
+            let mut decl = ClassDecl::new("MoonTermNativeFileDropOverlayView", class!(NSView))
                 .expect("overlay class should register once");
             decl.add_ivar::<*mut c_void>(OVERLAY_STATE_IVAR);
 

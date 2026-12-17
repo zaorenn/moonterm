@@ -1,7 +1,7 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use termy_core::config_core::{config_path, prettify_config_contents};
+use moonterm_core::config_core::{config_path, prettify_config_contents};
 
 pub fn run() {
     let Some(path) = config_path() else {

@@ -3,7 +3,7 @@ use crate::terminal_ui::TmuxNotification;
 use crate::terminal_view::runtime::TMUX_MOUSE_MODE_SUBSCRIPTION_NAME;
 use std::collections::{BTreeMap, HashSet};
 use std::time::{Duration, Instant};
-use termy_core::tmux_control_core::{control::ControlCommandResult, types::TmuxControlError};
+use moonterm_core::tmux_control_core::{control::ControlCommandResult, types::TmuxControlError};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PaneRecoveryState {

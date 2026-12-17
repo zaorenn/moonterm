@@ -73,7 +73,7 @@ pub enum SnapshotError {
 impl std::fmt::Display for SnapshotError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::NotASnapshot => formatter.write_str("not a termy snapshot"),
+            Self::NotASnapshot => formatter.write_str("not a moonterm snapshot"),
             Self::UnsupportedVersion(version) => write!(
                 formatter,
                 "unsupported snapshot version {version} (this build reads \

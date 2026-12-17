@@ -23,17 +23,17 @@ boxes. Letterboxing retains the full requested cursor occupancy across resize
 and deletion. Run the public conformance suite:
 
 ```sh
-cargo test --locked -p termy_core --test kitty_conformance
+cargo test --locked -p moonterm_core --test kitty_conformance
 ```
 
 Current validation commands:
 
 ```sh
-cargo test --locked -p termy -p termy_core -p termy -p termy_core -p termy_core
-cargo test --locked -p termy_core
-cargo clippy --locked -p termy -p termy_core -p termy -p termy_core -p termy_core --all-targets -- -D warnings
+cargo test --locked -p moonterm -p moonterm_core -p moonterm -p moonterm_core -p moonterm_core
+cargo test --locked -p moonterm_core
+cargo clippy --locked -p moonterm -p moonterm_core -p moonterm -p moonterm_core -p moonterm_core --all-targets -- -D warnings
 cargo check --locked --workspace
-cargo build --locked -p termy --bin termy
+cargo build --locked -p moonterm --bin moonterm
 bash scripts/check-boundaries.sh
 ```
 
@@ -59,12 +59,12 @@ single-workload measurement, not a release-build, GPU, whole-application, or
 frame-rate benchmark. To run the current harness:
 
 ```sh
-cargo test --locked -p termy_core kitty_graphics::conformance::measure_raw_upload_cost -- --nocapture
+cargo test --locked -p moonterm_core kitty_graphics::conformance::measure_raw_upload_cost -- --nocapture
 ```
 
 ## Native visual check
 
-Run this inside Termy:
+Run this inside MoonTerm:
 
 ```sh
 python3 crates/desktop_app/examples/kitty_graphics_conformance.py

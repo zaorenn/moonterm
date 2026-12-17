@@ -1,42 +1,42 @@
 //! Display terminals as replicas: full-state snapshots, replies returned in
 //! order from the feed, and a replica mode that never answers queries.
 
-use termy_core::ffi::{
-    TermyFfiBytes, TermyFfiStatus, TermyFfiTerminal, termy_buffer_free, termy_display_terminal_new,
-    termy_size_default, termy_terminal_feed_output_with_replies, termy_terminal_free,
-    termy_terminal_set_protocol_replies_enabled, termy_terminal_snapshot_decode,
-    termy_terminal_snapshot_encode,
+use moonterm_core::ffi::{
+    MoonTermFfiBytes, MoonTermFfiStatus, MoonTermFfiTerminal, moonterm_buffer_free, moonterm_display_terminal_new,
+    moonterm_size_default, moonterm_terminal_feed_output_with_replies, moonterm_terminal_free,
+    moonterm_terminal_set_protocol_replies_enabled, moonterm_terminal_snapshot_decode,
+    moonterm_terminal_snapshot_encode,
 };
 
-struct Terminal(*mut TermyFfiTerminal);
+struct Terminal(*mut MoonTermFfiTerminal);
 
 impl Terminal {
     fn display() -> Self {
         let mut terminal = std::ptr::null_mut();
-        let status = unsafe { termy_display_terminal_new(termy_size_default(), &mut terminal) };
-        assert_eq!(status, TermyFfiStatus::Ok);
+        let status = unsafe { moonterm_display_terminal_new(moonterm_size_default(), &mut terminal) };
+        assert_eq!(status, MoonTermFfiStatus::Ok);
         Self(terminal)
     }
 
     fn feed(&self, bytes: &[u8]) -> Vec<u8> {
-        let mut replies = TermyFfiBytes::default();
+        let mut replies = MoonTermFfiBytes::default();
         let status = unsafe {
-            termy_terminal_feed_output_with_replies(
+            moonterm_terminal_feed_output_with_replies(
                 self.0,
                 bytes.as_ptr(),
                 bytes.len(),
                 &mut replies,
             )
         };
-        assert_eq!(status, TermyFfiStatus::Ok);
+        assert_eq!(status, MoonTermFfiStatus::Ok);
         take(replies)
     }
 
     fn snapshot(&self) -> Vec<u8> {
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_terminal_snapshot_encode(self.0, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_snapshot_encode(self.0, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         take(bytes)
     }
@@ -44,16 +44,16 @@ impl Terminal {
 
 impl Drop for Terminal {
     fn drop(&mut self) {
-        unsafe { termy_terminal_free(self.0) };
+        unsafe { moonterm_terminal_free(self.0) };
     }
 }
 
-fn take(bytes: TermyFfiBytes) -> Vec<u8> {
+fn take(bytes: MoonTermFfiBytes) -> Vec<u8> {
     if bytes.ptr.is_null() {
         return Vec::new();
     }
     let out = unsafe { std::slice::from_raw_parts(bytes.ptr, bytes.len) }.to_vec();
-    unsafe { termy_buffer_free(bytes) };
+    unsafe { moonterm_buffer_free(bytes) };
     out
 }
 
@@ -73,8 +73,8 @@ fn replicas_drop_replies_without_changing_state() {
     let server = Terminal::display();
     let replica = Terminal::display();
     assert_eq!(
-        unsafe { termy_terminal_set_protocol_replies_enabled(replica.0, false) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_set_protocol_replies_enabled(replica.0, false) },
+        MoonTermFfiStatus::Ok
     );
     let stream = b"text\x1b[5n\x1b]10;?\x07\x1b[c\x1b[?2004h more";
     assert!(!server.feed(stream).is_empty());
@@ -91,11 +91,11 @@ fn snapshot_decode_continues_like_the_original() {
     let snapshot = server.snapshot();
     let mut decoded = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_terminal_snapshot_decode(snapshot.as_ptr(), snapshot.len(), &mut decoded) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_snapshot_decode(snapshot.as_ptr(), snapshot.len(), &mut decoded) },
+        MoonTermFfiStatus::Ok
     );
     let replica = Terminal(decoded);
-    unsafe { termy_terminal_set_protocol_replies_enabled(replica.0, false) };
+    unsafe { moonterm_terminal_set_protocol_replies_enabled(replica.0, false) };
     let tail = b"link\x1b]8;;\x07\x1b[?1049l\x1b[5n after";
     assert!(!server.feed(tail).is_empty());
     assert!(replica.feed(tail).is_empty());
@@ -103,8 +103,8 @@ fn snapshot_decode_continues_like_the_original() {
 
     let mut rejected = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_terminal_snapshot_decode(b"garbage".as_ptr(), 7, &mut rejected) },
-        TermyFfiStatus::InvalidSnapshot
+        unsafe { moonterm_terminal_snapshot_decode(b"garbage".as_ptr(), 7, &mut rejected) },
+        MoonTermFfiStatus::InvalidSnapshot
     );
     assert!(rejected.is_null());
 }

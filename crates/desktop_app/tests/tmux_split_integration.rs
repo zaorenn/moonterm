@@ -13,14 +13,14 @@ use std::time::{Duration, Instant};
 
 use support::tmux_harness::{tmux_preflight, tmux_test_binary, tmux_test_guard};
 
-use termy::terminal_ui::{
+use moonterm::terminal_ui::{
     PaneTerminal, TmuxClient, TmuxLaunchTarget, TmuxNotification, TmuxRuntimeConfig, TmuxSnapshot,
     TmuxWindowState,
 };
 
 const TEST_COLS: u16 = 149;
 const TEST_ROWS: u16 = 39;
-const TEST_SOCKET_NAME: &str = "termy";
+const TEST_SOCKET_NAME: &str = "moonterm";
 static PWD_MARKER_COUNTER: AtomicUsize = AtomicUsize::new(0);
 
 fn kill_test_server(binary: &str, tmux_tmpdir: &Path) {
@@ -256,7 +256,7 @@ fn strip_ansi_sequences(input: &str) -> String {
 fn assert_pane_pwd(client: &TmuxClient, pane_id: &str, expected_dir: &Path) {
     let expected = expected_dir.to_string_lossy().into_owned();
     let marker = format!(
-        "__termy_pwd_marker_{}__",
+        "__moonterm_pwd_marker_{}__",
         PWD_MARKER_COUNTER.fetch_add(1, Ordering::Relaxed)
     );
     client
@@ -725,7 +725,7 @@ fn repeated_reconnect_does_not_increase_client_count() {
         "final persistent client drop must detach all control clients"
     );
     assert!(
-        tmux_has_session(binary.as_str(), "termy"),
+        tmux_has_session(binary.as_str(), "moonterm"),
         "persistent session must remain after reconnect loop"
     );
 }
@@ -841,12 +841,12 @@ fn tmux_pane_queries_get_one_answer() {
     // The display terminal the desktop app keeps for this pane, fed and
     // drained as `process_tmux_terminal_events` does.
     let terminal = PaneTerminal::new(
-        termy_core::TerminalSize {
+        moonterm_core::TerminalSize {
             cols: pane.width,
             rows: pane.height,
-            ..termy_core::TerminalSize::default()
+            ..moonterm_core::TerminalSize::default()
         },
-        termy_core::TerminalOptions::default(),
+        moonterm_core::TerminalOptions::default(),
     );
 
     // Ask for device attributes and the cursor position with the tty raw,
@@ -857,11 +857,11 @@ fn tmux_pane_queries_get_one_answer() {
             pane.id.as_str(),
             b"stty raw -echo min 0 time 5; printf '\\033[c\\033[6n'; sleep 2; \
               r=$(dd bs=4096 count=1 2>/dev/null | od -An -tx1 | tr -d ' \\n'); \
-              stty sane; printf '%s<%s>\\n' TERMY''REPLIES \"$r\"\n",
+              stty sane; printf '%s<%s>\\n' MOONTERM''REPLIES \"$r\"\n",
         )
         .expect("send-input should succeed");
 
-    let marker = "TERMYREPLIES<";
+    let marker = "MOONTERMREPLIES<";
     let deadline = Instant::now() + Duration::from_secs(20);
     let mut output = Vec::new();
     let replies = loop {
@@ -895,7 +895,7 @@ fn tmux_pane_queries_get_one_answer() {
     };
 
     // tmux answers both queries itself, for the terminal it emulates, so
-    // the program must read exactly its two replies and nothing from Termy.
+    // the program must read exactly its two replies and nothing from MoonTerm.
     let replies = String::from_utf8_lossy(&replies).into_owned();
     let sequences = replies
         .split('\u{1b}')

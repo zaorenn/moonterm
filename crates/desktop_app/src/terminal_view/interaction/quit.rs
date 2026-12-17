@@ -228,7 +228,7 @@ impl TerminalView {
 
     fn close_warning_title(target: CloseRequestTarget) -> &'static str {
         match target {
-            CloseRequestTarget::Application => "Quit Termy?",
+            CloseRequestTarget::Application => "Quit MoonTerm?",
             CloseRequestTarget::WindowClose => "Close Window?",
             CloseRequestTarget::TabClose { .. } => "Close Tab?",
             CloseRequestTarget::WorkspaceDelete { .. } => "Delete Workspace?",

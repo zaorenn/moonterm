@@ -7,8 +7,8 @@ use std::{
     path::Path,
     time::{Duration, Instant},
 };
-use termy_core::multiplexer::{PaneLaunch, SessionClient, connect_or_start};
-use termy_core::*;
+use moonterm_core::multiplexer::{PaneLaunch, SessionClient, connect_or_start};
+use moonterm_core::*;
 
 mod clipboard;
 mod host;
@@ -25,8 +25,8 @@ impl Host {
     fn new() -> Self {
         let temp = tempfile::tempdir().unwrap();
         let root = temp.path().join("host");
-        let executable = std::env::var_os("TERMY_MUX_TEST_HOST_BINARY").map_or_else(
-            || Path::new(env!("CARGO_BIN_EXE_termy-session-host")).to_owned(),
+        let executable = std::env::var_os("MOONTERM_MUX_TEST_HOST_BINARY").map_or_else(
+            || Path::new(env!("CARGO_BIN_EXE_moonterm-session-host")).to_owned(),
             std::path::PathBuf::from,
         );
         let client = connect_or_start(&root, &executable).unwrap();

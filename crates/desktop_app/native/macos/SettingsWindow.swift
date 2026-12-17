@@ -1,7 +1,7 @@
 // Native macOS Settings window.
 //
 // Rust owns the settings model and every config write. This file only draws
-// the model it is handed as JSON (`termy_native_settings_show` / `_update`)
+// the model it is handed as JSON (`moonterm_native_settings_show` / `_update`)
 // and reports edits back through the C callback as small JSON events:
 //
 //   {"kind":"set","key":"font_size","value":"14"}
@@ -13,7 +13,7 @@
 import AppKit
 import SwiftUI
 
-public typealias TermySettingsCallback = @convention(c) (UnsafePointer<CChar>) -> Void
+public typealias MoonTermSettingsCallback = @convention(c) (UnsafePointer<CChar>) -> Void
 
 // MARK: - Model
 
@@ -25,7 +25,7 @@ struct SettingsPage: Decodable, Identifiable, Hashable {
     let id: String
     let title: String
     let symbol: String
-    /// Drawn by Termy's own Settings window; selecting it opens that window.
+    /// Drawn by MoonTerm's own Settings window; selecting it opens that window.
     let external: Bool
     let groups: [SettingsGroup]
     let themes: ThemesPageModel?
@@ -98,10 +98,10 @@ final class SettingsStore: ObservableObject {
     @Published var selection: String?
     /// The settings search; showing a page clears it.
     @Published var query = ""
-    private let callback: TermySettingsCallback
+    private let callback: MoonTermSettingsCallback
     private var pendingColors: [String: DispatchWorkItem] = [:]
 
-    init(model: SettingsModel, callback: @escaping TermySettingsCallback) {
+    init(model: SettingsModel, callback: @escaping MoonTermSettingsCallback) {
         self.model = model
         self.callback = callback
         self.selection = model.pages.first { !$0.external }?.id
@@ -170,7 +170,7 @@ struct SettingsRootView: View {
                         Label(page.title, systemImage: page.symbol).tag(page.id)
                     }
                 }
-                // Buttons, not selectable rows: these open Termy's own
+                // Buttons, not selectable rows: these open MoonTerm's own
                 // Settings window and never become the shown page.
                 Section("More") {
                     ForEach(store.externalPages) { page in
@@ -709,7 +709,7 @@ extension Color {
 
 // MARK: - Window
 
-/// Closes itself on Cmd-W. The main menu binds Cmd-W to Termy's "Close Pane
+/// Closes itself on Cmd-W. The main menu binds Cmd-W to MoonTerm's "Close Pane
 /// or Tab", which would act on a terminal window instead.
 final class SettingsNSWindow: NSWindow {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
@@ -728,7 +728,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     let window: NSWindow
     private var appearanceObservation: NSKeyValueObservation?
 
-    init(model: SettingsModel, callback: @escaping TermySettingsCallback) {
+    init(model: SettingsModel, callback: @escaping MoonTermSettingsCallback) {
         store = SettingsStore(model: model, callback: callback)
         window = SettingsNSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 780, height: 580),
@@ -740,14 +740,14 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         window.title = "Settings"
         window.isReleasedWhenClosed = false
         window.minSize = NSSize(width: 640, height: 420)
-        window.toolbar = NSToolbar(identifier: "TermySettings")
+        window.toolbar = NSToolbar(identifier: "MoonTermSettings")
         window.toolbarStyle = .unified
         window.contentViewController = NSHostingController(rootView: SettingsRootView(store: store))
         window.delegate = self
-        if !window.setFrameUsingName("TermySettings") {
+        if !window.setFrameUsingName("MoonTermSettings") {
             window.center()
         }
-        window.setFrameAutosaveName("TermySettings")
+        window.setFrameAutosaveName("MoonTermSettings")
         // Colors and the Themes page depend on the system appearance.
         appearanceObservation = window.observe(\.effectiveAppearance) { [weak self] _, _ in
             DispatchQueue.main.async { self?.store.requestRefresh() }
@@ -769,15 +769,15 @@ private func decodeModel(_ json: UnsafePointer<CChar>) -> SettingsModel? {
     do {
         return try decoder.decode(SettingsModel.self, from: data)
     } catch {
-        NSLog("Termy: invalid native settings model: \(error)")
+        NSLog("MoonTerm: invalid native settings model: \(error)")
         return nil
     }
 }
 
 // MARK: - C entry points
 
-@_cdecl("termy_native_settings_supported")
-public func termyNativeSettingsSupported() -> Bool {
+@_cdecl("moonterm_native_settings_supported")
+public func moontermNativeSettingsSupported() -> Bool {
     if #available(macOS 13.0, *) {
         return true
     }
@@ -785,11 +785,11 @@ public func termyNativeSettingsSupported() -> Bool {
 }
 
 /// Show (or raise) the window with `model`, on `section` when it is not null.
-@_cdecl("termy_native_settings_show")
-public func termyNativeSettingsShow(
+@_cdecl("moonterm_native_settings_show")
+public func moontermNativeSettingsShow(
     _ model: UnsafePointer<CChar>,
     _ section: UnsafePointer<CChar>?,
-    _ callback: @escaping TermySettingsCallback
+    _ callback: @escaping MoonTermSettingsCallback
 ) {
     guard #available(macOS 13.0, *), let model = decodeModel(model) else { return }
     let controller: SettingsWindowController
@@ -808,8 +808,8 @@ public func termyNativeSettingsShow(
 }
 
 /// Replace the shown model, after a config change.
-@_cdecl("termy_native_settings_update")
-public func termyNativeSettingsUpdate(_ model: UnsafePointer<CChar>) {
+@_cdecl("moonterm_native_settings_update")
+public func moontermNativeSettingsUpdate(_ model: UnsafePointer<CChar>) {
     guard #available(macOS 13.0, *),
         let controller = activeController as? SettingsWindowController,
         let model = decodeModel(model)
@@ -817,8 +817,8 @@ public func termyNativeSettingsUpdate(_ model: UnsafePointer<CChar>) {
     controller.store.model = model
 }
 
-@_cdecl("termy_native_settings_is_visible")
-public func termyNativeSettingsIsVisible() -> Bool {
+@_cdecl("moonterm_native_settings_is_visible")
+public func moontermNativeSettingsIsVisible() -> Bool {
     guard #available(macOS 13.0, *),
         let controller = activeController as? SettingsWindowController
     else { return false }
@@ -826,8 +826,8 @@ public func termyNativeSettingsIsVisible() -> Bool {
     return controller.window.isVisible || controller.window.isMiniaturized
 }
 
-@_cdecl("termy_native_settings_close")
-public func termyNativeSettingsClose() {
+@_cdecl("moonterm_native_settings_close")
+public func moontermNativeSettingsClose() {
     guard #available(macOS 13.0, *),
         let controller = activeController as? SettingsWindowController
     else { return }

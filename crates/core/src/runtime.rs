@@ -4,8 +4,8 @@ pub use crate::launch_policy::{
 };
 
 use crate::frame::{
-    TerminalRenderDamageSnapshot, TerminalRenderRead, TerminalViewportMetadata, TermyFrame,
-    TermyFrameUpdate,
+    TerminalRenderDamageSnapshot, TerminalRenderRead, TerminalViewportMetadata, MoonTermFrame,
+    MoonTermFrameUpdate,
 };
 use crate::keyboard::TerminalKeyboardMode;
 use crate::kitty_graphics::KittyGraphicsRenderPlacement;
@@ -16,7 +16,7 @@ use crate::path_env::normalized_path_env;
 use crate::protocol::{
     TerminalClipboardLocation, TerminalProtocolReplies, TerminalQueryColors, TerminalReplyHost,
 };
-use crate::search::{TermySearchMatch, TermySearchOptions, TermySharedSearchMatch};
+use crate::search::{MoonTermSearchMatch, MoonTermSearchOptions, MoonTermSharedSearchMatch};
 use crate::shell_integration::ProgressState;
 use flume::Sender;
 use std::{
@@ -33,7 +33,7 @@ pub struct TabTitleShellIntegration {
     pub explicit_prefix: String,
 }
 
-const TERMY_TERM_PROGRAM: &str = "termy";
+const MOONTERM_TERM_PROGRAM: &str = "moonterm";
 const GHOSTTY_COMPAT_TERM_PROGRAM: &str = "ghostty";
 const GHOSTTY_COMPAT_TERM_PROGRAM_VERSION: &str = "1.2.0";
 
@@ -493,13 +493,13 @@ pub(crate) fn terminal_environment_overrides_in(
         }
         // No TERM_PROGRAM_VERSION: the engine only knows its own crate
         // version, not the app's, and an inherited one is scrubbed.
-        TermProgram::Termy => {
-            env_overrides.insert("TERM_PROGRAM".to_string(), TERMY_TERM_PROGRAM.to_string());
+        TermProgram::MoonTerm => {
+            env_overrides.insert("TERM_PROGRAM".to_string(), MOONTERM_TERM_PROGRAM.to_string());
         }
     }
     env_overrides.insert(
-        "TERMY_TERM_PROGRAM".to_string(),
-        TERMY_TERM_PROGRAM.to_string(),
+        "MOONTERM_TERM_PROGRAM".to_string(),
+        MOONTERM_TERM_PROGRAM.to_string(),
     );
 
     // Sorted so that names colliding case-insensitively on Windows (`PATH`
@@ -528,7 +528,7 @@ pub(crate) fn terminal_environment_overrides_in(
 
     let shell_integration_enabled = shell_integration.is_some_and(|cfg| cfg.enabled);
     env_overrides.insert(
-        "TERMY_SHELL_INTEGRATION".to_string(),
+        "MOONTERM_SHELL_INTEGRATION".to_string(),
         if shell_integration_enabled { "1" } else { "0" }.to_string(),
     );
 
@@ -538,8 +538,8 @@ pub(crate) fn terminal_environment_overrides_in(
                 let trimmed = cfg.explicit_prefix.trim();
                 (!trimmed.is_empty()).then_some(trimmed)
             })
-            .unwrap_or("termy:tab:");
-        env_overrides.insert("TERMY_TAB_TITLE_PREFIX".to_string(), prefix.to_string());
+            .unwrap_or("moonterm:tab:");
+        env_overrides.insert("MOONTERM_TAB_TITLE_PREFIX".to_string(), prefix.to_string());
     }
 
     env_overrides
@@ -574,7 +574,7 @@ fn apply_utf8_locale_overrides(
 pub fn resolve_working_directory_path(configured: Option<&str>) -> Option<std::path::PathBuf> {
     let configured = configured?;
     // An absolute directory is taken as it is, so a name with surrounding
-    // spaces that a client already resolved survives (`termy mux create`).
+    // spaces that a client already resolved survives (`moonterm mux create`).
     let path = Path::new(configured);
     if path.is_absolute() && path.is_dir() {
         return Some(path.to_owned());
@@ -785,7 +785,7 @@ impl TerminalSearcher {
     /// its text in chunks, releasing the engine lock between them, so output
     /// keeps parsing; a session-host pane asks the host on a connection of
     /// its own.
-    pub fn search(&self, query: &str, options: TermySearchOptions) -> Vec<TermySharedSearchMatch> {
+    pub fn search(&self, query: &str, options: MoonTermSearchOptions) -> Vec<MoonTermSharedSearchMatch> {
         match &self.0 {
             SearcherBackend::Local(searcher) => searcher.search(query, options),
             SearcherBackend::Remote(transport) => {
@@ -885,7 +885,7 @@ impl Terminal {
     }
 
     /// Like [`Self::new_with_launch_and_wakeup_notifier`], but the child starts
-    /// from `environment` instead of this process's environment. Termy's own
+    /// from `environment` instead of this process's environment. MoonTerm's own
     /// terminal variables and the configured ones still apply on top, and the
     /// default shell, PATH and locale are read from `environment`.
     pub fn new_with_launch_in_environment(
@@ -1173,11 +1173,11 @@ impl Terminal {
         self.backend.palette()
     }
 
-    pub fn snapshot(&self) -> TermyFrame {
+    pub fn snapshot(&self) -> MoonTermFrame {
         self.backend.snapshot()
     }
 
-    pub fn frame_update(&self, force_full: bool) -> TermyFrameUpdate {
+    pub fn frame_update(&self, force_full: bool) -> MoonTermFrameUpdate {
         self.backend.frame_update(force_full)
     }
 
@@ -1189,7 +1189,7 @@ impl Terminal {
     pub fn frame_update_with_scrolls(
         &self,
         force_full: bool,
-    ) -> (TermyFrameUpdate, Vec<crate::TerminalViewportScroll>) {
+    ) -> (MoonTermFrameUpdate, Vec<crate::TerminalViewportScroll>) {
         self.backend.frame_update_with_scrolls(force_full)
     }
 
@@ -1277,19 +1277,19 @@ impl Terminal {
             .visit_line_cells(requested_first, requested_last, visitor)
     }
 
-    pub fn search(&self, query: &str) -> Vec<TermySearchMatch> {
+    pub fn search(&self, query: &str) -> Vec<MoonTermSearchMatch> {
         self.backend.search(query)
     }
 
     pub fn search_with_options(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSearchMatch> {
         self.backend.search_with_options(query, options)
     }
 
-    pub fn search_shared(&self, query: &str) -> Vec<TermySharedSearchMatch> {
+    pub fn search_shared(&self, query: &str) -> Vec<MoonTermSharedSearchMatch> {
         self.backend.search_shared(query)
     }
 
@@ -1301,8 +1301,8 @@ impl Terminal {
     pub fn search_shared_with_options(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySharedSearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSharedSearchMatch> {
         self.backend.search_shared_with_options(query, options)
     }
 

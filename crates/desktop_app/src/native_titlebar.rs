@@ -1,4 +1,4 @@
-//! Keeps the window manager's titlebar in step with the Termy theme.
+//! Keeps the window manager's titlebar in step with the MoonTerm theme.
 //!
 //! Linux windows use server-side decorations, so the window manager draws the
 //! titlebar in the desktop theme. On X11 (including XWayland) we hint the
@@ -12,7 +12,7 @@
 //!
 //! On Windows DWM draws the window frame (and the caption of windows that keep
 //! the OS titlebar). It follows the system light/dark setting by default; we
-//! switch it to match the Termy theme instead and paint the caption in the
+//! switch it to match the MoonTerm theme instead and paint the caption in the
 //! theme background. The window title also tracks the active tab there, so
 //! the taskbar and Alt+Tab show something useful.
 //!
@@ -66,8 +66,8 @@ fn kde_color_scheme(background: Rgb8, foreground: Rgb8) -> String {
     let foreground = format(foreground);
     format!(
         "[General]\n\
-         ColorScheme=Termy\n\
-         Name=Termy\n\
+         ColorScheme=MoonTerm\n\
+         Name=MoonTerm\n\
          \n\
          [Colors:Header]\n\
          BackgroundNormal={background}\n\
@@ -212,7 +212,7 @@ mod linux {
     fn write_kde_color_scheme(background: Rgb8, foreground: Rgb8) -> std::io::Result<PathBuf> {
         let directory = dirs::cache_dir()
             .ok_or_else(|| std::io::Error::other("no cache directory"))?
-            .join("termy")
+            .join("moonterm")
             .join("titlebar-color-schemes");
         let hex = |[r, g, b]: Rgb8| format!("{r:02x}{g:02x}{b:02x}");
         let path = directory.join(format!("{}-{}.colors", hex(background), hex(foreground)));
@@ -236,7 +236,7 @@ mod windows_frame {
 
     /// GPUI resets the DWM frame to the system theme whenever the system
     /// setting changes, so that setting is polled (at most this often) to
-    /// notice and re-apply the Termy theme.
+    /// notice and re-apply the MoonTerm theme.
     const SYSTEM_THEME_POLL_INTERVAL: Duration = Duration::from_secs(1);
 
     pub(crate) struct NativeTitlebarTheme {

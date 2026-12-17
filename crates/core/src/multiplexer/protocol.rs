@@ -43,14 +43,14 @@ pub(crate) const MAX_MESSAGE_BYTES: u64 =
 /// unreleased change already did) and update this value. It changed
 /// without a bump once, for the additive `PromptMarks` exception described
 /// at [`VERSION`].
-pub(crate) const WIRE_FINGERPRINT: u64 = 0x716e_1e74_ed8e_f347;
+pub(crate) const WIRE_FINGERPRINT: u64 = 0xcfb6_5640_184c_d17e;
 
 /// Identifies the build that wrote `endpoint.json`. A client logs a warning
 /// when it differs from its own under the same [`VERSION`], which points at
 /// a wire change that missed a [`VERSION`] bump.
 pub(crate) fn build_id() -> String {
     format!(
-        "termy_core {} wire {WIRE_FINGERPRINT:016x}",
+        "moonterm_core {} wire {WIRE_FINGERPRINT:016x}",
         env!("CARGO_PKG_VERSION")
     )
 }
@@ -66,8 +66,8 @@ pub struct PaneLaunch {
     pub launch: Option<TerminalLaunch>,
     /// The environment the pane's program starts from, like a local tab
     /// started by this client: normally [`PaneLaunch::client_environment`].
-    /// Termy's terminal variables, `config.environment` and `TERMY_MUX_DIR`
-    /// and `TERMY_MUX_PANE` apply on top. `None`, for clients that do not
+    /// MoonTerm's terminal variables, `config.environment` and `MOONTERM_MUX_DIR`
+    /// and `MOONTERM_MUX_PANE` apply on top. `None`, for clients that do not
     /// send one, starts from the host's own environment, which holds only the
     /// login session's variables.
     pub environment: Option<Vec<(String, String)>>,
@@ -337,8 +337,8 @@ pub(crate) enum Update {
     HostShutdown,
 }
 
-const HOST_PROOF_LABEL: &[u8] = b"termy-multiplexer host proof v1";
-const CLIENT_PROOF_LABEL: &[u8] = b"termy-multiplexer client proof v1";
+const HOST_PROOF_LABEL: &[u8] = b"moonterm-multiplexer host proof v1";
+const CLIENT_PROOF_LABEL: &[u8] = b"moonterm-multiplexer client proof v1";
 
 /// The host's answer to a client nonce: HMAC-SHA256 keyed by the token.
 pub(crate) fn host_proof(

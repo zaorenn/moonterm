@@ -38,7 +38,7 @@ impl TerminalView {
         if !runtime_uses_tmux {
             // When native runtime is active we must still discover persistent managed
             // sessions on the dedicated socket, otherwise detach->reattach can miss them.
-            return vec![TmuxSocketTarget::DedicatedTermy, TmuxSocketTarget::Default];
+            return vec![TmuxSocketTarget::DedicatedMoonTerm, TmuxSocketTarget::Default];
         }
 
         let Some(launch) = launch else {
@@ -46,7 +46,7 @@ impl TerminalView {
         };
 
         match launch {
-            TmuxLaunchTarget::Managed { .. } => vec![TmuxSocketTarget::DedicatedTermy],
+            TmuxLaunchTarget::Managed { .. } => vec![TmuxSocketTarget::DedicatedMoonTerm],
             TmuxLaunchTarget::Session { socket, .. } => vec![socket.clone()],
         }
     }
@@ -84,7 +84,7 @@ impl TerminalView {
 
     fn tmux_socket_target_display_name(socket_target: &TmuxSocketTarget) -> String {
         match socket_target {
-            TmuxSocketTarget::DedicatedTermy => "termy".to_string(),
+            TmuxSocketTarget::DedicatedMoonTerm => "moonterm".to_string(),
             TmuxSocketTarget::Default => "default".to_string(),
             TmuxSocketTarget::Named(name) => name.clone(),
         }
@@ -390,7 +390,7 @@ mod tests {
     fn native_session_palette_prioritizes_managed_socket_discovery_order() {
         assert_eq!(
             TerminalView::tmux_socket_targets_for_session_palette_for_launch(false, None),
-            vec![TmuxSocketTarget::DedicatedTermy, TmuxSocketTarget::Default]
+            vec![TmuxSocketTarget::DedicatedMoonTerm, TmuxSocketTarget::Default]
         );
     }
 
@@ -401,7 +401,7 @@ mod tests {
                 true,
                 Some(&TmuxLaunchTarget::Managed { persistence: true }),
             ),
-            vec![TmuxSocketTarget::DedicatedTermy]
+            vec![TmuxSocketTarget::DedicatedMoonTerm]
         );
         assert_eq!(
             TerminalView::tmux_socket_targets_for_session_palette_for_launch(

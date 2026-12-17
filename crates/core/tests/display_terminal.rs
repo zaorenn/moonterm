@@ -1,37 +1,37 @@
 //! Verifies the display-only terminal (no PTY) used for tmux control-mode panes:
-//! bytes fed via `termy_terminal_feed_output` land in the grid and are readable
+//! bytes fed via `moonterm_terminal_feed_output` land in the grid and are readable
 //! through the normal snapshot/render FFI.
 
-use termy_core::ffi::{
-    TermyFfiConfig, TermyFfiFrame, TermyFfiKittyGraphicsBatch, TermyFfiRenderConfig,
-    TermyFfiStatus, TermyFfiTerminal, termy_config_free, termy_config_from_contents,
-    termy_config_render_config_for_appearance, termy_display_terminal_new, termy_frame_free,
-    termy_kitty_graphics_batch_free, termy_render_config_free, termy_size_default,
-    termy_terminal_apply_config_colors_for_appearance, termy_terminal_feed_output,
-    termy_terminal_free, termy_terminal_kitty_graphics_placements,
-    termy_terminal_kitty_graphics_revision, termy_terminal_snapshot,
+use moonterm_core::ffi::{
+    MoonTermFfiConfig, MoonTermFfiFrame, MoonTermFfiKittyGraphicsBatch, MoonTermFfiRenderConfig,
+    MoonTermFfiStatus, MoonTermFfiTerminal, moonterm_config_free, moonterm_config_from_contents,
+    moonterm_config_render_config_for_appearance, moonterm_display_terminal_new, moonterm_frame_free,
+    moonterm_kitty_graphics_batch_free, moonterm_render_config_free, moonterm_size_default,
+    moonterm_terminal_apply_config_colors_for_appearance, moonterm_terminal_feed_output,
+    moonterm_terminal_free, moonterm_terminal_kitty_graphics_placements,
+    moonterm_terminal_kitty_graphics_revision, moonterm_terminal_snapshot,
 };
 
 #[test]
 fn display_terminal_feed_output_lands_in_grid() {
-    let size = termy_size_default();
-    let mut terminal: *mut TermyFfiTerminal = std::ptr::null_mut();
+    let size = moonterm_size_default();
+    let mut terminal: *mut MoonTermFfiTerminal = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_display_terminal_new(size, &mut terminal) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+        MoonTermFfiStatus::Ok
     );
     assert!(!terminal.is_null());
 
     let text = b"hello world";
     assert_eq!(
-        unsafe { termy_terminal_feed_output(terminal, text.as_ptr(), text.len()) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_feed_output(terminal, text.as_ptr(), text.len()) },
+        MoonTermFfiStatus::Ok
     );
 
-    let mut frame: TermyFfiFrame = unsafe { std::mem::zeroed() };
+    let mut frame: MoonTermFfiFrame = unsafe { std::mem::zeroed() };
     assert_eq!(
-        unsafe { termy_terminal_snapshot(terminal, &mut frame) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_snapshot(terminal, &mut frame) },
+        MoonTermFfiStatus::Ok
     );
 
     let cells = unsafe { std::slice::from_raw_parts(frame.cells_ptr, frame.cells_len) };
@@ -45,29 +45,29 @@ fn display_terminal_feed_output_lands_in_grid() {
         "expected fed text in grid, got: {rendered:?}"
     );
 
-    unsafe { termy_frame_free(&mut frame) };
-    unsafe { termy_terminal_free(terminal) };
+    unsafe { moonterm_frame_free(&mut frame) };
+    unsafe { moonterm_terminal_free(terminal) };
 }
 
 #[test]
 fn display_terminal_preserves_sgr_text_attributes() {
-    let size = termy_size_default();
-    let mut terminal: *mut TermyFfiTerminal = std::ptr::null_mut();
+    let size = moonterm_size_default();
+    let mut terminal: *mut MoonTermFfiTerminal = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_display_terminal_new(size, &mut terminal) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+        MoonTermFfiStatus::Ok
     );
 
     let text = b"\x1b[3mI\x1b[0m\x1b[4mU\x1b[0m\x1b[9mS\x1b[0m";
     assert_eq!(
-        unsafe { termy_terminal_feed_output(terminal, text.as_ptr(), text.len()) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_feed_output(terminal, text.as_ptr(), text.len()) },
+        MoonTermFfiStatus::Ok
     );
 
-    let mut frame = TermyFfiFrame::default();
+    let mut frame = MoonTermFfiFrame::default();
     assert_eq!(
-        unsafe { termy_terminal_snapshot(terminal, &mut frame) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_snapshot(terminal, &mut frame) },
+        MoonTermFfiStatus::Ok
     );
 
     let cells = unsafe { std::slice::from_raw_parts(frame.cells_ptr, frame.cells_len) };
@@ -81,28 +81,28 @@ fn display_terminal_preserves_sgr_text_attributes() {
     assert!(!cells[2].underline);
     assert!(cells[2].strikethrough);
 
-    assert_eq!(unsafe { termy_frame_free(&mut frame) }, TermyFfiStatus::Ok);
-    assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_frame_free(&mut frame) }, MoonTermFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
 }
 
 #[test]
 fn display_terminal_palette_tracks_requested_system_appearance() {
-    let contents = b"theme_mode = system\ntheme_light = termy-light\ntheme_dark = termy\n";
-    let mut config: *mut TermyFfiConfig = std::ptr::null_mut();
+    let contents = b"theme_mode = system\ntheme_light = moonterm-light\ntheme_dark = moonterm\n";
+    let mut config: *mut MoonTermFfiConfig = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
+        MoonTermFfiStatus::Ok
     );
 
-    let mut light = TermyFfiRenderConfig::default();
-    let mut dark = TermyFfiRenderConfig::default();
+    let mut light = MoonTermFfiRenderConfig::default();
+    let mut dark = MoonTermFfiRenderConfig::default();
     assert_eq!(
-        unsafe { termy_config_render_config_for_appearance(config, 0, &mut light) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_config_render_config_for_appearance(config, 0, &mut light) },
+        MoonTermFfiStatus::Ok
     );
     assert_eq!(
-        unsafe { termy_config_render_config_for_appearance(config, 1, &mut dark) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_config_render_config_for_appearance(config, 1, &mut dark) },
+        MoonTermFfiStatus::Ok
     );
     assert_ne!(light.background, dark.background);
     assert_eq!(
@@ -114,95 +114,95 @@ fn display_terminal_palette_tracks_requested_system_appearance() {
         (0x0B, 0x10, 0x20)
     );
 
-    let size = termy_size_default();
-    let mut terminal: *mut TermyFfiTerminal = std::ptr::null_mut();
+    let size = moonterm_size_default();
+    let mut terminal: *mut MoonTermFfiTerminal = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_display_terminal_new(size, &mut terminal) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+        MoonTermFfiStatus::Ok
     );
 
     assert_eq!(
-        unsafe { termy_terminal_apply_config_colors_for_appearance(terminal, config, 0) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_apply_config_colors_for_appearance(terminal, config, 0) },
+        MoonTermFfiStatus::Ok
     );
-    let mut frame = TermyFfiFrame::default();
+    let mut frame = MoonTermFfiFrame::default();
     assert_eq!(
-        unsafe { termy_terminal_snapshot(terminal, &mut frame) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_snapshot(terminal, &mut frame) },
+        MoonTermFfiStatus::Ok
     );
     let cells = unsafe { std::slice::from_raw_parts(frame.cells_ptr, frame.cells_len) };
     assert_eq!(cells[0].fg, light.foreground);
     assert_eq!(cells[0].bg, light.background);
-    assert_eq!(unsafe { termy_frame_free(&mut frame) }, TermyFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_frame_free(&mut frame) }, MoonTermFfiStatus::Ok);
 
     assert_eq!(
-        unsafe { termy_terminal_apply_config_colors_for_appearance(terminal, config, 1) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_apply_config_colors_for_appearance(terminal, config, 1) },
+        MoonTermFfiStatus::Ok
     );
     assert_eq!(
-        unsafe { termy_terminal_snapshot(terminal, &mut frame) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_snapshot(terminal, &mut frame) },
+        MoonTermFfiStatus::Ok
     );
     let cells = unsafe { std::slice::from_raw_parts(frame.cells_ptr, frame.cells_len) };
     assert_eq!(cells[0].fg, dark.foreground);
     assert_eq!(cells[0].bg, dark.background);
 
-    assert_eq!(unsafe { termy_frame_free(&mut frame) }, TermyFfiStatus::Ok);
-    assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_frame_free(&mut frame) }, MoonTermFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     assert_eq!(
-        unsafe { termy_render_config_free(&mut light) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_render_config_free(&mut light) },
+        MoonTermFfiStatus::Ok
     );
     assert_eq!(
-        unsafe { termy_render_config_free(&mut dark) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_render_config_free(&mut dark) },
+        MoonTermFfiStatus::Ok
     );
-    assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
 }
 
 #[test]
 fn display_terminal_write_is_noop_without_pty() {
     // A display terminal has no PTY; write must not panic or send anywhere.
-    let size = termy_size_default();
-    let mut terminal: *mut TermyFfiTerminal = std::ptr::null_mut();
+    let size = moonterm_size_default();
+    let mut terminal: *mut MoonTermFfiTerminal = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_display_terminal_new(size, &mut terminal) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+        MoonTermFfiStatus::Ok
     );
     let input = b"ignored";
     assert_eq!(
-        unsafe { termy_core::ffi::termy_terminal_write(terminal, input.as_ptr(), input.len()) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_core::ffi::moonterm_terminal_write(terminal, input.as_ptr(), input.len()) },
+        MoonTermFfiStatus::Ok
     );
-    unsafe { termy_terminal_free(terminal) };
+    unsafe { moonterm_terminal_free(terminal) };
 }
 
 #[test]
 fn display_terminal_exposes_kitty_graphics_placements() {
-    let size = termy_size_default();
-    let mut terminal: *mut TermyFfiTerminal = std::ptr::null_mut();
+    let size = moonterm_size_default();
+    let mut terminal: *mut MoonTermFfiTerminal = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_display_terminal_new(size, &mut terminal) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+        MoonTermFfiStatus::Ok
     );
 
     let command = b"\x1b_Ga=T,f=32,s=1,v=1,i=77,c=2,r=3;AQID/w==\x1b\\";
     assert_eq!(
-        unsafe { termy_terminal_feed_output(terminal, command.as_ptr(), command.len()) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_feed_output(terminal, command.as_ptr(), command.len()) },
+        MoonTermFfiStatus::Ok
     );
 
     let mut revision = 0;
     assert_eq!(
-        unsafe { termy_terminal_kitty_graphics_revision(terminal, &mut revision) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_kitty_graphics_revision(terminal, &mut revision) },
+        MoonTermFfiStatus::Ok
     );
     assert!(revision > 0);
 
-    let mut batch = TermyFfiKittyGraphicsBatch::default();
+    let mut batch = MoonTermFfiKittyGraphicsBatch::default();
     assert_eq!(
-        unsafe { termy_terminal_kitty_graphics_placements(terminal, &mut batch) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_kitty_graphics_placements(terminal, &mut batch) },
+        MoonTermFfiStatus::Ok
     );
     assert_eq!(batch.revision, revision);
     let placements =
@@ -215,30 +215,30 @@ fn display_terminal_exposes_kitty_graphics_placements() {
     assert!(png.starts_with(b"\x89PNG"));
 
     assert_eq!(
-        unsafe { termy_kitty_graphics_batch_free(&mut batch) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_kitty_graphics_batch_free(&mut batch) },
+        MoonTermFfiStatus::Ok
     );
-    assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
 }
 
 #[test]
 fn display_terminal_marks_wide_character_spacer_cells() {
-    let size = termy_size_default();
-    let mut terminal: *mut TermyFfiTerminal = std::ptr::null_mut();
+    let size = moonterm_size_default();
+    let mut terminal: *mut MoonTermFfiTerminal = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_display_terminal_new(size, &mut terminal) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+        MoonTermFfiStatus::Ok
     );
 
     let text = "A界B".as_bytes();
     assert_eq!(
-        unsafe { termy_terminal_feed_output(terminal, text.as_ptr(), text.len()) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_feed_output(terminal, text.as_ptr(), text.len()) },
+        MoonTermFfiStatus::Ok
     );
-    let mut frame: TermyFfiFrame = unsafe { std::mem::zeroed() };
+    let mut frame: MoonTermFfiFrame = unsafe { std::mem::zeroed() };
     assert_eq!(
-        unsafe { termy_terminal_snapshot(terminal, &mut frame) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_snapshot(terminal, &mut frame) },
+        MoonTermFfiStatus::Ok
     );
 
     let cells = unsafe { std::slice::from_raw_parts(frame.cells_ptr, frame.cells_len) };
@@ -249,6 +249,6 @@ fn display_terminal_marks_wide_character_spacer_cells() {
     assert!(!cells[2].render_text);
     assert_eq!(cells[3].codepoint, 'B' as u32);
 
-    unsafe { termy_frame_free(&mut frame) };
-    unsafe { termy_terminal_free(terminal) };
+    unsafe { moonterm_frame_free(&mut frame) };
+    unsafe { moonterm_terminal_free(terminal) };
 }

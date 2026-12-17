@@ -14,7 +14,7 @@ impl Terminal {
 }
 
 impl TerminalView {
-    pub(super) fn multiplexer_client(&self) -> Option<&termy_core::multiplexer::SessionClient> {
+    pub(super) fn multiplexer_client(&self) -> Option<&moonterm_core::multiplexer::SessionClient> {
         self.multiplexer.as_ref().map(|window| window.client())
     }
 
@@ -42,16 +42,16 @@ impl TerminalView {
     /// only when a host runs (`host_running`).
     pub(super) fn multiplexer_setting_toast(enabled: bool, host_running: bool) -> &'static str {
         if enabled || !host_running {
-            "Built-in multiplexer setting saved. Restart Termy to apply it."
+            "Built-in multiplexer setting saved. Restart MoonTerm to apply it."
         } else {
-            "Built-in multiplexer turned off. Restart Termy to apply it. Its background \
-             sessions keep running until you run `termy mux shutdown`."
+            "Built-in multiplexer turned off. Restart MoonTerm to apply it. Its background \
+             sessions keep running until you run `moonterm mux shutdown`."
         }
     }
 
     pub(super) fn multiplexer_host_is_running() -> bool {
-        termy_core::multiplexer::default_root()
-            .is_some_and(|root| termy_core::multiplexer::host_is_running(&root))
+        moonterm_core::multiplexer::default_root()
+            .is_some_and(|root| moonterm_core::multiplexer::host_is_running(&root))
     }
 
     /// `true` while the SQLite session store still counts as not imported
@@ -192,7 +192,7 @@ mod import_tests {
         StoredSession {
             active_workspace: 0,
             zoom_steps: 0,
-            workspaces: vec![termy_core::session_model::StoredWorkspace {
+            workspaces: vec![moonterm_core::session_model::StoredWorkspace {
                 name: "Local".into(),
                 pinned: false,
                 active_tab: 0,
@@ -228,7 +228,7 @@ mod import_tests {
     #[test]
     fn turning_the_multiplexer_off_mentions_a_running_host_only() {
         let off = TerminalView::multiplexer_setting_toast(false, true);
-        assert!(off.contains("keep running") && off.contains("termy mux shutdown"));
+        assert!(off.contains("keep running") && off.contains("moonterm mux shutdown"));
         assert!(!TerminalView::multiplexer_setting_toast(false, false).contains("shutdown"));
         assert!(!TerminalView::multiplexer_setting_toast(true, true).contains("shutdown"));
     }

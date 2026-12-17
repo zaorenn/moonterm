@@ -1,4 +1,4 @@
-pub const OPEN_TAB_HERE_LABEL: &str = "Open new Termy tab here";
+pub const OPEN_TAB_HERE_LABEL: &str = "Open new MoonTerm tab here";
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -9,7 +9,7 @@ mod windows;
 
 use std::path::{Path, PathBuf};
 
-/// Register a file-manager action that opens a Termy tab in the selected folder.
+/// Register a file-manager action that opens a MoonTerm tab in the selected folder.
 ///
 /// Windows writes per-user Explorer verbs, unless the installer already
 /// registered machine-wide ones or this is a Cargo build. Linux installs
@@ -68,7 +68,7 @@ pub(crate) fn posix_single_quote(value: &str) -> String {
 
 /// `%V` is the folder, or `C:\` for a drive root. A bare `"%V"` would end a
 /// root's argument in `\"`, which Windows parses as an escaped quote, so the
-/// command appends `\.`; Termy strips it again when parsing the argument.
+/// command appends `\.`; MoonTerm strips it again when parsing the argument.
 #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
 pub(crate) fn explorer_open_tab_command(executable: &Path) -> String {
     format!(
@@ -115,21 +115,21 @@ mod tests {
 
     #[test]
     fn windows_command_passes_the_selected_folder() {
-        let command = explorer_open_tab_command(Path::new(r"C:\Program Files\Termy\termy.exe"));
+        let command = explorer_open_tab_command(Path::new(r"C:\Program Files\MoonTerm\moonterm.exe"));
         assert!(command.contains(r#"--working-directory "%V\.""#));
-        assert!(command.contains("termy.exe"));
+        assert!(command.contains("moonterm.exe"));
     }
 
     #[test]
     fn explorer_command_executable_reads_the_first_argument() {
-        let command = explorer_open_tab_command(Path::new(r"C:\Program Files\Termy\termy.exe"));
+        let command = explorer_open_tab_command(Path::new(r"C:\Program Files\MoonTerm\moonterm.exe"));
         assert_eq!(
             explorer_command_executable(&command),
-            Some(PathBuf::from(r"C:\Program Files\Termy\termy.exe"))
+            Some(PathBuf::from(r"C:\Program Files\MoonTerm\moonterm.exe"))
         );
         assert_eq!(
-            explorer_command_executable(r#"C:\Termy\termy.exe --working-directory "%V""#),
-            Some(PathBuf::from(r"C:\Termy\termy.exe"))
+            explorer_command_executable(r#"C:\MoonTerm\moonterm.exe --working-directory "%V""#),
+            Some(PathBuf::from(r"C:\MoonTerm\moonterm.exe"))
         );
         assert_eq!(explorer_command_executable("  "), None);
         assert_eq!(explorer_command_executable(r#""" --flag"#), None);
@@ -138,18 +138,18 @@ mod tests {
     #[test]
     fn cargo_build_output_is_not_an_installed_copy() {
         for path in [
-            r"C:\src\termy\target\debug\termy.exe",
-            r"C:\src\termy\target\release\termy.exe",
-            r"C:\src\termy\Target\x86_64-pc-windows-msvc\Release\termy.exe",
-            "/home/me/termy/target/debug/termy",
+            r"C:\src\moonterm\target\debug\moonterm.exe",
+            r"C:\src\moonterm\target\release\moonterm.exe",
+            r"C:\src\moonterm\Target\x86_64-pc-windows-msvc\Release\moonterm.exe",
+            "/home/me/moonterm/target/debug/moonterm",
         ] {
             assert!(is_cargo_build_output(Path::new(path)), "{path}");
         }
         for path in [
-            r"C:\Program Files\Termy\termy.exe",
-            r"C:\Users\me\AppData\Local\Programs\Termy\termy.exe",
-            r"C:\target\termy.exe",
-            r"C:\tools\release\termy.exe",
+            r"C:\Program Files\MoonTerm\moonterm.exe",
+            r"C:\Users\me\AppData\Local\Programs\MoonTerm\moonterm.exe",
+            r"C:\target\moonterm.exe",
+            r"C:\tools\release\moonterm.exe",
             r"C:\target\release.exe",
         ] {
             assert!(!is_cargo_build_output(Path::new(path)), "{path}");
@@ -161,8 +161,8 @@ mod tests {
         assert_eq!(posix_single_quote("/tmp/demo"), "'/tmp/demo'");
         assert_eq!(posix_single_quote("/tmp/it's here"), "'/tmp/it'\\''s here'");
         assert_eq!(
-            quoted_windows_path(Path::new(r"C:\Program Files\Termy\termy.exe")),
-            r#""C:\Program Files\Termy\termy.exe""#
+            quoted_windows_path(Path::new(r"C:\Program Files\MoonTerm\moonterm.exe")),
+            r#""C:\Program Files\MoonTerm\moonterm.exe""#
         );
     }
 }

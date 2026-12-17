@@ -1,4 +1,4 @@
-//! Adapts the independent parser/grid and native transport to Termy's public
+//! Adapts the independent parser/grid and native transport to MoonTerm's public
 //! terminal API. Renderer callbacks borrow one coherent engine state.
 
 use super::{
@@ -15,8 +15,8 @@ use crate::{
     TerminalPalette, TerminalQueryColors, TerminalRenderCell, TerminalRenderColor,
     TerminalRenderDamageSnapshot, TerminalRenderRead, TerminalRenderText, TerminalReplyHost,
     TerminalUnderlineStyle, TerminalViewportMetadata, TerminalViewportScroll,
-    TerminalViewportScrollDirection, TermyCell, TermyColor, TermyFrame, TermyFrameUpdate,
-    TermySearchMatch, TermySearchOptions, TermySharedSearchMatch,
+    TerminalViewportScrollDirection, MoonTermCell, MoonTermColor, MoonTermFrame, MoonTermFrameUpdate,
+    MoonTermSearchMatch, MoonTermSearchOptions, MoonTermSharedSearchMatch,
     kitty_graphics::KittyPreparedUpload,
     protocol::{KittyClipboardStep, TerminalClipboardRequest},
     search::search_lines_shared,
@@ -1044,7 +1044,7 @@ impl CustomBackend {
     pub(super) fn palette(&self) -> TerminalPalette {
         self.shared.state().palette()
     }
-    pub(super) fn snapshot(&self) -> TermyFrame {
+    pub(super) fn snapshot(&self) -> MoonTermFrame {
         let state = self.shared.state();
         let palette = state.palette();
         let mut cells =
@@ -1060,7 +1060,7 @@ impl CustomBackend {
                 },
             );
         }
-        TermyFrame {
+        MoonTermFrame {
             cols: state.size.cols,
             rows: state.size.rows,
             cells,
@@ -1069,7 +1069,7 @@ impl CustomBackend {
             history_size: state.engine.history_size(),
         }
     }
-    pub(super) fn frame_update(&self, force_full: bool) -> TermyFrameUpdate {
+    pub(super) fn frame_update(&self, force_full: bool) -> MoonTermFrameUpdate {
         self.frame_update_with_scrolls(force_full, false).0
     }
     /// With `replay_scrolls`, scrolls come back to be replayed on the frame
@@ -1079,7 +1079,7 @@ impl CustomBackend {
         &self,
         force_full: bool,
         replay_scrolls: bool,
-    ) -> (TermyFrameUpdate, Vec<TerminalViewportScroll>) {
+    ) -> (MoonTermFrameUpdate, Vec<TerminalViewportScroll>) {
         let mut state = self.shared.state();
         let mut update = state.take_damage(force_full);
         let cols = usize::from(state.size.cols);
@@ -1133,7 +1133,7 @@ impl CustomBackend {
                 },
             );
         }
-        let update = TermyFrameUpdate {
+        let update = MoonTermFrameUpdate {
             cols: state.size.cols,
             rows: state.size.rows,
             cells,
@@ -1156,27 +1156,27 @@ impl CustomBackend {
     pub(super) fn render_read(&self, force_full: bool) -> TerminalRenderRead {
         self.shared.state().render_read(force_full)
     }
-    pub(super) fn search(&self, query: &str) -> Vec<TermySearchMatch> {
-        self.search_with_options(query, TermySearchOptions::default())
+    pub(super) fn search(&self, query: &str) -> Vec<MoonTermSearchMatch> {
+        self.search_with_options(query, MoonTermSearchOptions::default())
     }
     pub(super) fn search_with_options(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSearchMatch> {
         self.search_shared_with_options(query, options)
             .into_iter()
             .map(Into::into)
             .collect()
     }
-    pub(super) fn search_shared(&self, query: &str) -> Vec<TermySharedSearchMatch> {
-        self.search_shared_with_options(query, TermySearchOptions::default())
+    pub(super) fn search_shared(&self, query: &str) -> Vec<MoonTermSharedSearchMatch> {
+        self.search_shared_with_options(query, MoonTermSearchOptions::default())
     }
     pub(super) fn search_shared_with_options(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySharedSearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSharedSearchMatch> {
         self.searcher().search(query, options)
     }
     /// A search that holds its own reference to the engine, so it may run on
@@ -1342,7 +1342,7 @@ fn resolve_color(
     color: TerminalRenderColor,
     palette: &TerminalPalette,
     fallback: TerminalQueryColors,
-) -> TermyColor {
+) -> MoonTermColor {
     let color = match color {
         TerminalRenderColor::Rgb(rgb) => rgb,
         TerminalRenderColor::Indexed(index) | TerminalRenderColor::DimIndexed(index) => {
@@ -1355,7 +1355,7 @@ fn resolve_color(
             .unwrap_or(fallback.foreground),
         _ => palette.foreground.unwrap_or(fallback.foreground),
     };
-    TermyColor {
+    MoonTermColor {
         r: color.r,
         g: color.g,
         b: color.b,
@@ -1393,8 +1393,8 @@ impl LocalSearcher {
     pub(crate) fn search(
         &self,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySharedSearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSharedSearchMatch> {
         if query.is_empty() {
             return Vec::new();
         }

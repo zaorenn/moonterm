@@ -124,7 +124,7 @@ impl TerminalView {
             |path| path.to_string_lossy().into_owned(),
         );
         let message = format!(
-            "Termy v{} | {}-{} | config: {}",
+            "MoonTerm v{} | {}-{} | config: {}",
             crate::APP_VERSION,
             std::env::consts::OS,
             std::env::consts::ARCH,
@@ -151,7 +151,7 @@ impl TerminalView {
     fn check_for_updates_action(&mut self, cx: &mut Context<Self>) {
         // Sparkle shows its own checking, result and install UI.
         if !crate::auto_update::sparkle::check_for_updates(cx) {
-            crate::ui::toast::info("Updates are not available in this build of Termy");
+            crate::ui::toast::info("Updates are not available in this build of MoonTerm");
             self.notify_overlay(cx);
         }
     }

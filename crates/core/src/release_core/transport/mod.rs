@@ -2,7 +2,7 @@ use std::time::Duration;
 
 pub mod github;
 
-pub const USER_AGENT: &str = "Termy-Updater/1.0";
+pub const USER_AGENT: &str = "MoonTerm-Updater/1.0";
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(15);
 /// Per read/write, not per request: a large installer download on a slow

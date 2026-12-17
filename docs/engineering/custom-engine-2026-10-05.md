@@ -26,7 +26,7 @@ unmeasured; CI render callbacks do not establish presentation latency.
 - Apple Silicon `Mac16,1`, 10 physical cores, 24 GiB RAM; macOS 27.2 (26B5091g).
   Rust 1.99.0 (b940084d7), optimized release profile, locked dependencies.
 - Baseline was built in an isolated detached worktree. Both desktop builds
-  selected `termy` and `termy_cli`'s `xtask` together. No active checkout reset.
+  selected `moonterm` and `moonterm_cli`'s `xtask` together. No active checkout reset.
 - Measurements ran sequentially without concurrent compilation or test suites.
   Paired samples alternated baseline/candidate order.
 - Heap counters measure requested memory routed through Rust's global allocator,
@@ -74,7 +74,7 @@ Each case feeds 32 MiB; medians are from five interleaved paired runs.
 
 Baseline `Terminal::new_display` defaults to the experimental display backend,
 so this comparison explicitly sets the baseline's existing
-`TERMY_CORE_TEST_BACKEND=alacritty` selector. The candidate has one engine and
+`MOONTERM_CORE_TEST_BACKEND=alacritty` selector. The candidate has one engine and
 ignores that removed selector. The former native runtime and desktop pane/tmux
 path used Alacritty; the old public display facade also needs the separate
 comparison below.
@@ -203,16 +203,16 @@ and final CI status belong to the PR checks, not these macOS-only measurements.
 ## Reproduction and retained artifacts
 
 ```sh
-cargo build --locked --release -p termy --bin termy -p termy_cli --bin xtask
-cargo run --locked --release -p termy_core --example terminal_engine_bench -- 128
-cargo run --locked --release -p termy_core --example native_roundtrip_bench
+cargo build --locked --release -p moonterm --bin moonterm -p moonterm_cli --bin xtask
+cargo run --locked --release -p moonterm_core --example terminal_engine_bench -- 128
+cargo run --locked --release -p moonterm_core --example native_roundtrip_bench
 ```
 
 To recreate the paired facade helper in another checkout, keep the allocator,
 workloads and timing loop from `terminal_engine_bench` and make these changes:
 
 ```rust
-use termy_core::{Terminal, TerminalRuntimeConfig, TerminalSize};
+use moonterm_core::{Terminal, TerminalRuntimeConfig, TerminalSize};
 let engine = Terminal::new_display(
     TerminalSize { cols: 120, rows: 40, ..Default::default() },
     Some(&TerminalRuntimeConfig { scrollback_history: 1000, ..Default::default() }),
@@ -223,9 +223,9 @@ let engine = Terminal::new_display(
 ```
 
 Compile the identical helper with `rustc --edition=2024 -O`, linking each
-revision's release `termy_core` and dependency directory. Run 32 MiB per case,
+revision's release `moonterm_core` and dependency directory. Run 32 MiB per case,
 five alternating pairs. For the native-engine baseline comparison set
-`TERMY_CORE_TEST_BACKEND=alacritty`; omit it for the former display default.
+`MOONTERM_CORE_TEST_BACKEND=alacritty`; omit it for the former display default.
 The candidate ignores that removed environment selector.
 
 Local artifacts under `target/custom-engine-2026-10-05/` are ignored and will not
@@ -302,12 +302,12 @@ cache    86d991d0dc212739667c97155a8b5853375a3f10f0f16c17fb53d11837c03ad2
 
 Local raw samples, paired JSON, saved binaries and the rejected prototype are
 under `target/custom-engine-cloud/` (ignored artifacts). Reproduce the retained
-six-case allocation probe with `cargo run --locked --release -p termy_core
+six-case allocation probe with `cargo run --locked --release -p moonterm_core
 --example terminal_engine_bench -- 128`.
 
 ### Completed hosted tracing
 
-All four [macOS performance gates at `b651c7bd`](https://github.com/lassejlv/termy/actions/runs/37296537917)
+All four [macOS performance gates at `b651c7bd`](https://github.com/zaorenn/moonterm/actions/runs/37296537917)
 passed, including echo-train and steady-scroll. This confirms that the separate
 startup allowance resolves the observed baseline trace timeout in that run.
 The architecture/workspace/platform/tmux checks and parser allocation benchmark

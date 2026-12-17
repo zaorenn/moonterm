@@ -9,10 +9,10 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 /// Handoff to primaries that predate token authentication.
-const LEGACY_PROTOCOL_PREFIX: &str = "TERMY1 ";
-/// `TERMY2 <token>\n<url>\n...`; the primary answers [`HANDOFF_ACK`].
-const PROTOCOL_PREFIX: &str = "TERMY2 ";
-const HANDOFF_ACK: &[u8] = b"TERMY2 OK\n";
+const LEGACY_PROTOCOL_PREFIX: &str = "MOONTERM1 ";
+/// `MOONTERM2 <token>\n<url>\n...`; the primary answers [`HANDOFF_ACK`].
+const PROTOCOL_PREFIX: &str = "MOONTERM2 ";
+const HANDOFF_ACK: &[u8] = b"MOONTERM2 OK\n";
 const CONNECT_ATTEMPTS: usize = 40;
 const CONNECT_WAIT: Duration = Duration::from_millis(100);
 const HANDOFF_READ_TIMEOUT: Duration = Duration::from_secs(1);
@@ -21,7 +21,7 @@ const MAX_HANDOFF_BYTES: usize = 64 * 1024;
 #[derive(Debug, Serialize, Deserialize)]
 struct Endpoint {
     port: u16,
-    /// A per-launch secret that proves a handoff reached this Termy and not
+    /// A per-launch secret that proves a handoff reached this MoonTerm and not
     /// whatever else now listens on a stale port. Missing in endpoints
     /// written by older versions.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -122,11 +122,11 @@ pub(super) fn urls_to_forward_for_platform(
     } else if let Some(dir) = &startup.working_dir {
         urls.push(new_tab_deeplink_for_dir(dir));
     } else if startup.launch_target == LaunchTarget::Tab {
-        urls.push("termy://new".to_string());
+        urls.push("moonterm://new".to_string());
     }
     urls.extend(startup.deeplinks.iter().cloned());
     if urls.is_empty() {
-        urls.push("termy://".to_string());
+        urls.push("moonterm://".to_string());
     }
     urls
 }
@@ -161,16 +161,16 @@ pub(crate) fn claim_or_forward_in(home: &Path, urls: &[String]) -> io::Result<In
         std::thread::sleep(CONNECT_WAIT);
     }
     Err(io::Error::other(
-        "another Termy instance is starting; try again",
+        "another MoonTerm instance is starting; try again",
     ))
 }
 
 pub(crate) fn spawn_listener(guard: InstanceGuard, tx: flume::Sender<Vec<String>>) {
     if let Err(error) = std::thread::Builder::new()
-        .name("termy-instance".to_string())
+        .name("moonterm-instance".to_string())
         .spawn(move || listen_for_handoffs(guard, tx))
     {
-        log::warn!("Failed to start Termy instance listener: {error}");
+        log::warn!("Failed to start MoonTerm instance listener: {error}");
     }
 }
 
@@ -205,12 +205,12 @@ fn listen_for_handoffs(guard: InstanceGuard, tx: flume::Sender<Vec<String>>) {
         match stream.and_then(|stream| accept_handoff(stream, &guard.token)) {
             Ok(urls) if !urls.is_empty() => {
                 if let Err(error) = tx.send(urls) {
-                    log::error!("Failed to enqueue forwarded Termy request: {error}");
+                    log::error!("Failed to enqueue forwarded MoonTerm request: {error}");
                 }
             }
             Ok(_) => {}
             Err(error) => {
-                log::warn!("Failed to read forwarded Termy request: {error}");
+                log::warn!("Failed to read forwarded MoonTerm request: {error}");
             }
         }
     }
@@ -234,7 +234,7 @@ fn forward_to_existing(home: &Path, urls: &[String]) -> io::Result<bool> {
         Err(error) if error.kind() == io::ErrorKind::InvalidInput => return Err(error),
         Err(_) => return Ok(false),
     }
-    // Only a Termy that knows the token acknowledges. Anything else means
+    // Only a MoonTerm that knows the token acknowledges. Anything else means
     // the endpoint is stale or still being replaced, so keep waiting.
     Ok(read_handoff_ack(&mut stream))
 }
@@ -371,16 +371,16 @@ fn decode_urls(body: &str) -> Vec<String> {
 }
 
 fn instance_home() -> io::Result<PathBuf> {
-    if let Ok(path) = std::env::var("TERMY_INSTANCE_HOME") {
+    if let Ok(path) = std::env::var("MOONTERM_INSTANCE_HOME") {
         return Ok(PathBuf::from(path));
     }
     // Prefer the per-user data dir so GUI launches (file managers) and
     // terminal launches share the same instance lock. XDG_RUNTIME_DIR is
-    // often unset when Explorer/Nemo/Finder spawn Termy.
+    // often unset when Explorer/Nemo/Finder spawn MoonTerm.
     let base = dirs::data_local_dir()
         .or_else(dirs::runtime_dir)
-        .ok_or_else(|| io::Error::other("could not resolve Termy instance directory"))?;
-    Ok(base.join("termy").join("instance"))
+        .ok_or_else(|| io::Error::other("could not resolve MoonTerm instance directory"))?;
+    Ok(base.join("moonterm").join("instance"))
 }
 
 #[cfg(test)]
@@ -410,7 +410,7 @@ mod tests {
             }
 
             let started = Instant::now();
-            let claim = claim_or_forward_in(home, &["termy://".to_string()])
+            let claim = claim_or_forward_in(home, &["moonterm://".to_string()])
                 .expect("stale files should not prevent a primary claim");
             assert!(matches!(claim, InstanceClaim::Primary(_)));
             assert!(
@@ -432,7 +432,7 @@ mod tests {
         fs::write(home.join("instance.json"), format!("{{\"port\":{port}}}"))
             .expect("stale endpoint");
 
-        let claim = claim_or_forward_in(home, &["termy://".to_string()]).expect("claim");
+        let claim = claim_or_forward_in(home, &["moonterm://".to_string()]).expect("claim");
         assert!(
             matches!(claim, InstanceClaim::Primary(_)),
             "a launch holding the lock must not forward to a stale endpoint"
@@ -473,7 +473,7 @@ mod tests {
         let temp = tempfile::tempdir().expect("tempdir");
         let home = temp.path();
         // Versions before token authentication hold the lock and publish a
-        // port without a token; they read TERMY1 and send no reply.
+        // port without a token; they read MOONTERM1 and send no reply.
         let legacy_lock = fs::OpenOptions::new()
             .read(true)
             .write(true)
@@ -491,7 +491,7 @@ mod tests {
         fs::write(home.join("instance.json"), format!("{{\"port\":{port}}}"))
             .expect("legacy endpoint");
 
-        let urls = vec!["termy://new?dir=%2Ftmp%2Fdemo".to_string()];
+        let urls = vec!["moonterm://new?dir=%2Ftmp%2Fdemo".to_string()];
         let claim = claim_or_forward_in(home, &urls).expect("secondary claim");
         assert!(matches!(claim, InstanceClaim::Forwarded));
         let (mut stream, _) = listener.accept().expect("forwarded connection");
@@ -513,10 +513,10 @@ mod tests {
         let server = std::thread::spawn(move || {
             let (mut stream, _) = unrelated.accept().expect("connection");
             let _ = super::read_handoff_payload(&mut stream);
-            // Close without replying, like any non-Termy service would.
+            // Close without replying, like any non-MoonTerm service would.
         });
 
-        assert!(!super::forward_to_existing(home, &["termy://".to_string()]).expect("forward"));
+        assert!(!super::forward_to_existing(home, &["moonterm://".to_string()]).expect("forward"));
         server.join().expect("unrelated server");
     }
 
@@ -527,7 +527,7 @@ mod tests {
         let (stream, _) = listener.accept().unwrap();
         std::io::Write::write_all(
             &mut client,
-            super::encode_authenticated_forward("wrong", &["termy://".to_string()]).as_bytes(),
+            super::encode_authenticated_forward("wrong", &["moonterm://".to_string()]).as_bytes(),
         )
         .unwrap();
         client.shutdown(std::net::Shutdown::Write).unwrap();
@@ -606,14 +606,14 @@ mod tests {
 
     #[test]
     fn encodes_and_decodes_forwarded_urls() {
-        let encoded = encode_forward(&["termy://".to_string(), "termy://new".to_string()]);
-        assert!(encoded.starts_with("TERMY1 "));
+        let encoded = encode_forward(&["moonterm://".to_string(), "moonterm://new".to_string()]);
+        assert!(encoded.starts_with("MOONTERM1 "));
         assert_eq!(
             decode_forward(&encoded),
-            Some(vec!["termy://".to_string(), "termy://new".to_string()])
+            Some(vec!["moonterm://".to_string(), "moonterm://new".to_string()])
         );
 
-        let urls = vec!["termy://new".to_string()];
+        let urls = vec!["moonterm://new".to_string()];
         let authenticated = super::encode_authenticated_forward("t0k", &urls);
         assert_eq!(
             super::decode_authenticated_forward(&authenticated, "t0k"),
@@ -631,46 +631,46 @@ mod tests {
         use super::PlainLaunch::{Activate, NewWindow, NewWindowWithoutDirectory};
 
         for (args, plain_launch, expected) in [
-            (vec![], NewWindow, "termy://window"),
+            (vec![], NewWindow, "moonterm://window"),
             (
                 vec!["--working-directory", "/tmp/demo"],
                 NewWindow,
-                "termy://window?dir=%2Ftmp%2Fdemo",
+                "moonterm://window?dir=%2Ftmp%2Fdemo",
             ),
             (
                 vec!["/tmp/demo"],
                 NewWindow,
-                "termy://window?dir=%2Ftmp%2Fdemo",
+                "moonterm://window?dir=%2Ftmp%2Fdemo",
             ),
-            (vec![], Activate, "termy://"),
-            (vec!["/tmp/demo"], Activate, "termy://new?dir=%2Ftmp%2Fdemo"),
-            (vec!["--new-window"], Activate, "termy://window"),
+            (vec![], Activate, "moonterm://"),
+            (vec!["/tmp/demo"], Activate, "moonterm://new?dir=%2Ftmp%2Fdemo"),
+            (vec!["--new-window"], Activate, "moonterm://window"),
             (
                 vec!["--new-window", "/tmp/demo"],
                 Activate,
-                "termy://window?dir=%2Ftmp%2Fdemo",
+                "moonterm://window?dir=%2Ftmp%2Fdemo",
             ),
-            (vec![], NewWindowWithoutDirectory, "termy://window"),
+            (vec![], NewWindowWithoutDirectory, "moonterm://window"),
             (
                 vec!["--working-directory", "/tmp/demo"],
                 NewWindowWithoutDirectory,
-                "termy://new?dir=%2Ftmp%2Fdemo",
+                "moonterm://new?dir=%2Ftmp%2Fdemo",
             ),
-            (vec!["--dock-action", "0"], Activate, "termy://window"),
+            (vec!["--dock-action", "0"], Activate, "moonterm://window"),
             (
-                vec!["termy://settings"],
+                vec!["moonterm://settings"],
                 NewWindowWithoutDirectory,
-                "termy://settings",
+                "moonterm://settings",
             ),
-            (vec!["--new-tab"], NewWindow, "termy://new"),
+            (vec!["--new-tab"], NewWindow, "moonterm://new"),
             (
                 vec!["--new-tab", "/tmp/demo"],
                 NewWindow,
-                "termy://new?dir=%2Ftmp%2Fdemo",
+                "moonterm://new?dir=%2Ftmp%2Fdemo",
             ),
-            (vec!["termy://settings"], NewWindow, "termy://settings"),
-            (vec!["termy://new"], NewWindow, "termy://new"),
-            (vec!["termy://"], NewWindow, "termy://"),
+            (vec!["moonterm://settings"], NewWindow, "moonterm://settings"),
+            (vec!["moonterm://new"], NewWindow, "moonterm://new"),
+            (vec!["moonterm://"], NewWindow, "moonterm://"),
         ] {
             let startup = crate::parse_startup_arguments(args.clone());
             assert_eq!(
@@ -690,7 +690,7 @@ mod tests {
         };
         assert_eq!(
             urls_to_forward(&startup),
-            vec!["termy://new?dir=%2Ftmp%2Fdemo".to_string()]
+            vec!["moonterm://new?dir=%2Ftmp%2Fdemo".to_string()]
         );
     }
 
@@ -699,7 +699,7 @@ mod tests {
         let startup = StartupArguments::default();
         assert_eq!(
             super::urls_to_forward_for_platform(&startup, super::PlainLaunch::Activate),
-            vec!["termy://".to_string()]
+            vec!["moonterm://".to_string()]
         );
     }
 
@@ -708,20 +708,20 @@ mod tests {
         let temp = tempfile::tempdir().expect("tempdir");
         let home = temp.path();
         let InstanceClaim::Primary(guard) =
-            claim_or_forward_in(home, &["termy://".to_string()]).expect("primary claim")
+            claim_or_forward_in(home, &["moonterm://".to_string()]).expect("primary claim")
         else {
             panic!("first claim should occupy the instance");
         };
         let (tx, rx) = flume::unbounded();
         spawn_listener(guard, tx);
 
-        let forwarded = claim_or_forward_in(home, &["termy://new?dir=%2Ftmp%2Fdemo".to_string()])
+        let forwarded = claim_or_forward_in(home, &["moonterm://new?dir=%2Ftmp%2Fdemo".to_string()])
             .expect("secondary claim");
         assert!(matches!(forwarded, InstanceClaim::Forwarded));
 
         let urls = rx
             .recv_timeout(Duration::from_secs(2))
             .expect("primary should receive the forwarded tab");
-        assert_eq!(urls, vec!["termy://new?dir=%2Ftmp%2Fdemo".to_string()]);
+        assert_eq!(urls, vec!["moonterm://new?dir=%2Ftmp%2Fdemo".to_string()]);
     }
 }

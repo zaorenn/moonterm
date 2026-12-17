@@ -1,5 +1,5 @@
 use super::*;
-use termy_core::{
+use moonterm_core::{
     TerminalMouseButton, TerminalMouseEventKind, TerminalMouseModifiers, TerminalMousePosition,
     encode_mouse_report,
 };
@@ -436,7 +436,7 @@ impl TerminalView {
         let mut outcome =
             self.try_send_mouse_event_to_pane(pane_id.as_str(), event_kind, cell, event.modifiers);
         // A tmux pane can enable mouse reporting between metadata refreshes.
-        // Before Termy opens its own right-click menu, make one short live query
+        // Before MoonTerm opens its own right-click menu, make one short live query
         // so the nested application's context menu wins deterministically.
         if !outcome.is_handled()
             && button == MouseTrackedButton::Right
@@ -716,7 +716,7 @@ impl TerminalView {
 mod tests {
     use super::*;
     use gpui_kit::Modifiers;
-    use termy_core::TerminalMouseMode;
+    use moonterm_core::TerminalMouseMode;
 
     fn enabled_mode() -> TerminalMouseMode {
         TerminalMouseMode {

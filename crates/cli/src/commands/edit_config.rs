@@ -1,7 +1,7 @@
 #[cfg(any(target_os = "windows", test))]
 use std::{ffi::OsStr, path::PathBuf};
 use std::{ffi::OsString, path::Path, process::Command};
-use termy_core::config_core::config_path;
+use moonterm_core::config_core::config_path;
 
 struct EditorLauncher {
     program: OsString,

@@ -9,9 +9,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use termy::terminal_ui::TmuxClient;
+use moonterm::terminal_ui::TmuxClient;
 
-const TEST_SOCKET_NAME: &str = "termy";
+const TEST_SOCKET_NAME: &str = "moonterm";
 static TMUX_TMPDIR_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 fn tmux_env_lock() -> &'static Mutex<()> {
@@ -24,7 +24,7 @@ pub(crate) fn tmux_test_guard(binary: &str) -> IsolatedTmuxEnvGuard {
 }
 
 pub(crate) fn tmux_test_binary() -> String {
-    if let Ok(binary) = env::var("TERMY_TEST_TMUX_BIN") {
+    if let Ok(binary) = env::var("MOONTERM_TEST_TMUX_BIN") {
         return binary;
     }
 
@@ -109,7 +109,7 @@ impl IsolatedTmuxEnvGuard {
         fs::create_dir_all(&tmux_tmpdir).expect("failed to create isolated TMUX_TMPDIR");
 
         // Keep integration tests isolated from user/session state that may also
-        // use `-L termy`. Clearing TMUX avoids nested-session hints from parent shells.
+        // use `-L moonterm`. Clearing TMUX avoids nested-session hints from parent shells.
         unsafe { env::remove_var("TMUX") };
         unsafe { env::set_var("TMUX_TMPDIR", &tmux_tmpdir) };
 

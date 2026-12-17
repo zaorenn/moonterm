@@ -524,7 +524,7 @@ fn protocol_reply_waits_for_a_partial_write_to_finish() {
 
 #[test]
 fn unqueueable_live_reader_reply_is_dropped_without_ending_the_session() {
-    const MARKER: &[u8] = b"TERMY_NATIVE_OVERSIZED_REPLY_READY";
+    const MARKER: &[u8] = b"MOONTERM_NATIVE_OVERSIZED_REPLY_READY";
 
     let (exit_tx, exit_rx) = mpsc::sync_channel(1);
     let (echo_tx, echo_rx) = mpsc::sync_channel(1);
@@ -535,7 +535,7 @@ fn unqueueable_live_reader_reply_is_dropped_without_ending_the_session() {
             program: "/bin/sh".to_string(),
             args: vec![
                 "-c".to_string(),
-                "printf TERMY_NATIVE_OVERSIZED_REPLY_READY; read line; printf \"got:$line\""
+                "printf MOONTERM_NATIVE_OVERSIZED_REPLY_READY; read line; printf \"got:$line\""
                     .to_string(),
             ],
             working_directory: None,

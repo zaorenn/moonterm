@@ -337,26 +337,26 @@ fn env_overrides_advertise_ghostty_progress_capability() {
         Some(GHOSTTY_COMPAT_TERM_PROGRAM_VERSION)
     );
     assert_eq!(
-        env.get("TERMY_TERM_PROGRAM").map(String::as_str),
-        Some(TERMY_TERM_PROGRAM)
+        env.get("MOONTERM_TERM_PROGRAM").map(String::as_str),
+        Some(MOONTERM_TERM_PROGRAM)
     );
 }
 
 #[test]
-fn env_overrides_can_report_termy_as_term_program() {
+fn env_overrides_can_report_moonterm_as_term_program() {
     let config = TerminalRuntimeConfig {
-        term_program: TermProgram::Termy,
+        term_program: TermProgram::MoonTerm,
         ..TerminalRuntimeConfig::default()
     };
     let env = terminal_environment_overrides(None, &config);
     assert_eq!(
         env.get("TERM_PROGRAM").map(String::as_str),
-        Some(TERMY_TERM_PROGRAM)
+        Some(MOONTERM_TERM_PROGRAM)
     );
     assert!(!env.contains_key("TERM_PROGRAM_VERSION"));
     assert_eq!(
-        env.get("TERMY_TERM_PROGRAM").map(String::as_str),
-        Some(TERMY_TERM_PROGRAM)
+        env.get("MOONTERM_TERM_PROGRAM").map(String::as_str),
+        Some(MOONTERM_TERM_PROGRAM)
     );
 }
 
@@ -403,7 +403,7 @@ fn explicit_child_environment_replaces_the_process_environment() {
     ];
     let source = ChildEnvironment::Explicit(&base);
     assert_eq!(source.var_os("KEPT"), Some("new".into()));
-    assert_eq!(source.var_os("TERMY_UNSET_VARIABLE"), None);
+    assert_eq!(source.var_os("MOONTERM_UNSET_VARIABLE"), None);
     let overrides =
         terminal_environment_overrides_in(None, &TerminalRuntimeConfig::default(), source);
     #[cfg(unix)]

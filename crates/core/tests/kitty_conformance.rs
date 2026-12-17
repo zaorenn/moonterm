@@ -1,4 +1,4 @@
-use termy_core::{Terminal, TerminalClipboardTarget, TerminalReplyHost, TerminalSize};
+use moonterm_core::{Terminal, TerminalClipboardTarget, TerminalReplyHost, TerminalSize};
 
 fn drain_protocol_replies(terminal: &Terminal) -> Vec<u8> {
     struct Host(Vec<u8>);
@@ -171,7 +171,7 @@ fn stretched_image_keeps_requested_cursor_occupancy_after_resize() {
         (placements[0].occupied_cols, placements[0].occupied_rows),
         (2, 3)
     );
-    let layout = termy_core::graphics_display_layout(
+    let layout = moonterm_core::graphics_display_layout(
         1,
         1,
         placements[0].display_cols,

@@ -13,7 +13,7 @@ Modes:
   --local-cross  Run best-effort cross-platform checks available from macOS.
 
 Environment:
-  TERMY_CHECK_XWIN_MSVC=1  Also run a cargo-xwin desktop check for
+  MOONTERM_CHECK_XWIN_MSVC=1  Also run a cargo-xwin desktop check for
                            x86_64-pc-windows-msvc when cargo-xwin is installed.
 EOF
 }
@@ -51,10 +51,10 @@ check_powershell_script() {
 
 run_desktop_checks() {
   log "Checking desktop and CLI crates"
-  cargo check -p termy -p termy_cli
+  cargo check -p moonterm -p moonterm_cli
 
   log "Testing command availability"
-  cargo test -p termy_core -p termy_cli
+  cargo test -p moonterm_core -p moonterm_cli
 }
 
 run_native() {
@@ -71,7 +71,7 @@ run_native() {
     MINGW*|MSYS*|CYGWIN*|Windows_NT)
       run_desktop_checks
       log "Testing Windows desktop application"
-      cargo test --locked -p termy --all-targets
+      cargo test --locked -p moonterm --all-targets
       log "Checking Windows setup script syntax"
       check_powershell_script
       ;;
@@ -84,29 +84,29 @@ run_native() {
 run_local_cross() {
   log "Checking shared command core for Windows MSVC"
   require_rust_target x86_64-pc-windows-msvc
-  cargo check -p termy_core --target x86_64-pc-windows-msvc
+  cargo check -p moonterm_core --target x86_64-pc-windows-msvc
 
   log "Checking shared command core for Linux GNU"
   require_rust_target x86_64-unknown-linux-gnu
-  cargo check -p termy_core --target x86_64-unknown-linux-gnu
+  cargo check -p moonterm_core --target x86_64-unknown-linux-gnu
 
   if [[ "$(uname -s)" == "Darwin" ]]; then
     log "Checking macOS x86_64 desktop target"
     require_rust_target x86_64-apple-darwin
-    cargo check -p termy --target x86_64-apple-darwin
+    cargo check -p moonterm --target x86_64-apple-darwin
   fi
 
   if rustup target list --installed | grep -qx x86_64-pc-windows-gnu; then
     log "Checking Windows GNU desktop target"
-    cargo check -p termy --target x86_64-pc-windows-gnu
+    cargo check -p moonterm --target x86_64-pc-windows-gnu
   else
     log "Skipping Windows GNU desktop target; Rust target is not installed"
   fi
 
-  if [[ "${TERMY_CHECK_XWIN_MSVC:-0}" == "1" ]]; then
+  if [[ "${MOONTERM_CHECK_XWIN_MSVC:-0}" == "1" ]]; then
     require_cmd cargo-xwin
     log "Checking Windows MSVC desktop target with cargo-xwin"
-    cargo xwin check --cross-compiler clang -p termy -p termy_cli --target x86_64-pc-windows-msvc
+    cargo xwin check --cross-compiler clang -p moonterm -p moonterm_cli --target x86_64-pc-windows-msvc
   fi
 
   if command -v zig >/dev/null 2>&1; then
@@ -132,7 +132,7 @@ SH
       chmod +x "$tmp_dir/zig-x86_64-linux-gnu"
       CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_LINKER="$tmp_dir/zig-x86_64-linux-gnu" \
         CC_x86_64_unknown_linux_gnu="$tmp_dir/zig-x86_64-linux-gnu" \
-        cargo check -p termy_cli --target x86_64-unknown-linux-gnu
+        cargo check -p moonterm_cli --target x86_64-unknown-linux-gnu
     )
   else
     log "Skipping Linux CLI cross-check; zig is not installed"

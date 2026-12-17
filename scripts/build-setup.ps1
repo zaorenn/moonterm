@@ -112,8 +112,8 @@ $repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $repoRoot
 
 $cargoToml = Join-Path $repoRoot "crates\desktop_app\Cargo.toml"
-$issPath = Join-Path $repoRoot "scripts\installer\termy.iss"
-$iconPath = Join-Path $repoRoot "assets\termy.ico"
+$issPath = Join-Path $repoRoot "scripts\installer\moonterm.iss"
+$iconPath = Join-Path $repoRoot "assets\moonterm.ico"
 
 if (-not (Test-Path $cargoToml)) {
     throw "Desktop app Cargo.toml not found at $cargoToml"
@@ -147,12 +147,12 @@ if (-not $Arch) {
     $Arch = Arch-FromTarget -TargetTriple $Target
 }
 
-$exePath = Join-Path $repoRoot "target\$Target\release\termy.exe"
-$cliExePath = Join-Path $repoRoot "target\$Target\release\termy-cli.exe"
+$exePath = Join-Path $repoRoot "target\$Target\release\moonterm.exe"
+$cliExePath = Join-Path $repoRoot "target\$Target\release\moonterm-cli.exe"
 
 if (-not $NoBuild) {
-    Write-Host "Building termy.exe and termy-cli.exe for target '$Target'..."
-    & cargo build --release --target $Target -p termy -p termy_cli
+    Write-Host "Building moonterm.exe and moonterm-cli.exe for target '$Target'..."
+    & cargo build --release --target $Target -p moonterm -p moonterm_cli
     if ($LASTEXITCODE -ne 0) {
         throw "cargo build failed with exit code $LASTEXITCODE"
     }
@@ -165,13 +165,13 @@ if (-not (Test-Path $cliExePath)) {
     throw "Expected CLI binary not found at $cliExePath"
 }
 
-# The WinUI tab strip needs termy.manifest in termy.exe and the WinUI 2
+# The WinUI tab strip needs moonterm.manifest in moonterm.exe and the WinUI 2
 # runtime the desktop crate's build script stages beside it.
 $releaseDir = Split-Path -Parent $exePath
-foreach ($winuiFile in @("Microsoft.UI.Xaml.dll", "resources.pri", "termy.manifest")) {
+foreach ($winuiFile in @("Microsoft.UI.Xaml.dll", "resources.pri", "moonterm.manifest")) {
     $payload = Get-Item -LiteralPath (Join-Path $releaseDir $winuiFile) -ErrorAction SilentlyContinue
     if (-not $payload -or $payload.PSIsContainer -or $payload.Length -eq 0) {
-        throw "Expected a non-empty $winuiFile beside termy.exe; rebuild termy for target '$Target'"
+        throw "Expected a non-empty $winuiFile beside moonterm.exe; rebuild moonterm for target '$Target'"
     }
     Write-Host "Found $($payload.FullName) ($($payload.Length) bytes)"
 }
@@ -179,14 +179,14 @@ foreach ($winuiFile in @("Microsoft.UI.Xaml.dll", "resources.pri", "termy.manife
 
 $isccPath = Resolve-IsccPath
 Write-Host "Using ISCC at $isccPath"
-Write-Host "Packaging Termy $appVersion ($Arch)..."
+Write-Host "Packaging MoonTerm $appVersion ($Arch)..."
 
-# Optional: release CI drops the ConPTY NuGet binaries beside termy.exe.
+# Optional: release CI drops the ConPTY NuGet binaries beside moonterm.exe.
 foreach ($conptyFile in @("conpty.dll", "OpenConsole.exe")) {
     if (Test-Path (Join-Path $releaseDir $conptyFile)) {
         Write-Host "Bundling $conptyFile"
     } else {
-        Write-Host "No $conptyFile beside termy.exe; the installer relies on the system ConPTY"
+        Write-Host "No $conptyFile beside moonterm.exe; the installer relies on the system ConPTY"
     }
 }
 
@@ -195,15 +195,15 @@ foreach ($conptyFile in @("conpty.dll", "OpenConsole.exe")) {
     "/DMyOutputVersion=$Version" `
     "/DMyArch=$Arch" `
     "/DMyTarget=$Target" `
-    "/DMyExeName=termy.exe" `
-    "/DMyCliExeName=termy-cli.exe" `
+    "/DMyExeName=moonterm.exe" `
+    "/DMyCliExeName=moonterm-cli.exe" `
     $issPath
 
 if ($LASTEXITCODE -ne 0) {
     throw "ISCC failed with exit code $LASTEXITCODE"
 }
 
-$outputFile = Join-Path $repoRoot "target\dist\Termy-$Version-windows-$Arch-Setup.exe"
+$outputFile = Join-Path $repoRoot "target\dist\MoonTerm-$Version-windows-$Arch-Setup.exe"
 if (-not (Test-Path $outputFile)) {
     throw "Installer build finished, but expected output was not found: $outputFile"
 }

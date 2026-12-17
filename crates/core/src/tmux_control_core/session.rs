@@ -135,9 +135,9 @@ mod tests {
     #[test]
     #[ignore = "requires tmux >= 3.3"]
     fn launches_and_drives_control_mode() {
-        let socket = format!("termy-ctrl-test-{}", std::process::id());
+        let socket = format!("moonterm-ctrl-test-{}", std::process::id());
         let session =
-            ControlSession::launch("tmux", &socket, "termytest").expect("launch tmux -CC");
+            ControlSession::launch("tmux", &socket, "moontermtest").expect("launch tmux -CC");
 
         // The control stream should produce startup notifications (window/pane).
         let mut notifications = Vec::new();
@@ -154,7 +154,7 @@ mod tests {
         );
 
         // A request/response round-trip over the control channel.
-        let output = session.send_command("display-message -p termy-ok");
+        let output = session.send_command("display-message -p moonterm-ok");
         assert!(output.is_ok(), "send_command failed: {output:?}");
 
         // Text that consumes the rest of its line must not hide the completion
@@ -162,16 +162,16 @@ mod tests {
         // unterminated quote (closed at the end of the line), and a line that
         // is nothing but a comment.
         let output = session
-            .send_command("display-message -p termy-commented # note ; display-message -p x")
+            .send_command("display-message -p moonterm-commented # note ; display-message -p x")
             .expect("command ending in a comment must complete");
-        assert_eq!(output.trim_end(), "termy-commented");
+        assert_eq!(output.trim_end(), "moonterm-commented");
         session
             .send_command("display-message -p #{pane_id}")
             .expect("unquoted format is a comment, the command still completes");
         let output = session
-            .send_command("display-message -p 'termy-open ; display-message -p x")
+            .send_command("display-message -p 'moonterm-open ; display-message -p x")
             .expect("unterminated quote must complete");
-        assert_eq!(output.trim_end(), "termy-open ; display-message -p x");
+        assert_eq!(output.trim_end(), "moonterm-open ; display-message -p x");
         let output = session
             .send_command("# only a comment")
             .expect("comment-only command must complete");
@@ -187,9 +187,9 @@ mod tests {
             "unexpected error: {error:?}"
         );
         let output = session
-            .send_command("display-message -p termy-after-error")
+            .send_command("display-message -p moonterm-after-error")
             .expect("channel must stay usable after a failed command");
-        assert_eq!(output.trim_end(), "termy-after-error");
+        assert_eq!(output.trim_end(), "moonterm-after-error");
 
         // Pane text that looks like protocol lines comes back verbatim inside
         // the capture-pane block; it must stay command output.
@@ -223,7 +223,7 @@ mod tests {
         // Live output keeps a bare LF: with ONLCR off it means "cursor down,
         // same column", and tmux forwards it unchanged.
         session
-            .send_command(r#"send-keys -l 'stty -onlcr; printf "termy-lf:a\\nb\\n"; stty onlcr'"#)
+            .send_command(r#"send-keys -l 'stty -onlcr; printf "moonterm-lf:a\\nb\\n"; stty onlcr'"#)
             .expect("type onlcr-off printf");
         session.send_command("send-keys Enter").expect("send-keys");
         let mut live = Vec::new();
@@ -233,13 +233,13 @@ mod tests {
                     live.extend_from_slice(&bytes);
                 }
             }
-            if live.windows(12).any(|w| w == b"termy-lf:a\nb") {
+            if live.windows(12).any(|w| w == b"moonterm-lf:a\nb") {
                 break;
             }
             std::thread::sleep(Duration::from_millis(50));
         }
         assert!(
-            live.windows(12).any(|w| w == b"termy-lf:a\nb"),
+            live.windows(12).any(|w| w == b"moonterm-lf:a\nb"),
             "bare LF was rewritten: {:?}",
             String::from_utf8_lossy(&live)
         );
@@ -248,7 +248,7 @@ mod tests {
         // a raw 0xff byte, tmux octal-escapes the byte in formats but writes it
         // raw in `%subscription-changed`; `show-buffer` prints stored bytes raw
         // inside its %begin/%end block (to a UTF-8 client).
-        let raw_dir_prefix = format!("/tmp/termy-ctrl-{}-", std::process::id());
+        let raw_dir_prefix = format!("/tmp/moonterm-ctrl-{}-", std::process::id());
         let raw_dir = {
             use std::os::unix::ffi::OsStringExt;
             let mut bytes = raw_dir_prefix.clone().into_bytes();
@@ -264,7 +264,7 @@ mod tests {
         };
         if raw_dir_created {
             session
-                .send_command("refresh-client -B 'termy_path:%*:#{pane_current_path}'")
+                .send_command("refresh-client -B 'moonterm_path:%*:#{pane_current_path}'")
                 .expect("subscribe to pane path");
             session
                 .send_command(&format!(
@@ -277,7 +277,7 @@ mod tests {
             for _ in 0..80 {
                 for notification in session.poll() {
                     if let TmuxNotification::SubscriptionChanged { name, value, .. } = notification
-                        && name == "termy_path"
+                        && name == "moonterm_path"
                         && value.ends_with("a\u{fffd}b")
                     {
                         subscription = Some(value);
@@ -300,7 +300,7 @@ mod tests {
         {
             use std::os::unix::ffi::OsStrExt;
             let status = Command::new("tmux")
-                .args(["-L", &socket, "set-buffer", "-b", "termy-raw"])
+                .args(["-L", &socket, "set-buffer", "-b", "moonterm-raw"])
                 .arg(std::ffi::OsStr::from_bytes(b"b\xffb"))
                 .status()
                 .expect("run tmux set-buffer");
@@ -309,16 +309,16 @@ mod tests {
         // tmux prints the byte raw to a UTF-8 client and as `_` otherwise; the
         // client is UTF-8 when this test runs under a UTF-8 locale.
         let buffer = session
-            .send_command("show-buffer -b termy-raw")
+            .send_command("show-buffer -b moonterm-raw")
             .expect("show-buffer with a non-utf8 byte must complete");
         assert!(
             matches!(buffer.trim_end(), "b\u{fffd}b" | "b_b"),
             "{buffer:?}"
         );
         let output = session
-            .send_command("display-message -p termy-after-raw-bytes")
+            .send_command("display-message -p moonterm-after-raw-bytes")
             .expect("channel must stay usable after non-utf8 output");
-        assert_eq!(output.trim_end(), "termy-after-raw-bytes");
+        assert_eq!(output.trim_end(), "moonterm-after-raw-bytes");
         assert!(
             session.fatal_exit().is_none(),
             "non-utf8 output ended control mode"

@@ -52,7 +52,7 @@ pub(super) enum EditableField {
     WorkingDirFallback,
     WindowWidth,
     WindowHeight,
-    Color(termy_core::config_core::ColorSettingId),
+    Color(moonterm_core::config_core::ColorSettingId),
 }
 
 #[derive(Clone, Debug)]
@@ -138,70 +138,70 @@ impl SettingsWindow {
 
     pub(super) fn parse_tab_title_source_token(
         token: &str,
-    ) -> Option<termy_core::config_core::TabTitleSource> {
+    ) -> Option<moonterm_core::config_core::TabTitleSource> {
         match token.trim().to_ascii_lowercase().as_str() {
-            "manual" => Some(termy_core::config_core::TabTitleSource::Manual),
-            "explicit" => Some(termy_core::config_core::TabTitleSource::Explicit),
-            "shell" | "app" | "terminal" => Some(termy_core::config_core::TabTitleSource::Shell),
-            "fallback" | "default" => Some(termy_core::config_core::TabTitleSource::Fallback),
+            "manual" => Some(moonterm_core::config_core::TabTitleSource::Manual),
+            "explicit" => Some(moonterm_core::config_core::TabTitleSource::Explicit),
+            "shell" | "app" | "terminal" => Some(moonterm_core::config_core::TabTitleSource::Shell),
+            "fallback" | "default" => Some(moonterm_core::config_core::TabTitleSource::Fallback),
             _ => None,
         }
     }
 
     pub(super) fn custom_color_for_id(
         &self,
-        id: termy_core::config_core::ColorSettingId,
-    ) -> Option<termy_core::config_core::Rgb8> {
+        id: moonterm_core::config_core::ColorSettingId,
+    ) -> Option<moonterm_core::config_core::Rgb8> {
         let colors = &self.config.colors;
         match id {
-            termy_core::config_core::ColorSettingId::Foreground => colors.foreground,
-            termy_core::config_core::ColorSettingId::Background => colors.background,
-            termy_core::config_core::ColorSettingId::Cursor => colors.cursor,
-            termy_core::config_core::ColorSettingId::Black => colors.ansi[0],
-            termy_core::config_core::ColorSettingId::Red => colors.ansi[1],
-            termy_core::config_core::ColorSettingId::Green => colors.ansi[2],
-            termy_core::config_core::ColorSettingId::Yellow => colors.ansi[3],
-            termy_core::config_core::ColorSettingId::Blue => colors.ansi[4],
-            termy_core::config_core::ColorSettingId::Magenta => colors.ansi[5],
-            termy_core::config_core::ColorSettingId::Cyan => colors.ansi[6],
-            termy_core::config_core::ColorSettingId::White => colors.ansi[7],
-            termy_core::config_core::ColorSettingId::BrightBlack => colors.ansi[8],
-            termy_core::config_core::ColorSettingId::BrightRed => colors.ansi[9],
-            termy_core::config_core::ColorSettingId::BrightGreen => colors.ansi[10],
-            termy_core::config_core::ColorSettingId::BrightYellow => colors.ansi[11],
-            termy_core::config_core::ColorSettingId::BrightBlue => colors.ansi[12],
-            termy_core::config_core::ColorSettingId::BrightMagenta => colors.ansi[13],
-            termy_core::config_core::ColorSettingId::BrightCyan => colors.ansi[14],
-            termy_core::config_core::ColorSettingId::BrightWhite => colors.ansi[15],
+            moonterm_core::config_core::ColorSettingId::Foreground => colors.foreground,
+            moonterm_core::config_core::ColorSettingId::Background => colors.background,
+            moonterm_core::config_core::ColorSettingId::Cursor => colors.cursor,
+            moonterm_core::config_core::ColorSettingId::Black => colors.ansi[0],
+            moonterm_core::config_core::ColorSettingId::Red => colors.ansi[1],
+            moonterm_core::config_core::ColorSettingId::Green => colors.ansi[2],
+            moonterm_core::config_core::ColorSettingId::Yellow => colors.ansi[3],
+            moonterm_core::config_core::ColorSettingId::Blue => colors.ansi[4],
+            moonterm_core::config_core::ColorSettingId::Magenta => colors.ansi[5],
+            moonterm_core::config_core::ColorSettingId::Cyan => colors.ansi[6],
+            moonterm_core::config_core::ColorSettingId::White => colors.ansi[7],
+            moonterm_core::config_core::ColorSettingId::BrightBlack => colors.ansi[8],
+            moonterm_core::config_core::ColorSettingId::BrightRed => colors.ansi[9],
+            moonterm_core::config_core::ColorSettingId::BrightGreen => colors.ansi[10],
+            moonterm_core::config_core::ColorSettingId::BrightYellow => colors.ansi[11],
+            moonterm_core::config_core::ColorSettingId::BrightBlue => colors.ansi[12],
+            moonterm_core::config_core::ColorSettingId::BrightMagenta => colors.ansi[13],
+            moonterm_core::config_core::ColorSettingId::BrightCyan => colors.ansi[14],
+            moonterm_core::config_core::ColorSettingId::BrightWhite => colors.ansi[15],
         }
     }
 
     pub(super) fn set_custom_color_for_id(
         &mut self,
-        id: termy_core::config_core::ColorSettingId,
-        value: Option<termy_core::config_core::Rgb8>,
+        id: moonterm_core::config_core::ColorSettingId,
+        value: Option<moonterm_core::config_core::Rgb8>,
     ) {
         let colors = &mut self.config.colors;
         match id {
-            termy_core::config_core::ColorSettingId::Foreground => colors.foreground = value,
-            termy_core::config_core::ColorSettingId::Background => colors.background = value,
-            termy_core::config_core::ColorSettingId::Cursor => colors.cursor = value,
-            termy_core::config_core::ColorSettingId::Black => colors.ansi[0] = value,
-            termy_core::config_core::ColorSettingId::Red => colors.ansi[1] = value,
-            termy_core::config_core::ColorSettingId::Green => colors.ansi[2] = value,
-            termy_core::config_core::ColorSettingId::Yellow => colors.ansi[3] = value,
-            termy_core::config_core::ColorSettingId::Blue => colors.ansi[4] = value,
-            termy_core::config_core::ColorSettingId::Magenta => colors.ansi[5] = value,
-            termy_core::config_core::ColorSettingId::Cyan => colors.ansi[6] = value,
-            termy_core::config_core::ColorSettingId::White => colors.ansi[7] = value,
-            termy_core::config_core::ColorSettingId::BrightBlack => colors.ansi[8] = value,
-            termy_core::config_core::ColorSettingId::BrightRed => colors.ansi[9] = value,
-            termy_core::config_core::ColorSettingId::BrightGreen => colors.ansi[10] = value,
-            termy_core::config_core::ColorSettingId::BrightYellow => colors.ansi[11] = value,
-            termy_core::config_core::ColorSettingId::BrightBlue => colors.ansi[12] = value,
-            termy_core::config_core::ColorSettingId::BrightMagenta => colors.ansi[13] = value,
-            termy_core::config_core::ColorSettingId::BrightCyan => colors.ansi[14] = value,
-            termy_core::config_core::ColorSettingId::BrightWhite => colors.ansi[15] = value,
+            moonterm_core::config_core::ColorSettingId::Foreground => colors.foreground = value,
+            moonterm_core::config_core::ColorSettingId::Background => colors.background = value,
+            moonterm_core::config_core::ColorSettingId::Cursor => colors.cursor = value,
+            moonterm_core::config_core::ColorSettingId::Black => colors.ansi[0] = value,
+            moonterm_core::config_core::ColorSettingId::Red => colors.ansi[1] = value,
+            moonterm_core::config_core::ColorSettingId::Green => colors.ansi[2] = value,
+            moonterm_core::config_core::ColorSettingId::Yellow => colors.ansi[3] = value,
+            moonterm_core::config_core::ColorSettingId::Blue => colors.ansi[4] = value,
+            moonterm_core::config_core::ColorSettingId::Magenta => colors.ansi[5] = value,
+            moonterm_core::config_core::ColorSettingId::Cyan => colors.ansi[6] = value,
+            moonterm_core::config_core::ColorSettingId::White => colors.ansi[7] = value,
+            moonterm_core::config_core::ColorSettingId::BrightBlack => colors.ansi[8] = value,
+            moonterm_core::config_core::ColorSettingId::BrightRed => colors.ansi[9] = value,
+            moonterm_core::config_core::ColorSettingId::BrightGreen => colors.ansi[10] = value,
+            moonterm_core::config_core::ColorSettingId::BrightYellow => colors.ansi[11] = value,
+            moonterm_core::config_core::ColorSettingId::BrightBlue => colors.ansi[12] = value,
+            moonterm_core::config_core::ColorSettingId::BrightMagenta => colors.ansi[13] = value,
+            moonterm_core::config_core::ColorSettingId::BrightCyan => colors.ansi[14] = value,
+            moonterm_core::config_core::ColorSettingId::BrightWhite => colors.ansi[15] = value,
         }
     }
 
@@ -523,8 +523,8 @@ impl SettingsWindow {
                 dropdown_click_only: false,
                 numeric_step: Some(NumericStepSpec {
                     delta: 0.05,
-                    min: termy_core::config_core::MIN_LINE_HEIGHT,
-                    max: termy_core::config_core::MAX_LINE_HEIGHT,
+                    min: moonterm_core::config_core::MIN_LINE_HEIGHT,
+                    max: moonterm_core::config_core::MAX_LINE_HEIGHT,
                 }),
             },
             EditableField::PaddingX => FieldSpec {
@@ -633,8 +633,8 @@ impl SettingsWindow {
                 RootSettingId::SidebarWidth,
                 NumericStepSpec {
                     delta: 10.0,
-                    min: termy_core::config_core::MIN_SIDEBAR_WIDTH,
-                    max: termy_core::config_core::MAX_SIDEBAR_WIDTH,
+                    min: moonterm_core::config_core::MIN_SIDEBAR_WIDTH,
+                    max: moonterm_core::config_core::MAX_SIDEBAR_WIDTH,
                 },
             ),
             _ => unreachable!("invalid tabs field"),
@@ -890,15 +890,15 @@ impl SettingsWindow {
         match field {
             EditableField::Theme => self.config.theme.clone(),
             EditableField::ThemeMode => match self.config.theme_mode {
-                termy_core::config_core::AppearanceMode::Manual => "manual",
-                termy_core::config_core::AppearanceMode::System => "system",
+                moonterm_core::config_core::AppearanceMode::Manual => "manual",
+                moonterm_core::config_core::AppearanceMode::System => "system",
             }
             .to_string(),
             EditableField::ThemeLight => self.config.theme_light.clone(),
             EditableField::ThemeDark => self.config.theme_dark.clone(),
             EditableField::AppIcon => match self.config.app_icon {
-                termy_core::config_core::AppIcon::TermyDefault => "default",
-                termy_core::config_core::AppIcon::TermyOld => "old",
+                moonterm_core::config_core::AppIcon::MoonTermDefault => "default",
+                moonterm_core::config_core::AppIcon::MoonTermOld => "old",
             }
             .to_string(),
             EditableField::BackgroundOpacity => format!(
@@ -912,11 +912,11 @@ impl SettingsWindow {
             EditableField::PaddingX => format!("{}", self.config.padding_x.round() as i32),
             EditableField::PaddingY => format!("{}", self.config.padding_y.round() as i32),
             EditableField::WindowsShell => match self.config.windows_shell {
-                termy_core::config_core::WindowsShell::Auto => "auto",
-                termy_core::config_core::WindowsShell::Cmd => "cmd",
-                termy_core::config_core::WindowsShell::PowerShell => "powershell",
-                termy_core::config_core::WindowsShell::PowerShellCore => "pwsh",
-                termy_core::config_core::WindowsShell::GitBash => "git_bash",
+                moonterm_core::config_core::WindowsShell::Auto => "auto",
+                moonterm_core::config_core::WindowsShell::Cmd => "cmd",
+                moonterm_core::config_core::WindowsShell::PowerShell => "powershell",
+                moonterm_core::config_core::WindowsShell::PowerShellCore => "pwsh",
+                moonterm_core::config_core::WindowsShell::GitBash => "git_bash",
             }
             .to_string(),
             EditableField::Shell => self.config.shell.clone().unwrap_or_default(),
@@ -936,28 +936,28 @@ impl SettingsWindow {
                 format!("{:.3}", self.config.mouse_scroll_multiplier)
             }
             EditableField::CursorStyle => match self.config.cursor_style {
-                termy_core::config_core::CursorStyle::Line => "line",
-                termy_core::config_core::CursorStyle::Block => "block",
+                moonterm_core::config_core::CursorStyle::Line => "line",
+                moonterm_core::config_core::CursorStyle::Block => "block",
             }
             .to_string(),
             EditableField::ScrollbarVisibility => match self.config.terminal_scrollbar_visibility {
-                termy_core::config_core::TerminalScrollbarVisibility::Off => "off",
-                termy_core::config_core::TerminalScrollbarVisibility::Always => "always",
-                termy_core::config_core::TerminalScrollbarVisibility::OnScroll => "on_scroll",
+                moonterm_core::config_core::TerminalScrollbarVisibility::Off => "off",
+                moonterm_core::config_core::TerminalScrollbarVisibility::Always => "always",
+                moonterm_core::config_core::TerminalScrollbarVisibility::OnScroll => "on_scroll",
             }
             .to_string(),
             EditableField::ScrollbarStyle => match self.config.terminal_scrollbar_style {
-                termy_core::config_core::TerminalScrollbarStyle::Neutral => "neutral",
-                termy_core::config_core::TerminalScrollbarStyle::MutedTheme => "muted_theme",
-                termy_core::config_core::TerminalScrollbarStyle::Theme => "theme",
+                moonterm_core::config_core::TerminalScrollbarStyle::Neutral => "neutral",
+                moonterm_core::config_core::TerminalScrollbarStyle::MutedTheme => "muted_theme",
+                moonterm_core::config_core::TerminalScrollbarStyle::Theme => "theme",
             }
             .to_string(),
             EditableField::ClipboardRead => self.config.clipboard_read.as_str().to_string(),
             EditableField::PaneFocusEffect => match self.config.pane_focus_effect {
-                termy_core::config_core::PaneFocusEffect::Off => "off",
-                termy_core::config_core::PaneFocusEffect::SoftSpotlight => "soft_spotlight",
-                termy_core::config_core::PaneFocusEffect::Cinematic => "cinematic",
-                termy_core::config_core::PaneFocusEffect::Minimal => "minimal",
+                moonterm_core::config_core::PaneFocusEffect::Off => "off",
+                moonterm_core::config_core::PaneFocusEffect::SoftSpotlight => "soft_spotlight",
+                moonterm_core::config_core::PaneFocusEffect::Cinematic => "cinematic",
+                moonterm_core::config_core::PaneFocusEffect::Minimal => "minimal",
             }
             .to_string(),
             EditableField::PaneFocusStrength => {
@@ -970,44 +970,44 @@ impl SettingsWindow {
                 .priority
                 .iter()
                 .map(|source| match source {
-                    termy_core::config_core::TabTitleSource::Manual => "manual",
-                    termy_core::config_core::TabTitleSource::Explicit => "explicit",
-                    termy_core::config_core::TabTitleSource::Shell => "shell",
-                    termy_core::config_core::TabTitleSource::Fallback => "fallback",
+                    moonterm_core::config_core::TabTitleSource::Manual => "manual",
+                    moonterm_core::config_core::TabTitleSource::Explicit => "explicit",
+                    moonterm_core::config_core::TabTitleSource::Shell => "shell",
+                    moonterm_core::config_core::TabTitleSource::Fallback => "fallback",
                 })
                 .collect::<Vec<_>>()
                 .join(", "),
             EditableField::TabTitleMode => match self.config.tab_title.mode {
-                termy_core::config_core::TabTitleMode::Smart => "smart",
-                termy_core::config_core::TabTitleMode::Shell => "shell",
-                termy_core::config_core::TabTitleMode::Explicit => "explicit",
-                termy_core::config_core::TabTitleMode::Static => "static",
+                moonterm_core::config_core::TabTitleMode::Smart => "smart",
+                moonterm_core::config_core::TabTitleMode::Shell => "shell",
+                moonterm_core::config_core::TabTitleMode::Explicit => "explicit",
+                moonterm_core::config_core::TabTitleMode::Static => "static",
             }
             .to_string(),
             EditableField::TabTitleExplicitPrefix => self.config.tab_title.explicit_prefix.clone(),
             EditableField::TabTitlePromptFormat => self.config.tab_title.prompt_format.clone(),
             EditableField::TabTitleCommandFormat => self.config.tab_title.command_format.clone(),
             EditableField::TabCloseVisibility => match self.config.tab_close_visibility {
-                termy_core::config_core::TabCloseVisibility::ActiveHover => "active_hover",
-                termy_core::config_core::TabCloseVisibility::Hover => "hover",
-                termy_core::config_core::TabCloseVisibility::Always => "always",
+                moonterm_core::config_core::TabCloseVisibility::ActiveHover => "active_hover",
+                moonterm_core::config_core::TabCloseVisibility::Hover => "hover",
+                moonterm_core::config_core::TabCloseVisibility::Always => "always",
             }
             .to_string(),
             EditableField::TabWidthMode => match self.config.tab_width_mode {
-                termy_core::config_core::TabWidthMode::Stable => "stable",
-                termy_core::config_core::TabWidthMode::ActiveGrow => "active_grow",
-                termy_core::config_core::TabWidthMode::ActiveGrowSticky => "active_grow_sticky",
-                termy_core::config_core::TabWidthMode::Uniform => "uniform",
+                moonterm_core::config_core::TabWidthMode::Stable => "stable",
+                moonterm_core::config_core::TabWidthMode::ActiveGrow => "active_grow",
+                moonterm_core::config_core::TabWidthMode::ActiveGrowSticky => "active_grow_sticky",
+                moonterm_core::config_core::TabWidthMode::Uniform => "uniform",
             }
             .to_string(),
             EditableField::TabBarPosition => match self.config.tab_bar_position {
-                termy_core::config_core::TabBarPosition::Top => "top",
-                termy_core::config_core::TabBarPosition::Right => "right",
+                moonterm_core::config_core::TabBarPosition::Top => "top",
+                moonterm_core::config_core::TabBarPosition::Right => "right",
             }
             .to_string(),
             EditableField::TabStyle => match self.config.tab_style {
-                termy_core::config_core::TabStyle::Native => "native",
-                termy_core::config_core::TabStyle::Custom => "custom",
+                moonterm_core::config_core::TabStyle::Native => "native",
+                moonterm_core::config_core::TabStyle::Custom => "custom",
             }
             .to_string(),
             EditableField::SidebarWidth => {
@@ -1015,8 +1015,8 @@ impl SettingsWindow {
             }
             EditableField::WorkingDirectory => self.config.working_dir.clone().unwrap_or_default(),
             EditableField::WorkingDirFallback => match self.config.working_dir_fallback {
-                termy_core::config_core::WorkingDirFallback::Home => "home",
-                termy_core::config_core::WorkingDirFallback::Process => "process",
+                moonterm_core::config_core::WorkingDirFallback::Home => "home",
+                moonterm_core::config_core::WorkingDirFallback::Process => "process",
             }
             .to_string(),
             EditableField::WindowWidth => format!("{}", self.config.window_width.round() as i32),
@@ -1080,7 +1080,7 @@ impl SettingsWindow {
                     (self.config.font_size + (delta as f32 * step.delta)).clamp(step.min, step.max);
                 self.config.font_size = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::FontSize,
+                    moonterm_core::config_core::RootSettingId::FontSize,
                     &next.to_string(),
                 )
             }
@@ -1088,7 +1088,7 @@ impl SettingsWindow {
                 let next = (self.config.line_height + (delta as f32 * step.delta))
                     .clamp(step.min, step.max);
                 let result = config::set_root_setting(
-                    termy_core::config_core::RootSettingId::LineHeight,
+                    moonterm_core::config_core::RootSettingId::LineHeight,
                     &format_line_height(next),
                 );
                 if result.is_ok() {
@@ -1101,7 +1101,7 @@ impl SettingsWindow {
                     (self.config.padding_x + (delta as f32 * step.delta)).clamp(step.min, step.max);
                 self.config.padding_x = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::PaddingX,
+                    moonterm_core::config_core::RootSettingId::PaddingX,
                     &next.to_string(),
                 )
             }
@@ -1110,7 +1110,7 @@ impl SettingsWindow {
                     (self.config.padding_y + (delta as f32 * step.delta)).clamp(step.min, step.max);
                 self.config.padding_y = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::PaddingY,
+                    moonterm_core::config_core::RootSettingId::PaddingY,
                     &next.to_string(),
                 )
             }
@@ -1120,7 +1120,7 @@ impl SettingsWindow {
                     .clamp(step.min, step.max) as usize;
                 self.config.scrollback_history = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::ScrollbackHistory,
+                    moonterm_core::config_core::RootSettingId::ScrollbackHistory,
                     &next.to_string(),
                 )
             }
@@ -1131,7 +1131,7 @@ impl SettingsWindow {
                     .clamp(step.min, step.max) as usize;
                 self.config.inactive_tab_scrollback = Some(next);
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::InactiveTabScrollback,
+                    moonterm_core::config_core::RootSettingId::InactiveTabScrollback,
                     &next.to_string(),
                 )
             }
@@ -1140,7 +1140,7 @@ impl SettingsWindow {
                     .clamp(step.min, step.max);
                 self.config.mouse_scroll_multiplier = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::MouseScrollMultiplier,
+                    moonterm_core::config_core::RootSettingId::MouseScrollMultiplier,
                     &format!("{next:.3}"),
                 )
             }
@@ -1149,7 +1149,7 @@ impl SettingsWindow {
                     .clamp(step.min, step.max);
                 self.config.pane_focus_strength = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::PaneFocusStrength,
+                    moonterm_core::config_core::RootSettingId::PaneFocusStrength,
                     &format!("{next:.3}"),
                 )
             }
@@ -1158,7 +1158,7 @@ impl SettingsWindow {
                     .clamp(step.min, step.max);
                 self.config.sidebar_width = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::SidebarWidth,
+                    moonterm_core::config_core::RootSettingId::SidebarWidth,
                     &next.to_string(),
                 )
             }
@@ -1167,7 +1167,7 @@ impl SettingsWindow {
                     .clamp(step.min, step.max);
                 self.config.window_width = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::WindowWidth,
+                    moonterm_core::config_core::RootSettingId::WindowWidth,
                     &next.to_string(),
                 )
             }
@@ -1176,7 +1176,7 @@ impl SettingsWindow {
                     .clamp(step.min, step.max);
                 self.config.window_height = next;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::WindowHeight,
+                    moonterm_core::config_core::RootSettingId::WindowHeight,
                     &next.to_string(),
                 )
             }
@@ -1192,7 +1192,7 @@ impl SettingsWindow {
 
     /// Every theme the app can apply, then shell-decide and whatever the
     /// config names that is not one of them.
-    /// The configured themes first, then Termy's themes and the shell-decided
+    /// The configured themes first, then MoonTerm's themes and the shell-decided
     /// theme, then the rest. The dropdown shows only the first few without a
     /// query, so these must not sink below the ~800 built-in themes.
     pub(super) fn ordered_theme_ids_for_settings(&self) -> Vec<String> {
@@ -1203,7 +1203,7 @@ impl SettingsWindow {
             self.config.theme_dark.as_str(),
         ]
         .into_iter()
-        .chain(termy_core::themes::TERMY_THEME_IDS)
+        .chain(moonterm_core::themes::MOONTERM_THEME_IDS)
         .chain([config::SHELL_DECIDE_THEME_ID])
         .map(str::to_string);
         leading
@@ -1323,7 +1323,7 @@ mod tests {
             EditableField::WorkingDirFallback,
             EditableField::WindowWidth,
             EditableField::WindowHeight,
-            EditableField::Color(termy_core::config_core::ColorSettingId::Foreground),
+            EditableField::Color(moonterm_core::config_core::ColorSettingId::Foreground),
         ];
 
         for field in fields {
@@ -1366,12 +1366,12 @@ mod tests {
     #[test]
     fn app_icon_dropdown_displays_user_facing_labels_only() {
         let option = SettingsWindow::dropdown_option_for_enum_choice(
-            termy_core::config_core::RootSettingId::AppIcon,
+            moonterm_core::config_core::RootSettingId::AppIcon,
             "default",
-            "Termy Default",
+            "MoonTerm Default",
         );
 
-        assert_eq!(option.display_text(), "Termy Default");
+        assert_eq!(option.display_text(), "MoonTerm Default");
     }
 
     #[test]
@@ -1402,15 +1402,15 @@ mod tests {
             .numeric_step
             .expect("missing line-height step");
         assert!((step.delta - 0.05).abs() < f32::EPSILON);
-        assert!((step.min - termy_core::config_core::MIN_LINE_HEIGHT).abs() < f32::EPSILON);
-        assert!((step.max - termy_core::config_core::MAX_LINE_HEIGHT).abs() < f32::EPSILON);
+        assert!((step.min - moonterm_core::config_core::MIN_LINE_HEIGHT).abs() < f32::EPSILON);
+        assert!((step.max - moonterm_core::config_core::MAX_LINE_HEIGHT).abs() < f32::EPSILON);
     }
 
     #[test]
     fn color_hex_parser_accepts_valid_and_rejects_invalid_values() {
-        assert!(termy_core::config_core::Rgb8::from_hex("#12ab34").is_some());
-        assert!(termy_core::config_core::Rgb8::from_hex("#12AB34").is_some());
-        assert!(termy_core::config_core::Rgb8::from_hex("12ab34").is_some());
-        assert!(termy_core::config_core::Rgb8::from_hex("#zzzzzz").is_none());
+        assert!(moonterm_core::config_core::Rgb8::from_hex("#12ab34").is_some());
+        assert!(moonterm_core::config_core::Rgb8::from_hex("#12AB34").is_some());
+        assert!(moonterm_core::config_core::Rgb8::from_hex("12ab34").is_some());
+        assert!(moonterm_core::config_core::Rgb8::from_hex("#zzzzzz").is_none());
     }
 }

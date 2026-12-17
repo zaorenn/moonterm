@@ -5,15 +5,15 @@ use anyhow::{Context, Result, anyhow};
 use std::env;
 use std::process::Command;
 #[cfg(unix)]
-use termy_core::{
+use moonterm_core::{
     Utf8LocaleOverridePlan, normalized_path_env, preferred_utf8_locale, utf8_locale_override_plan,
 };
 
 use super::snapshot::{parse_session_summaries, session_snapshot_format};
 #[cfg(test)]
-use termy_core::tmux_control_core::command::quote_tmux_arg;
-use termy_core::tmux_control_core::command::tmux_command_line;
-use termy_core::tmux_control_core::types::{TmuxSessionSummary, TmuxSocketTarget};
+use moonterm_core::tmux_control_core::command::quote_tmux_arg;
+use moonterm_core::tmux_control_core::command::tmux_command_line;
+use moonterm_core::tmux_control_core::types::{TmuxSessionSummary, TmuxSocketTarget};
 
 pub(crate) fn append_socket_args(command: &mut Command, socket_target: &TmuxSocketTarget) {
     if let Some(socket_name) = socket_target.socket_name() {
@@ -71,7 +71,7 @@ pub(crate) fn tmux_base_command(command_prefix: &[String], binary: &str) -> Comm
         None => Command::new(binary),
     };
     normalize_tmux_command_env(&mut command);
-    // Termy has no console, so each wsl.exe/ssh.exe child would otherwise
+    // MoonTerm has no console, so each wsl.exe/ssh.exe child would otherwise
     // flash a console window of its own.
     #[cfg(windows)]
     {
@@ -369,12 +369,12 @@ mod tests {
     #[test]
     fn append_socket_args_adds_named_and_dedicated_sockets() {
         let mut dedicated = Command::new("tmux");
-        append_socket_args(&mut dedicated, &TmuxSocketTarget::DedicatedTermy);
+        append_socket_args(&mut dedicated, &TmuxSocketTarget::DedicatedMoonTerm);
         let dedicated_args = dedicated
             .get_args()
             .map(|arg| arg.to_string_lossy().to_string())
             .collect::<Vec<_>>();
-        assert_eq!(dedicated_args, vec!["-L", "termy"]);
+        assert_eq!(dedicated_args, vec!["-L", "moonterm"]);
 
         let mut named = Command::new("tmux");
         append_socket_args(&mut named, &TmuxSocketTarget::Named("work".to_string()));

@@ -1,13 +1,13 @@
 use std::{ffi::c_void, slice, str};
 
-use termy_core::ffi::{
-    TermyFfiByteSlice, TermyFfiClipboardContent, TermyFfiClipboardReadReplyCallback,
-    TermyFfiClipboardReadRequest, TermyFfiClipboardReadResponse, TermyFfiClipboardWriteRequest,
-    TermyFfiClipboardWriteResponse, TermyFfiEventBatch, TermyFfiStatus, TermyFfiTerminal,
-    termy_display_terminal_new, termy_event_batch_free, termy_size_default,
-    termy_terminal_drain_events_with_clipboard, termy_terminal_feed_output, termy_terminal_free,
-    termy_terminal_kitty_clipboard_paste_events_enabled,
-    termy_terminal_send_kitty_clipboard_paste_event,
+use moonterm_core::ffi::{
+    MoonTermFfiByteSlice, MoonTermFfiClipboardContent, MoonTermFfiClipboardReadReplyCallback,
+    MoonTermFfiClipboardReadRequest, MoonTermFfiClipboardReadResponse, MoonTermFfiClipboardWriteRequest,
+    MoonTermFfiClipboardWriteResponse, MoonTermFfiEventBatch, MoonTermFfiStatus, MoonTermFfiTerminal,
+    moonterm_display_terminal_new, moonterm_event_batch_free, moonterm_size_default,
+    moonterm_terminal_drain_events_with_clipboard, moonterm_terminal_feed_output, moonterm_terminal_free,
+    moonterm_terminal_kitty_clipboard_paste_events_enabled,
+    moonterm_terminal_send_kitty_clipboard_paste_event,
 };
 
 const CLIPBOARD_LOCATION: u32 = 1;
@@ -24,14 +24,14 @@ struct ClipboardCallbackState {
     protocol_replies: Vec<u8>,
 }
 
-fn borrowed(bytes: &[u8]) -> TermyFfiByteSlice {
-    TermyFfiByteSlice {
+fn borrowed(bytes: &[u8]) -> MoonTermFfiByteSlice {
+    MoonTermFfiByteSlice {
         ptr: bytes.as_ptr(),
         len: bytes.len(),
     }
 }
 
-unsafe fn read_bytes(bytes: TermyFfiByteSlice) -> Option<Vec<u8>> {
+unsafe fn read_bytes(bytes: MoonTermFfiByteSlice) -> Option<Vec<u8>> {
     if bytes.len == 0 {
         return Some(Vec::new());
     }
@@ -41,21 +41,21 @@ unsafe fn read_bytes(bytes: TermyFfiByteSlice) -> Option<Vec<u8>> {
     Some(unsafe { slice::from_raw_parts(bytes.ptr, bytes.len) }.to_vec())
 }
 
-unsafe fn read_string(bytes: TermyFfiByteSlice) -> Option<String> {
+unsafe fn read_string(bytes: MoonTermFfiByteSlice) -> Option<String> {
     let bytes = unsafe { read_bytes(bytes) }?;
     str::from_utf8(&bytes).ok().map(ToOwned::to_owned)
 }
 
 unsafe extern "C" fn read_clipboard(
     user_data: *mut c_void,
-    request: *const TermyFfiClipboardReadRequest,
+    request: *const MoonTermFfiClipboardReadRequest,
     reply_user_data: *mut c_void,
-    reply_callback: TermyFfiClipboardReadReplyCallback,
+    reply_callback: MoonTermFfiClipboardReadReplyCallback,
 ) {
     if user_data.is_null() || request.is_null() {
-        let response = TermyFfiClipboardReadResponse {
+        let response = MoonTermFfiClipboardReadResponse {
             status: RESULT_IO_ERROR,
-            ..TermyFfiClipboardReadResponse::default()
+            ..MoonTermFfiClipboardReadResponse::default()
         };
         unsafe { reply_callback(reply_user_data, &response) };
         return;
@@ -63,9 +63,9 @@ unsafe extern "C" fn read_clipboard(
     let state = unsafe { &mut *user_data.cast::<ClipboardCallbackState>() };
     let request = unsafe { &*request };
     if request.mime_types_len > 0 && request.mime_types_ptr.is_null() {
-        let response = TermyFfiClipboardReadResponse {
+        let response = MoonTermFfiClipboardReadResponse {
             status: RESULT_IO_ERROR,
-            ..TermyFfiClipboardReadResponse::default()
+            ..MoonTermFfiClipboardReadResponse::default()
         };
         unsafe { reply_callback(reply_user_data, &response) };
         return;
@@ -80,9 +80,9 @@ unsafe extern "C" fn read_clipboard(
         .map(|mime_type| unsafe { read_string(*mime_type) })
         .collect::<Option<Vec<_>>>()
     else {
-        let response = TermyFfiClipboardReadResponse {
+        let response = MoonTermFfiClipboardReadResponse {
             status: RESULT_IO_ERROR,
-            ..TermyFfiClipboardReadResponse::default()
+            ..MoonTermFfiClipboardReadResponse::default()
         };
         unsafe { reply_callback(reply_user_data, &response) };
         return;
@@ -95,11 +95,11 @@ unsafe extern "C" fn read_clipboard(
     state.read_location = request.location;
     state.read_mime_types = mime_types;
     let available_formats = [borrowed(b"text/plain")];
-    let read_contents = [TermyFfiClipboardContent {
+    let read_contents = [MoonTermFfiClipboardContent {
         mime_type: borrowed(b"text/plain"),
         data: borrowed(b"from-host"),
     }];
-    let response = TermyFfiClipboardReadResponse {
+    let response = MoonTermFfiClipboardReadResponse {
         status: RESULT_SUCCESS,
         available_formats_ptr: available_formats.as_ptr(),
         available_formats_len: available_formats.len(),
@@ -112,29 +112,29 @@ unsafe extern "C" fn read_clipboard(
 
 unsafe extern "C" fn read_clipboard_with_unrequested_content(
     _user_data: *mut c_void,
-    _request: *const TermyFfiClipboardReadRequest,
+    _request: *const MoonTermFfiClipboardReadRequest,
     reply_user_data: *mut c_void,
-    reply_callback: TermyFfiClipboardReadReplyCallback,
+    reply_callback: MoonTermFfiClipboardReadReplyCallback,
 ) {
-    let contents = [TermyFfiClipboardContent {
+    let contents = [MoonTermFfiClipboardContent {
         mime_type: borrowed(b"text/plain"),
         data: borrowed(b"secret"),
     }];
-    let response = TermyFfiClipboardReadResponse {
+    let response = MoonTermFfiClipboardReadResponse {
         status: RESULT_SUCCESS,
         contents_ptr: contents.as_ptr(),
         contents_len: contents.len(),
-        ..TermyFfiClipboardReadResponse::default()
+        ..MoonTermFfiClipboardReadResponse::default()
     };
     unsafe { reply_callback(reply_user_data, &response) };
 }
 
 unsafe extern "C" fn write_clipboard(
     user_data: *mut c_void,
-    request: *const TermyFfiClipboardWriteRequest,
-) -> TermyFfiClipboardWriteResponse {
+    request: *const MoonTermFfiClipboardWriteRequest,
+) -> MoonTermFfiClipboardWriteResponse {
     if user_data.is_null() || request.is_null() {
-        return TermyFfiClipboardWriteResponse {
+        return MoonTermFfiClipboardWriteResponse {
             status: RESULT_IO_ERROR,
             remember_permission: false,
         };
@@ -142,7 +142,7 @@ unsafe extern "C" fn write_clipboard(
     let state = unsafe { &mut *user_data.cast::<ClipboardCallbackState>() };
     let request = unsafe { &*request };
     if request.contents_len > 0 && request.contents_ptr.is_null() {
-        return TermyFfiClipboardWriteResponse {
+        return MoonTermFfiClipboardWriteResponse {
             status: RESULT_IO_ERROR,
             remember_permission: false,
         };
@@ -161,7 +161,7 @@ unsafe extern "C" fn write_clipboard(
         })
         .collect::<Option<Vec<_>>>()
     else {
-        return TermyFfiClipboardWriteResponse {
+        return MoonTermFfiClipboardWriteResponse {
             status: RESULT_IO_ERROR,
             remember_permission: false,
         };
@@ -170,13 +170,13 @@ unsafe extern "C" fn write_clipboard(
     state.callbacks_valid &= !request.has_name && !request.permission_granted;
     state.write_location = request.location;
     state.write_contents = contents;
-    TermyFfiClipboardWriteResponse {
+    MoonTermFfiClipboardWriteResponse {
         status: RESULT_SUCCESS,
         remember_permission: false,
     }
 }
 
-unsafe extern "C" fn protocol_reply(user_data: *mut c_void, reply: TermyFfiByteSlice) {
+unsafe extern "C" fn protocol_reply(user_data: *mut c_void, reply: MoonTermFfiByteSlice) {
     if user_data.is_null() {
         return;
     }
@@ -189,10 +189,10 @@ unsafe extern "C" fn protocol_reply(user_data: *mut c_void, reply: TermyFfiByteS
 
 #[test]
 fn ffi_routes_kitty_clipboard_requests_and_paste_events() {
-    let mut terminal: *mut TermyFfiTerminal = std::ptr::null_mut();
+    let mut terminal: *mut MoonTermFfiTerminal = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_display_terminal_new(termy_size_default(), &mut terminal) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_display_terminal_new(moonterm_size_default(), &mut terminal) },
+        MoonTermFfiStatus::Ok
     );
 
     let output = b"\x1b[?5522h\
@@ -201,15 +201,15 @@ fn ffi_routes_kitty_clipboard_requests_and_paste_events() {
         \x1b]5522;type=wdata:mime=dGV4dC9wbGFpbg==;aGVsbG8=\x1b\\\
         \x1b]5522;type=wdata;\x1b\\";
     assert_eq!(
-        unsafe { termy_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
+        MoonTermFfiStatus::Ok
     );
 
     let mut state = ClipboardCallbackState::default();
-    let mut batch = TermyFfiEventBatch::default();
+    let mut batch = MoonTermFfiEventBatch::default();
     assert_eq!(
         unsafe {
-            termy_terminal_drain_events_with_clipboard(
+            moonterm_terminal_drain_events_with_clipboard(
                 terminal,
                 std::ptr::from_mut(&mut state).cast(),
                 Some(read_clipboard),
@@ -218,7 +218,7 @@ fn ffi_routes_kitty_clipboard_requests_and_paste_events() {
                 &mut batch,
             )
         },
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     );
 
     assert!(state.callbacks_valid);
@@ -237,9 +237,9 @@ fn ffi_routes_kitty_clipboard_requests_and_paste_events() {
     let mut paste_events_enabled = false;
     assert_eq!(
         unsafe {
-            termy_terminal_kitty_clipboard_paste_events_enabled(terminal, &mut paste_events_enabled)
+            moonterm_terminal_kitty_clipboard_paste_events_enabled(terminal, &mut paste_events_enabled)
         },
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     );
     assert!(paste_events_enabled);
 
@@ -247,7 +247,7 @@ fn ffi_routes_kitty_clipboard_requests_and_paste_events() {
     let mut sent = false;
     assert_eq!(
         unsafe {
-            termy_terminal_send_kitty_clipboard_paste_event(
+            moonterm_terminal_send_kitty_clipboard_paste_event(
                 terminal,
                 CLIPBOARD_LOCATION,
                 formats.as_ptr(),
@@ -255,17 +255,17 @@ fn ffi_routes_kitty_clipboard_requests_and_paste_events() {
                 &mut sent,
             )
         },
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     );
     assert!(sent);
 
     assert_eq!(
-        unsafe { termy_event_batch_free(&mut batch) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_event_batch_free(&mut batch) },
+        MoonTermFfiStatus::Ok
     );
     assert_eq!(
         unsafe {
-            termy_terminal_drain_events_with_clipboard(
+            moonterm_terminal_drain_events_with_clipboard(
                 terminal,
                 std::ptr::from_mut(&mut state).cast(),
                 Some(read_clipboard),
@@ -274,35 +274,35 @@ fn ffi_routes_kitty_clipboard_requests_and_paste_events() {
                 &mut batch,
             )
         },
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     );
     let replies = String::from_utf8_lossy(&state.protocol_replies);
     assert!(replies.matches("type=read:status=OK").count() >= 2);
     assert_eq!(
-        unsafe { termy_event_batch_free(&mut batch) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_event_batch_free(&mut batch) },
+        MoonTermFfiStatus::Ok
     );
-    assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
 }
 
 #[test]
 fn ffi_rejects_unrequested_content_from_list_only_reads() {
-    let mut terminal: *mut TermyFfiTerminal = std::ptr::null_mut();
+    let mut terminal: *mut MoonTermFfiTerminal = std::ptr::null_mut();
     assert_eq!(
-        unsafe { termy_display_terminal_new(termy_size_default(), &mut terminal) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_display_terminal_new(moonterm_size_default(), &mut terminal) },
+        MoonTermFfiStatus::Ok
     );
     let output = b"\x1b]5522;type=read:id=list;Lg==\x1b\\";
     assert_eq!(
-        unsafe { termy_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
+        MoonTermFfiStatus::Ok
     );
 
     let mut state = ClipboardCallbackState::default();
-    let mut batch = TermyFfiEventBatch::default();
+    let mut batch = MoonTermFfiEventBatch::default();
     assert_eq!(
         unsafe {
-            termy_terminal_drain_events_with_clipboard(
+            moonterm_terminal_drain_events_with_clipboard(
                 terminal,
                 std::ptr::from_mut(&mut state).cast(),
                 Some(read_clipboard_with_unrequested_content),
@@ -311,7 +311,7 @@ fn ffi_rejects_unrequested_content_from_list_only_reads() {
                 &mut batch,
             )
         },
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     );
 
     let replies = String::from_utf8_lossy(&state.protocol_replies);
@@ -319,8 +319,8 @@ fn ffi_rejects_unrequested_content_from_list_only_reads() {
     assert!(!replies.contains("type=read:status=DATA"));
     assert!(!replies.contains("secret"));
     assert_eq!(
-        unsafe { termy_event_batch_free(&mut batch) },
-        TermyFfiStatus::Ok
+        unsafe { moonterm_event_batch_free(&mut batch) },
+        MoonTermFfiStatus::Ok
     );
-    assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+    assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
 }

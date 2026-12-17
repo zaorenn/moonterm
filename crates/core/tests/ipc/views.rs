@@ -520,7 +520,7 @@ fn searchers_query_the_host_from_another_thread() {
         (0..10)
             .map(|_| {
                 searcher
-                    .search("found-1", termy_core::TermySearchOptions::default())
+                    .search("found-1", moonterm_core::MoonTermSearchOptions::default())
                     .len()
             })
             .collect::<Vec<_>>()

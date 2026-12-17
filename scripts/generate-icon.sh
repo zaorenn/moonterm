@@ -5,14 +5,14 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 ASSETS_DIR="$PROJECT_ROOT/assets"
-ICONSET_DIR="$ASSETS_DIR/termy.iconset"
-ICNS_FILE="$ASSETS_DIR/termy.icns"
-PNG_FILE="$ASSETS_DIR/termy_icon.png"
-ICO_FILE="$ASSETS_DIR/termy.ico"
-SOURCE_PNG="$ASSETS_DIR/termy_icon@1024px.png"
+ICONSET_DIR="$ASSETS_DIR/moonterm.iconset"
+ICNS_FILE="$ASSETS_DIR/moonterm.icns"
+PNG_FILE="$ASSETS_DIR/moonterm_icon.png"
+ICO_FILE="$ASSETS_DIR/moonterm.ico"
+SOURCE_PNG="$ASSETS_DIR/moonterm_icon@1024px.png"
 
 if [ ! -f "$SOURCE_PNG" ]; then
-    echo "Error: termy_icon@1024px.png not found in assets/"
+    echo "Error: moonterm_icon@1024px.png not found in assets/"
     exit 1
 fi
 

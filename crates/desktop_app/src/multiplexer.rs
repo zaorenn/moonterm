@@ -13,12 +13,12 @@ use std::{
     },
     time::Duration,
 };
-use termy_core::multiplexer::{
+use moonterm_core::multiplexer::{
     LayoutWatch, PaneInfo, PaneLaunch, SessionClient, connect_or_start, default_root,
     is_connection_error,
 };
 
-use termy_core::session_model::{StoredMultiplexer as SavedState, StoredWindow as SavedWindow};
+use moonterm_core::session_model::{StoredMultiplexer as SavedState, StoredWindow as SavedWindow};
 
 struct State {
     /// Per window, the session it last synced with the host: the merge base
@@ -64,7 +64,7 @@ pub(crate) fn initialize(config: &AppConfig, cx: &mut App) {
     }
     let result = (|| {
         crate::config::ensure_config_file().map_err(anyhow::Error::msg)?;
-        // Shared with `termy mux`, so the CLI finds the host this window starts.
+        // Shared with `moonterm mux`, so the CLI finds the host this window starts.
         let root = default_root().ok_or_else(|| anyhow::anyhow!("its directory is unavailable"))?;
         Ok((root, std::env::current_exe()?))
     })();
@@ -123,7 +123,7 @@ fn start_within(
 ) {
     let (sender, receiver) = std::sync::mpsc::channel();
     let spawned = std::thread::Builder::new()
-        .name("termy-multiplexer-start".into())
+        .name("moonterm-multiplexer-start".into())
         .spawn(move || {
             let _ = sender.send(connect());
         });
@@ -173,14 +173,14 @@ fn fall_back_to_local(error: &anyhow::Error, log: Option<&Path>, cx: &mut App) {
 /// A short toast: the first line of the error, and where the details are.
 /// The whole error, with the host's last log lines, goes to the app log.
 fn startup_failure_message(error: &anyhow::Error, log: Option<&Path>) -> String {
-    const STOP: &str = "Run `termy mux shutdown` to stop it (this ends its terminals), then restart Termy. Using regular terminals for now.";
-    if termy_core::multiplexer::is_version_mismatch(error) {
+    const STOP: &str = "Run `moonterm mux shutdown` to stop it (this ends its terminals), then restart MoonTerm. Using regular terminals for now.";
+    if moonterm_core::multiplexer::is_version_mismatch(error) {
         return format!(
-            "Built-in multiplexer unavailable: a session host from another Termy version is still running. {STOP}"
+            "Built-in multiplexer unavailable: a session host from another MoonTerm version is still running. {STOP}"
         );
     }
     if error.chain().any(|cause| cause.is::<StartupTimedOut>()) {
-        return "Built-in multiplexer unavailable: the session host did not respond. If it is hung, `termy mux shutdown --force` stops it (this ends its terminals). Using regular terminals for now.".into();
+        return "Built-in multiplexer unavailable: the session host did not respond. If it is hung, `moonterm mux shutdown --force` stops it (this ends its terminals). Using regular terminals for now.".into();
     }
     let full = format!("{error:#}");
     let first_line = full.lines().next().unwrap_or_default();
@@ -267,7 +267,7 @@ fn spawn_layout_watcher(manager: &Arc<Manager>, watch: LayoutWatch) {
     const MAX_BACKOFF: Duration = Duration::from_secs(30);
     let manager: Weak<Manager> = Arc::downgrade(manager);
     let spawned = std::thread::Builder::new()
-        .name("termy-layout-watch".into())
+        .name("moonterm-layout-watch".into())
         .spawn(move || {
             let mut watch = Some(watch);
             let mut backoff = Duration::from_millis(250);
@@ -653,7 +653,7 @@ impl WindowSession {
                 Some(window) => {
                     let base = base.as_ref().unwrap_or(&window.session);
                     window.session =
-                        termy_core::session_model::rebase_session(base, &session, &window.session);
+                        moonterm_core::session_model::rebase_session(base, &session, &window.session);
                 }
                 // A window that is open exists, even if another client
                 // removed it from the layout.
@@ -740,8 +740,8 @@ pub(crate) fn report_host_lost() {
 pub(crate) fn create_pane(
     client: &SessionClient,
     launch: PaneLaunch,
-    wakeup: Option<termy_core::TerminalWakeupNotifier>,
-) -> anyhow::Result<(String, termy_core::Terminal)> {
+    wakeup: Option<moonterm_core::TerminalWakeupNotifier>,
+) -> anyhow::Result<(String, moonterm_core::Terminal)> {
     match client.create(launch.clone(), wakeup.clone()) {
         Err(error) if is_connection_error(&error) => {
             log::warn!("Cannot reach the session host, starting it again: {error:#}");
@@ -1046,16 +1046,16 @@ mod tests {
 
     #[test]
     fn startup_failure_toast_says_how_to_stop_an_old_host() {
-        let mismatch = termy_core::multiplexer::VersionMismatch { running: 3 }.into();
+        let mismatch = moonterm_core::multiplexer::VersionMismatch { running: 3 }.into();
         let message = startup_failure_message(&mismatch, None);
-        assert!(message.contains("termy mux shutdown"), "{message}");
+        assert!(message.contains("moonterm mux shutdown"), "{message}");
         assert!(message.contains("regular terminals"), "{message}");
         let message = startup_failure_message(&anyhow::anyhow!("layout is corrupt"), None);
         assert!(message.contains("layout is corrupt"), "{message}");
         assert!(message.contains("regular terminals"), "{message}");
         let timeout = anyhow::Error::new(StartupTimedOut(STARTUP_TIMEOUT));
         let message = startup_failure_message(&timeout, None);
-        assert!(message.contains("termy mux shutdown --force"), "{message}");
+        assert!(message.contains("moonterm mux shutdown --force"), "{message}");
     }
 
     /// Finding 9: the host's log lines go to the app log, not the toast.
@@ -1108,7 +1108,7 @@ mod tests {
         let lock = std::fs::File::create(root.join("host.lock")).unwrap();
         lock.try_lock().unwrap();
         cx.update(|cx| {
-            start(&root, Path::new("/nonexistent/termy"), cx);
+            start(&root, Path::new("/nonexistent/moonterm"), cx);
             assert!(!enabled(cx));
             assert!(claim_window(cx, true).is_none());
             let mut config = multiplexer_and_tmux_config();
@@ -1143,7 +1143,7 @@ mod tests {
         let root = private_root(&temp);
         let host = {
             let root = root.clone();
-            std::thread::spawn(move || termy_core::multiplexer::serve(&root))
+            std::thread::spawn(move || moonterm_core::multiplexer::serve(&root))
         };
         let deadline = std::time::Instant::now() + Duration::from_secs(10);
         let client = loop {
@@ -1157,10 +1157,10 @@ mod tests {
         };
         assert!(client.set_layout("{ not a layout".into()).is_err());
         cx.update(|cx| {
-            start(&root, Path::new("/nonexistent/termy"), cx);
+            start(&root, Path::new("/nonexistent/moonterm"), cx);
             assert!(enabled(cx));
         });
-        termy_core::multiplexer::shutdown_host(&root).unwrap();
+        moonterm_core::multiplexer::shutdown_host(&root).unwrap();
         host.join().unwrap().unwrap();
     }
 

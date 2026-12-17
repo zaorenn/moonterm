@@ -134,13 +134,13 @@ fn bash_login_profile_update_does_not_shadow_profile() {
     assert!(!home.join(".bash_profile").exists());
     let contents = std::fs::read_to_string(home.join(".profile")).expect("read .profile");
     assert!(contents.starts_with("export A=1\n"));
-    assert!(contents.contains("# >>> termy cli path >>>"));
+    assert!(contents.contains("# >>> moonterm cli path >>>"));
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn install_cli_profile_append_is_idempotent() {
-    let marker = "# >>> termy cli path >>>";
+    let marker = "# >>> moonterm cli path >>>";
     let block = install_cli_profile_block(InstallShell::Zsh, "/tmp/bin");
     let once = install_cli_profile_block_addition("", marker, &block).unwrap();
     assert!(once.contains(marker));
@@ -157,23 +157,23 @@ fn install_cli_profile_append_is_idempotent() {
 fn install_cli_profile_blocks_include_guarded_path_logic() {
     let sh_block = install_cli_profile_block(InstallShell::Bash, "/tmp/bin");
     assert!(sh_block.contains("case \":$PATH:\" in"));
-    assert!(sh_block.contains("export PATH=\"$TERMY_CLI_PATH:$PATH\""));
+    assert!(sh_block.contains("export PATH=\"$MOONTERM_CLI_PATH:$PATH\""));
 
     let fish_block = install_cli_profile_block(InstallShell::Fish, "/tmp/bin");
-    assert!(fish_block.contains("if not contains -- $termy_cli_path $PATH"));
-    assert!(fish_block.contains("set -gx PATH $termy_cli_path $PATH"));
+    assert!(fish_block.contains("if not contains -- $moonterm_cli_path $PATH"));
+    assert!(fish_block.contains("set -gx PATH $moonterm_cli_path $PATH"));
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn install_cli_session_commands_match_shell_syntax() {
     let sh_command = install_cli_session_command(InstallShell::Zsh, "/tmp/my bin");
-    assert!(sh_command.contains("TERMY_CLI_PATH='/tmp/my bin'"));
+    assert!(sh_command.contains("MOONTERM_CLI_PATH='/tmp/my bin'"));
     assert!(sh_command.contains("case \":$PATH:\" in"));
 
     let fish_command = install_cli_session_command(InstallShell::Fish, "/tmp/my bin");
-    assert!(fish_command.contains("set -l termy_cli_path \"/tmp/my bin\""));
-    assert!(fish_command.contains("if not contains -- $termy_cli_path $PATH"));
+    assert!(fish_command.contains("set -l moonterm_cli_path \"/tmp/my bin\""));
+    assert!(fish_command.contains("if not contains -- $moonterm_cli_path $PATH"));
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -186,7 +186,7 @@ fn install_cli_shell_value_escaping_handles_quotes() {
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn install_cli_source_path_is_absolutized_for_relative_paths() {
-    let rel = Path::new("target/debug/termy-cli");
+    let rel = Path::new("target/debug/moonterm-cli");
     let abs = absolute_install_cli_source_path(rel).unwrap();
     assert!(abs.is_absolute());
     assert!(abs.ends_with(rel));
@@ -195,12 +195,12 @@ fn install_cli_source_path_is_absolutized_for_relative_paths() {
 #[test]
 fn cli_binary_candidates_are_relative_to_the_executable_only() {
     let exe_suffix = std::env::consts::EXE_SUFFIX;
-    let root = std::env::temp_dir().join("termy-cli-candidates");
+    let root = std::env::temp_dir().join("moonterm-cli-candidates");
 
-    let installed = root.join("Termy.app").join("Contents").join("MacOS");
+    let installed = root.join("MoonTerm.app").join("Contents").join("MacOS");
     assert_eq!(
         cli_binary_candidates(&installed),
-        vec![installed.join(format!("termy-cli{exe_suffix}"))]
+        vec![installed.join(format!("moonterm-cli{exe_suffix}"))]
     );
 
     let debug = root.join("target").join("debug");
@@ -208,10 +208,10 @@ fn cli_binary_candidates_are_relative_to_the_executable_only() {
     assert_eq!(
         candidates,
         vec![
-            debug.join(format!("termy-cli{exe_suffix}")),
+            debug.join(format!("moonterm-cli{exe_suffix}")),
             root.join("target")
                 .join("release")
-                .join(format!("termy-cli{exe_suffix}")),
+                .join(format!("moonterm-cli{exe_suffix}")),
         ]
     );
     assert!(candidates.iter().all(|path| path.starts_with(&root)));
@@ -241,7 +241,7 @@ fn profile_update_writes_through_a_symlinked_profile() {
     );
     let contents = std::fs::read_to_string(&target).expect("read target");
     assert!(contents.starts_with("export EDITOR=vi\n"));
-    assert!(contents.contains("# >>> termy cli path >>>"));
+    assert!(contents.contains("# >>> moonterm cli path >>>"));
     assert_eq!(file_mode(&target), 0o600);
     assert!(!dotfiles.join("zshrc.tmp").exists());
 }
@@ -358,16 +358,16 @@ fn profile_update_creates_the_target_of_a_dangling_symlink() {
     assert!(
         std::fs::read_to_string(&target)
             .expect("read target")
-            .contains("# >>> termy cli path >>>")
+            .contains("# >>> moonterm cli path >>>")
     );
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
 #[test]
 fn unix_install_target_prefers_home_local_bin() {
-    let home = Path::new("/tmp/termy-home");
+    let home = Path::new("/tmp/moonterm-home");
     let (target, using_fallback) = resolve_install_cli_target_for_unix(Some(home));
-    assert_eq!(target, home.join(".local").join("bin").join("termy"));
+    assert_eq!(target, home.join(".local").join("bin").join("moonterm"));
     assert!(!using_fallback);
 }
 
@@ -375,7 +375,7 @@ fn unix_install_target_prefers_home_local_bin() {
 #[test]
 fn unix_install_target_uses_system_fallback_without_home() {
     let (target, using_fallback) = resolve_install_cli_target_for_unix(None);
-    assert_eq!(target, PathBuf::from("/usr/local/bin/termy"));
+    assert_eq!(target, PathBuf::from("/usr/local/bin/moonterm"));
     assert!(using_fallback);
 }
 
@@ -383,7 +383,7 @@ fn unix_install_target_uses_system_fallback_without_home() {
 #[test]
 fn explicit_source_install_stays_inside_supplied_home() {
     let temp = TempDir::new().unwrap();
-    let source = temp.path().join("bundle").join("termy-cli");
+    let source = temp.path().join("bundle").join("moonterm-cli");
     std::fs::create_dir_all(source.parent().unwrap()).unwrap();
     std::fs::write(&source, b"cli").unwrap();
     let home = temp.path().join("home");
@@ -391,7 +391,7 @@ fn explicit_source_install_stays_inside_supplied_home() {
     let result = install_cli_from_source_for_home(&source, &home, Some("/bin/zsh"))
         .expect("isolated install should succeed");
 
-    assert_eq!(result.install_path, home.join(".local/bin/termy"));
+    assert_eq!(result.install_path, home.join(".local/bin/moonterm"));
     assert_eq!(std::fs::read_link(&result.install_path).unwrap(), source);
     assert!(home.join(".zshrc").is_file());
 }
@@ -401,7 +401,7 @@ fn explicit_source_install_stays_inside_supplied_home() {
 fn windows_install_target_uses_local_app_data() {
     let base = Path::new("C:/Users/Test/AppData/Local");
     let target = resolve_install_cli_target_for_windows(Some(base)).unwrap();
-    assert_eq!(target, base.join("Termy").join("bin").join("termy.exe"));
+    assert_eq!(target, base.join("MoonTerm").join("bin").join("moonterm.exe"));
 }
 
 #[cfg(target_os = "windows")]
@@ -413,29 +413,29 @@ fn windows_install_target_missing_app_data_returns_none() {
 #[test]
 fn windows_user_path_append_preserves_existing_value() {
     assert_eq!(
-        windows_path_value_with_dir(Some(r"%USERPROFILE%\bin;C:\tools;"), r"C:\Termy\bin"),
-        Some(r"%USERPROFILE%\bin;C:\tools;C:\Termy\bin".to_string())
+        windows_path_value_with_dir(Some(r"%USERPROFILE%\bin;C:\tools;"), r"C:\MoonTerm\bin"),
+        Some(r"%USERPROFILE%\bin;C:\tools;C:\MoonTerm\bin".to_string())
     );
     assert_eq!(
-        windows_path_value_with_dir(None, r"C:\Termy\bin"),
-        Some(r"C:\Termy\bin".to_string())
+        windows_path_value_with_dir(None, r"C:\MoonTerm\bin"),
+        Some(r"C:\MoonTerm\bin".to_string())
     );
     assert_eq!(
-        windows_path_value_with_dir(Some(""), r"C:\Termy\bin"),
-        Some(r"C:\Termy\bin".to_string())
+        windows_path_value_with_dir(Some(""), r"C:\MoonTerm\bin"),
+        Some(r"C:\MoonTerm\bin".to_string())
     );
 }
 
 #[test]
 fn windows_user_path_append_dedupes_case_insensitively() {
     for existing in [
-        r"C:\tools;c:\termy\BIN",
-        r"C:\Termy\bin\;C:\tools",
-        r#""C:\Termy\bin";C:\tools"#,
-        "C:/Termy/bin",
+        r"C:\tools;c:\moonterm\BIN",
+        r"C:\MoonTerm\bin\;C:\tools",
+        r#""C:\MoonTerm\bin";C:\tools"#,
+        "C:/MoonTerm/bin",
     ] {
         assert_eq!(
-            windows_path_value_with_dir(Some(existing), r"C:\Termy\bin"),
+            windows_path_value_with_dir(Some(existing), r"C:\MoonTerm\bin"),
             None,
             "{existing}"
         );
@@ -458,8 +458,8 @@ fn windows_user_path_entries_match_after_env_expansion() {
         assert!(windows_path_entry_matches(&format!("%{name}%"), &value));
     }
     assert_eq!(
-        expand_percent_env_vars("%TERMY_SURELY_UNSET_VAR%\\bin"),
-        "%TERMY_SURELY_UNSET_VAR%\\bin"
+        expand_percent_env_vars("%MOONTERM_SURELY_UNSET_VAR%\\bin"),
+        "%MOONTERM_SURELY_UNSET_VAR%\\bin"
     );
     assert_eq!(expand_percent_env_vars("100%"), "100%");
 }
@@ -468,8 +468,8 @@ fn windows_user_path_entries_match_after_env_expansion() {
 #[test]
 fn windows_cli_copy_refreshes_only_when_bundled_cli_changes() {
     let temp = TempDir::new().unwrap();
-    let source = temp.path().join("termy-cli.exe");
-    let target = temp.path().join("bin").join("termy.exe");
+    let source = temp.path().join("moonterm-cli.exe");
+    let target = temp.path().join("bin").join("moonterm.exe");
     std::fs::write(&source, b"cli v1").unwrap();
 
     install_windows_cli_copy(&source, &target).unwrap();
@@ -487,7 +487,7 @@ fn windows_cli_copy_refreshes_only_when_bundled_cli_changes() {
 #[test]
 fn windows_app_candidates_start_with_the_install_marker() {
     let temp = TempDir::new().unwrap();
-    let app = temp.path().join("Termy").join("termy.exe");
+    let app = temp.path().join("MoonTerm").join("moonterm.exe");
     std::fs::write(
         temp.path().join(WINDOWS_APP_PATH_MARKER),
         format!("{}\r\n", app.display()),
@@ -501,7 +501,7 @@ fn windows_app_candidates_start_with_the_install_marker() {
 #[test]
 fn managed_target_binary_exists_detects_existing_file() {
     let temp = TempDir::new().unwrap();
-    let file = temp.path().join("termy");
+    let file = temp.path().join("moonterm");
     std::fs::write(&file, b"test").unwrap();
     assert!(managed_target_binary_exists(&file));
 }
@@ -519,7 +519,7 @@ fn managed_target_binary_exists_treats_broken_symlink_as_missing() {
     use std::os::unix::fs::symlink;
 
     let temp = TempDir::new().unwrap();
-    let broken_link = temp.path().join("termy");
+    let broken_link = temp.path().join("moonterm");
     symlink(temp.path().join("does-not-exist"), &broken_link).unwrap();
     assert!(!managed_target_binary_exists(&broken_link));
 }
@@ -532,7 +532,7 @@ fn managed_target_dir_in_path_requires_parent_directory() {
     std::fs::create_dir_all(&bin_dir).unwrap();
     std::fs::create_dir_all(&other_dir).unwrap();
 
-    let target = bin_dir.join(format!("termy{}", std::env::consts::EXE_SUFFIX));
+    let target = bin_dir.join(format!("moonterm{}", std::env::consts::EXE_SUFFIX));
     let path_env = std::env::join_paths([bin_dir.as_path()]).unwrap();
     assert!(managed_target_dir_in_path(
         &target,
@@ -553,7 +553,7 @@ fn managed_target_dir_in_path_matches_after_canonicalization() {
     let bin_dir = temp.path().join("bin");
     std::fs::create_dir_all(&bin_dir).unwrap();
 
-    let target = bin_dir.join(format!("termy{}", std::env::consts::EXE_SUFFIX));
+    let target = bin_dir.join(format!("moonterm{}", std::env::consts::EXE_SUFFIX));
     let normalized_via_parent = bin_dir.join("..").join("bin");
     let path_env = std::env::join_paths([normalized_via_parent]).unwrap();
 
@@ -566,7 +566,7 @@ fn managed_target_dir_in_path_matches_after_canonicalization() {
 #[test]
 fn path_exists_or_symlink_detects_existing_file() {
     let temp = TempDir::new().unwrap();
-    let file = temp.path().join("termy");
+    let file = temp.path().join("moonterm");
     std::fs::write(&file, b"test").unwrap();
     assert!(path_exists_or_symlink(&file));
 }

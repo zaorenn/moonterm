@@ -14,7 +14,7 @@ use std::path::Path;
 
 pub(crate) const WORKSPACE_STORE_FILE: &str = "workspaces.db";
 
-pub use termy_core::session_model::{
+pub use moonterm_core::session_model::{
     StoredPane, StoredSession, StoredTab, StoredTabPresentation, StoredWorkspace,
 };
 

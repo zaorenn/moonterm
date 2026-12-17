@@ -27,8 +27,8 @@ pub(super) struct NativeTerminalInstance {
 }
 
 /// The attached desktop wins a size conflict over a session-host pane, but
-/// only within limits: two views of one pane (two Termy processes, or a
-/// script that keeps running `termy mux resize`) would otherwise resize it
+/// only within limits: two views of one pane (two MoonTerm processes, or a
+/// script that keeps running `moonterm mux resize`) would otherwise resize it
 /// back and forth forever.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct HostSizeClaim {
@@ -111,7 +111,7 @@ pub(super) struct TerminalLineRange {
     pub(super) columns: usize,
 }
 
-pub(super) use termy_core::{TerminalViewportScroll, TerminalViewportScrollDirection};
+pub(super) use moonterm_core::{TerminalViewportScroll, TerminalViewportScrollDirection};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct TerminalRenderDamageSnapshot {
@@ -122,7 +122,7 @@ pub(super) struct TerminalRenderDamageSnapshot {
 }
 
 impl TerminalRenderDamageSnapshot {
-    pub(super) fn from_core(update: termy_core::TerminalRenderDamageSnapshot) -> Self {
+    pub(super) fn from_core(update: moonterm_core::TerminalRenderDamageSnapshot) -> Self {
         Self {
             damage: update.damage,
             scrolls: update.scrolls,
@@ -133,10 +133,10 @@ impl TerminalRenderDamageSnapshot {
 }
 
 #[derive(Clone, Copy)]
-pub(super) struct TerminalCellRef<'a>(pub(super) &'a termy_core::TerminalRenderCell);
+pub(super) struct TerminalCellRef<'a>(pub(super) &'a moonterm_core::TerminalRenderCell);
 
-impl<'a> From<&'a termy_core::TerminalRenderCell> for TerminalCellRef<'a> {
-    fn from(cell: &'a termy_core::TerminalRenderCell) -> Self {
+impl<'a> From<&'a moonterm_core::TerminalRenderCell> for TerminalCellRef<'a> {
+    fn from(cell: &'a moonterm_core::TerminalRenderCell) -> Self {
         Self(cell)
     }
 }
@@ -166,7 +166,7 @@ impl TerminalCellRef<'_> {
     }
 }
 
-fn cell_text_suffix(cell: &termy_core::TerminalRenderCell) -> Option<&str> {
+fn cell_text_suffix(cell: &moonterm_core::TerminalRenderCell) -> Option<&str> {
     let text = cell.text.as_str();
     let suffix_start = text.chars().next().map_or(0, char::len_utf8);
     text.get(suffix_start..).filter(|suffix| !suffix.is_empty())
@@ -275,7 +275,7 @@ impl TerminalReplyHost for GpuiClipboardReplyHost<'_, '_> {
             false
         } else {
             // The name comes from the requesting program, so it is quoted and
-            // stripped of controls instead of read as Termy's own text.
+            // stripped of controls instead of read as MoonTerm's own text.
             let name = request.name.as_deref().map_or_else(
                 || "A terminal application".to_string(),
                 |name| {
@@ -563,7 +563,7 @@ mod tests {
 
     #[test]
     fn core_cells_preserve_native_combining_text_after_convergence() {
-        let terminal = termy_core::Terminal::new_display(termy_core::TerminalSize::default(), None);
+        let terminal = moonterm_core::Terminal::new_display(moonterm_core::TerminalSize::default(), None);
         terminal.feed_output("e\u{301}".as_bytes());
 
         let mut observed = false;

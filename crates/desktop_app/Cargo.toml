@@ -1,6 +1,6 @@
 [package]
-name = "termy"
-default-run = "termy"
+name = "moonterm"
+default-run = "moonterm"
 version = "1.0.0-rc.13"
 edition = "2024"
 
@@ -11,11 +11,11 @@ harness = false
 [package.metadata]
 
 [package.metadata.bundle]
-name = "Termy"
-identifier = "com.lassevestergaard.termy"
+name = "MoonTerm"
+identifier = "com.lassevestergaard.moonterm"
 short_description = "Minimal GPUI-powered terminal"
 category = "Developer Tool"
-icon = ["../../assets/termy.icns"]
+icon = ["../../assets/moonterm.icns"]
 
 [lints]
 workspace = true
@@ -28,6 +28,7 @@ anyhow = { workspace = true }
 dirs = { workspace = true }
 dunce = { workspace = true }
 log = { workspace = true }
+foolmoon-core = { path = "../foolmoon-core" }
 env_logger = "0.11"
 rfd = "0.15"
 serde = { workspace = true }
@@ -43,7 +44,7 @@ sysinfo = "0.37"
 sqlx = { version = "0.9.1", default-features = false, features = ["sqlite-bundled", "runtime-tokio"] }
 tokio = { version = "1", default-features = false, features = ["rt"] }
 sha2 = { workspace = true }
-termy_core = { path = "../core" }
+moonterm_core = { path = "../core" }
 
 
 [target."cfg(target_os = \"linux\")".dependencies]
@@ -71,7 +72,7 @@ cc = "1"
 sha2 = "0.10"
 
 [target."cfg(target_os = \"windows\")".dependencies]
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Security", "Win32_System_Console", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Security", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Console", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging"] }
 
 
 [target."cfg(any(target_os = \"macos\", target_os = \"linux\", target_os = \"windows\"))".dependencies]

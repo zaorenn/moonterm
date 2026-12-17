@@ -4,7 +4,7 @@
 
 use super::*;
 use std::collections::VecDeque;
-use termy_core::terminal_ui_render_metrics_snapshot;
+use moonterm_core::terminal_ui_render_metrics_snapshot;
 
 const INSPECTOR_DEFAULT_HEIGHT: f32 = 280.0;
 const INSPECTOR_MIN_HEIGHT: f32 = 140.0;
@@ -340,7 +340,7 @@ impl TerminalView {
         // drag ended where it started.
         if (self.inspector.height - drag.start_height).abs() >= 1.0
             && let Err(error) = crate::config::set_root_setting(
-                termy_core::config_core::RootSettingId::InspectorHeight,
+                moonterm_core::config_core::RootSettingId::InspectorHeight,
                 &format!("{:.0}", self.inspector.height),
             )
         {

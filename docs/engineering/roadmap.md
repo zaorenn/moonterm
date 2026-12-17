@@ -1,6 +1,6 @@
 # Engineering quality roadmap
 
-**Purpose:** Make Termy cheap to change, safe to ship, and easy for contributors—without blocking v1.0 on perfection.
+**Purpose:** Make MoonTerm cheap to change, safe to ship, and easy for contributors—without blocking v1.0 on perfection.
 
 **Companion docs:** [quality-scorecard.md](quality-scorecard.md) · [terminal-view-decomposition.md](terminal-view-decomposition.md)
 
@@ -42,7 +42,7 @@
 | E0.4 | PR definition of done | PR template checklist | Matches CI jobs by name | G12 | Done |
 | E0.5 | Agent/contributor doc sync | `CLAUDE.md` paths | G11 review passes | G11 | Done |
 
-**Status:** Merged to `main` ([#317](https://github.com/lassejlv/termy/pull/317)). Monitor CI for two weeks; revert gates if regressions appear.
+**Status:** Merged to `main` ([#317](https://github.com/zaorenn/moonterm/pull/317)). Monitor CI for two weeks; revert gates if regressions appear.
 
 **Explicitly not in E0:** 100% coverage, rewriting `render.rs`, new ADR process.
 
@@ -107,7 +107,7 @@
 
 | Scope | Command |
 |-------|---------|
-| Desktop app | `just test` → `cargo test -p termy --release` |
+| Desktop app | `just test` → `cargo test -p moonterm --release` |
 | Workspace | `just test-workspace` → `cargo test --workspace --release` |
 | Tmux integration | `just test-tmux-integration` |
 | Full local gate | `just validate` |

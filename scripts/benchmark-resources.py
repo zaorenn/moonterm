@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Compare saved macOS release binaries with identical terminal workloads.
 
-Uses Termy's opt-in benchmark metrics and records paint counts to reveal window
+Uses MoonTerm's opt-in benchmark metrics and records paint counts to reveal window
 occlusion. Keeps isolated config, logs,
-and raw samples under --output; never reads or changes the user's Termy config.
+and raw samples under --output; never reads or changes the user's MoonTerm config.
 """
 
 import argparse
@@ -51,7 +51,7 @@ def drive(scenario):
 def run(binary, label, scenario, iteration, root):
     run_dir = root / f"{scenario}-{iteration}-{label}"
     run_dir.mkdir(parents=True, exist_ok=False)
-    config = run_dir / "config" / "termy"
+    config = run_dir / "config" / "moonterm"
     config.mkdir(parents=True)
     (config / "config.txt").write_text(
         "tmux_enabled = false\nmultiplexer_enabled = false\n"
@@ -67,15 +67,15 @@ def run(binary, label, scenario, iteration, root):
         "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
         "SHELL": "/bin/zsh",
         "TMPDIR": os.environ.get("TMPDIR", "/tmp"),
-        "TERMY_INSTANCE_HOME": str(run_dir / "instance"),
-        "TERMY_BENCHMARK_COMMAND": shlex.join(
+        "MOONTERM_INSTANCE_HOME": str(run_dir / "instance"),
+        "MOONTERM_BENCHMARK_COMMAND": shlex.join(
             [sys.executable, str(Path(__file__).resolve()), "--drive", scenario]
         ),
-        "TERMY_BENCHMARK_SCENARIO": scenario,
-        "TERMY_BENCHMARK_METRICS_PATH": str(run_dir / "metrics"),
-        "TERMY_BENCHMARK_DURATION_SECS": "45",
-        "TERMY_BENCHMARK_EXIT_ON_COMPLETE": "1",
-        "TERMY_BENCHMARK_BUILD_LABEL": label,
+        "MOONTERM_BENCHMARK_SCENARIO": scenario,
+        "MOONTERM_BENCHMARK_METRICS_PATH": str(run_dir / "metrics"),
+        "MOONTERM_BENCHMARK_DURATION_SECS": "45",
+        "MOONTERM_BENCHMARK_EXIT_ON_COMPLETE": "1",
+        "MOONTERM_BENCHMARK_BUILD_LABEL": label,
     }
     with (run_dir / "app.log").open("w") as log, (run_dir / "time.txt").open("w") as timing:
         subprocess.run(

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 
 impl SettingsWindow {
     fn bindable_actions() -> Vec<CommandId> {
-        termy_core::command_core::command_specs()
+        moonterm_core::command_core::command_specs()
             .iter()
             .map(|spec| spec.id)
             .collect()
@@ -30,7 +30,7 @@ impl SettingsWindow {
     }
 
     fn collapse_resolved_keybinds_to_single_binding(
-        resolved: &[termy_core::command_core::ResolvedKeybind],
+        resolved: &[moonterm_core::command_core::ResolvedKeybind],
     ) -> HashMap<CommandId, String> {
         let mut bindings = HashMap::with_capacity(resolved.len());
         for binding in resolved {
@@ -40,17 +40,17 @@ impl SettingsWindow {
     }
 
     fn effective_action_bindings_from_lines(
-        lines: &[termy_core::config_core::KeybindConfigLine],
+        lines: &[moonterm_core::config_core::KeybindConfigLine],
     ) -> HashMap<CommandId, String> {
         let (directives, _warnings) =
-            termy_core::command_core::parse_keybind_directives_from_iter(lines.iter().map(
-                |line| termy_core::command_core::KeybindLineRef {
+            moonterm_core::command_core::parse_keybind_directives_from_iter(lines.iter().map(
+                |line| moonterm_core::command_core::KeybindLineRef {
                     line_number: line.line_number,
                     value: line.value.as_str(),
                 },
             ));
-        let resolved = termy_core::command_core::resolve_keybinds(
-            termy_core::command_core::default_resolved_keybinds(),
+        let resolved = moonterm_core::command_core::resolve_keybinds(
+            moonterm_core::command_core::default_resolved_keybinds(),
             &directives,
         );
         Self::collapse_resolved_keybinds_to_single_binding(&resolved)
@@ -91,7 +91,7 @@ impl SettingsWindow {
             .into_iter()
             .enumerate()
             .map(
-                |(index, value)| termy_core::config_core::KeybindConfigLine {
+                |(index, value)| moonterm_core::config_core::KeybindConfigLine {
                     line_number: index + 1,
                     value,
                 },
@@ -221,7 +221,7 @@ impl SettingsWindow {
             format!("{}-{}", parts.join("-"), normalized_key)
         };
 
-        termy_core::command_core::canonicalize_keybind_trigger(&raw).map(Some)
+        moonterm_core::command_core::canonicalize_keybind_trigger(&raw).map(Some)
     }
 
     fn secondary_display_label() -> &'static str {
@@ -537,7 +537,7 @@ impl SettingsWindow {
 mod tests {
     use super::SettingsWindow;
     use std::collections::HashMap;
-    use termy_core::command_core::{CommandId, ResolvedKeybind, command_specs};
+    use moonterm_core::command_core::{CommandId, ResolvedKeybind, command_specs};
 
     #[gpui_kit::test]
     fn tab_shortcuts_expand_and_capture_cancels_without_changing_bindings(
@@ -547,7 +547,7 @@ mod tests {
             let mut view = SettingsWindow::new(window, cx);
             view.active_section = super::SettingsSection::Keybindings;
             view.blur_sidebar_search();
-            view.config.keybind_lines = vec![termy_core::config_core::KeybindConfigLine {
+            view.config.keybind_lines = vec![moonterm_core::config_core::KeybindConfigLine {
                 line_number: 1,
                 value: "alt-x=switch_to_tab_1".into(),
             }];
@@ -614,7 +614,7 @@ mod tests {
     #[test]
     fn main_tab_switch_assignment_preserves_individual_tab_shortcuts() {
         let mut bindings = SettingsWindow::effective_action_bindings_from_lines(&[
-            termy_core::config_core::KeybindConfigLine {
+            moonterm_core::config_core::KeybindConfigLine {
                 line_number: 1,
                 value: "alt-x=switch_to_tab_1".into(),
             },
@@ -628,7 +628,7 @@ mod tests {
             .into_iter()
             .enumerate()
             .map(
-                |(index, value)| termy_core::config_core::KeybindConfigLine {
+                |(index, value)| moonterm_core::config_core::KeybindConfigLine {
                     line_number: index + 1,
                     value,
                 },

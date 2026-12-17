@@ -320,9 +320,9 @@ mod tests {
     #[test]
     fn title_width_cache_hits_for_matching_font_context() {
         let mut cache = TabTitleWidthCache::default();
-        cache.insert("~/projects/termy", "JetBrains Mono", 12f32.to_bits(), 142.0);
+        cache.insert("~/projects/moonterm", "JetBrains Mono", 12f32.to_bits(), 142.0);
         assert_eq!(
-            cache.get("~/projects/termy", "JetBrains Mono", 12f32.to_bits()),
+            cache.get("~/projects/moonterm", "JetBrains Mono", 12f32.to_bits()),
             Some(142.0)
         );
     }

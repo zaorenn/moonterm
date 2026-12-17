@@ -3,9 +3,7 @@ members = [
   "crates/core",
   "crates/desktop_app",
   "crates/cli",
-  "crates/wasm",
   "crates/pty",
-  "crates/engine_ffi",
 ]
 resolver = "2"
 
@@ -14,7 +12,7 @@ anyhow = "1.0"
 dirs = "6.0"
 dunce = "1"
 flume = "0.11"
-# Keep Termy's own controls and assets; Kit supplies GPUI and the native platforms.
+# Keep MoonTerm's own controls and assets; Kit supplies GPUI and the native platforms.
 gpui-kit = { version = "=0.7.0", default-features = false }
 keyring = "4.1.1"
 log = "0.4"
@@ -73,7 +71,7 @@ inherits = "release"
 debug = 1
 strip = "none"
 
-# Size-optimized wasm build for the @termysh/* npm packages.
+# Size-optimized wasm build for the @moonterm/* npm packages.
 [profile.wasm]
 inherits = "release"
 opt-level = "s"

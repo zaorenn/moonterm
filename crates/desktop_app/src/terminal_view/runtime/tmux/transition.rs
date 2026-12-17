@@ -61,7 +61,7 @@ impl TerminalView {
     ) -> bool {
         if self.multiplexer.is_some() {
             crate::ui::toast::info(
-                "Disable the built-in multiplexer and restart Termy to switch to tmux",
+                "Disable the built-in multiplexer and restart MoonTerm to switch to tmux",
             );
             return false;
         }
@@ -232,7 +232,7 @@ impl TerminalView {
         }
         if self.tmux_exclusive {
             crate::ui::toast::info(
-                "tmux_exclusive keeps Termy in control mode; disable it to detach to a classic terminal",
+                "tmux_exclusive keeps MoonTerm in control mode; disable it to detach to a classic terminal",
             );
             return false;
         }
@@ -314,7 +314,7 @@ impl TerminalView {
         let cols = self.tmux_runtime().client_cols.max(1);
         let rows = self.tmux_runtime().client_rows.max(1);
         let initial_working_dir = self.tmux_runtime().preferred_cwd.clone().or_else(|| {
-            termy_core::resolve_launch_working_directory(
+            moonterm_core::resolve_launch_working_directory(
                 self.configured_working_dir.as_deref(),
                 self.terminal_runtime.working_dir_fallback,
             )
@@ -419,7 +419,7 @@ impl TerminalView {
         let cols = self.tmux_runtime().client_cols.max(1);
         let rows = self.tmux_runtime().client_rows.max(1);
         let initial_working_dir = self.tmux_runtime().preferred_cwd.clone().or_else(|| {
-            termy_core::resolve_launch_working_directory(
+            moonterm_core::resolve_launch_working_directory(
                 self.configured_working_dir.as_deref(),
                 self.terminal_runtime.working_dir_fallback,
             )

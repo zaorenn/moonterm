@@ -59,7 +59,7 @@ impl UpdateBannerModel {
             UpdateState::Available { version, .. } => Some(Self {
                 badge: "Update",
                 message: format!("Version {version} is ready"),
-                detail: Some("Install now to get the latest Termy.".to_string()),
+                detail: Some("Install now to get the latest MoonTerm.".to_string()),
                 version: Some(version.clone()),
                 progress: None,
                 tone: UpdateBannerTone::Info,
@@ -106,7 +106,7 @@ impl UpdateBannerModel {
                 Some(Self {
                     badge: "Downloading",
                     message: format!("Fetching version {version}"),
-                    detail: Some("Keeping Termy current.".to_string()),
+                    detail: Some("Keeping MoonTerm current.".to_string()),
                     version: Some(version.clone()),
                     progress: Some(progress),
                     tone: UpdateBannerTone::Info,
@@ -139,7 +139,7 @@ impl UpdateBannerModel {
             UpdateState::InstallerLaunched { version } => Some(Self {
                 badge: "Installer",
                 message: format!("Version {version} installer launched"),
-                detail: Some("Termy will quit and reopen when setup finishes.".to_string()),
+                detail: Some("MoonTerm will quit and reopen when setup finishes.".to_string()),
                 version: Some(version.clone()),
                 progress: None,
                 tone: UpdateBannerTone::Info,
@@ -148,7 +148,7 @@ impl UpdateBannerModel {
             UpdateState::Installed { version } => Some(Self {
                 badge: "Installed",
                 message: format!("Version {version} is installed"),
-                detail: Some("Restart Termy to start using it.".to_string()),
+                detail: Some("Restart MoonTerm to start using it.".to_string()),
                 version: Some(version.clone()),
                 progress: None,
                 tone: UpdateBannerTone::Success,
@@ -213,7 +213,7 @@ mod tests {
     fn downloaded_state_has_no_manual_install_action() {
         let model = UpdateBannerModel::from_state(&UpdateState::Downloaded {
             version: "1.2.3".to_string(),
-            installer_path: PathBuf::from("/tmp/termy-installer.dmg"),
+            installer_path: PathBuf::from("/tmp/moonterm-installer.dmg"),
         })
         .expect("downloaded state should render an update banner");
 
@@ -232,8 +232,8 @@ mod tests {
     fn available_state_exposes_install_and_release_notes() {
         let model = UpdateBannerModel::from_state(&UpdateState::Available {
             version: "1.2.3".to_string(),
-            asset_name: "Termy.dmg".to_string(),
-            url: "https://example.com/Termy.dmg".to_string(),
+            asset_name: "MoonTerm.dmg".to_string(),
+            url: "https://example.com/MoonTerm.dmg".to_string(),
             checksum_asset_name: None,
             checksum_url: None,
             extension: "dmg".to_string(),
@@ -281,7 +281,7 @@ mod tests {
         assert_eq!(model.badge, "Installer");
         assert_eq!(
             model.detail.as_deref(),
-            Some("Termy will quit and reopen when setup finishes.")
+            Some("MoonTerm will quit and reopen when setup finishes.")
         );
         assert!(model.buttons.is_empty());
     }

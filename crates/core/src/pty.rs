@@ -1,9 +1,9 @@
 //! Native pseudo-terminal processes, without a terminal engine.
 //!
 //! [`Pty`] runs a program on a Unix PTY (`forkpty`) or a Windows ConPTY and
-//! moves raw bytes in and out. It is the process layer the Termy app uses for
+//! moves raw bytes in and out. It is the process layer the MoonTerm app uses for
 //! its own sessions, exposed for hosts that bring their own terminal, such as
-//! the `@termysh/pty` Node addon. Output is delivered unparsed and nothing
+//! the `@moonterm/pty` Node addon. Output is delivered unparsed and nothing
 //! answers terminal queries on the program's behalf.
 
 use std::{io, path::PathBuf};
@@ -58,7 +58,7 @@ impl PtyDimensions {
 }
 
 /// How the program ended. On Unix exactly one field is set; on Windows only
-/// `code` is, as an unsigned `DWORD`. A Windows program Termy terminated (on
+/// `code` is, as an unsigned `DWORD`. A Windows program MoonTerm terminated (on
 /// [`Pty::kill`], drop, or a close it did not finish within 250 ms) reports
 /// `0xC000013A` (`STATUS_CONTROL_C_EXIT`), never a plain exit code.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

@@ -1,6 +1,6 @@
 //! Native window tabs (`tab_style = native`): when they apply, where a new
 //! terminal window goes, and the AppKit hookup on macOS. On Windows the same
-//! setting selects the Windows 11 style of Termy's own tab strip.
+//! setting selects the Windows 11 style of MoonTerm's own tab strip.
 
 use crate::config;
 #[cfg(target_os = "macos")]
@@ -9,7 +9,7 @@ use crate::{macos_native_tabs, terminal_view::TerminalView};
 use gpui_kit::AsyncApp;
 use gpui_kit::{AnyWindowHandle, App};
 
-/// Native tabs replace Termy's tab strip only where Termy does not need its
+/// Native tabs replace MoonTerm's tab strip only where MoonTerm does not need its
 /// own tab model: tmux tabs, workspaces and saved native tabs all live in one
 /// window.
 pub(crate) fn native_window_tabs_enabled(config: &config::AppConfig) -> bool {
@@ -20,7 +20,7 @@ pub(crate) fn native_window_tabs_enabled(config: &config::AppConfig) -> bool {
         && !config.native_tab_persistence
 }
 
-/// Windows has no OS tab API, so there `tab_style = native` keeps Termy's
+/// Windows has no OS tab API, so there `tab_style = native` keeps MoonTerm's
 /// tab model and draws its horizontal strip in the Windows 11 (WinUI
 /// `TabView`) style. Unlike AppKit tabs it works with tmux, workspaces and
 /// saved tabs.
@@ -164,7 +164,7 @@ mod tests {
         custom.tab_style = TabStyle::Custom;
         assert!(!windows_native_tab_style(&custom));
 
-        // Termy keeps its own tab model, so tmux and workspaces still apply.
+        // MoonTerm keeps its own tab model, so tmux and workspaces still apply.
         let mut tmux_and_sidebar = config;
         tmux_and_sidebar.tmux_enabled = true;
         tmux_and_sidebar.sidebar_enabled = true;

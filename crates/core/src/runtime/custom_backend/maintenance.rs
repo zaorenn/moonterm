@@ -35,7 +35,7 @@ impl Shared {
         let shared = Arc::downgrade(self);
         let signal = self.sync_signal.clone();
         if let Err(error) = std::thread::Builder::new()
-            .name("termy-maintenance".into())
+            .name("moonterm-maintenance".into())
             .spawn(move || {
                 loop {
                     let mut pending = signal

@@ -11,10 +11,10 @@ use crate::config_core::{
 use crate::protocol::TerminalQueryColors;
 use crate::runtime::{TerminalCursorStyle, TerminalRuntimeConfig};
 use crate::themes::ThemeColors;
-use crate::{TerminalColor, TermyColor};
+use crate::{TerminalColor, MoonTermColor};
 
 #[derive(Debug, Clone)]
-pub struct LoadedTermyConfig {
+pub struct LoadedMoonTermConfig {
     pub path: Option<PathBuf>,
     pub app_config: AppConfig,
     pub runtime_config: TerminalRuntimeConfig,
@@ -25,18 +25,18 @@ pub struct LoadedTermyConfig {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResolvedThemeColors {
     pub active_theme: String,
-    pub ansi: [TermyColor; 16],
-    pub foreground: TermyColor,
-    pub background: TermyColor,
-    pub cursor: TermyColor,
+    pub ansi: [MoonTermColor; 16],
+    pub foreground: MoonTermColor,
+    pub background: MoonTermColor,
+    pub cursor: MoonTermColor,
 }
 
 #[derive(Debug)]
-pub enum TermyConfigError {
+pub enum MoonTermConfigError {
     Read { path: PathBuf, source: io::Error },
 }
 
-impl fmt::Display for TermyConfigError {
+impl fmt::Display for MoonTermConfigError {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Read { path, source } => {
@@ -46,7 +46,7 @@ impl fmt::Display for TermyConfigError {
     }
 }
 
-impl Error for TermyConfigError {
+impl Error for MoonTermConfigError {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
             Self::Read { source, .. } => Some(source),
@@ -54,14 +54,14 @@ impl Error for TermyConfigError {
     }
 }
 
-pub fn load_config_from_default_path() -> Result<LoadedTermyConfig, TermyConfigError> {
+pub fn load_config_from_default_path() -> Result<LoadedMoonTermConfig, MoonTermConfigError> {
     let Some(path) = crate::config_core::config_path() else {
         return Ok(default_loaded_config(None));
     };
 
     match load_config_from_path(&path) {
         Ok(config) => Ok(config),
-        Err(TermyConfigError::Read { source, .. }) if source.kind() == io::ErrorKind::NotFound => {
+        Err(MoonTermConfigError::Read { source, .. }) if source.kind() == io::ErrorKind::NotFound => {
             Ok(default_loaded_config(Some(path)))
         }
         Err(error) => Err(error),
@@ -70,9 +70,9 @@ pub fn load_config_from_default_path() -> Result<LoadedTermyConfig, TermyConfigE
 
 pub fn load_config_from_path(
     path: impl AsRef<Path>,
-) -> Result<LoadedTermyConfig, TermyConfigError> {
+) -> Result<LoadedMoonTermConfig, MoonTermConfigError> {
     let path = path.as_ref().to_path_buf();
-    let contents = fs::read_to_string(&path).map_err(|source| TermyConfigError::Read {
+    let contents = fs::read_to_string(&path).map_err(|source| MoonTermConfigError::Read {
         path: path.clone(),
         source,
     })?;
@@ -83,7 +83,7 @@ pub fn load_config_from_path(
     ))
 }
 
-pub fn load_config_from_contents(contents: &str) -> LoadedTermyConfig {
+pub fn load_config_from_contents(contents: &str) -> LoadedMoonTermConfig {
     load_config_from_contents_with_path(contents, None, false)
 }
 
@@ -131,14 +131,14 @@ fn load_config_from_contents_with_path(
     contents: &str,
     path: Option<PathBuf>,
     loaded_from_disk: bool,
-) -> LoadedTermyConfig {
+) -> LoadedMoonTermConfig {
     let report = AppConfig::from_contents_with_report(contents);
     let runtime_config = runtime_config_from_app_config_with_theme(
         &report.config,
         path.as_deref(),
         SystemAppearance::Dark,
     );
-    LoadedTermyConfig {
+    LoadedMoonTermConfig {
         path,
         runtime_config,
         app_config: report.config,
@@ -147,14 +147,14 @@ fn load_config_from_contents_with_path(
     }
 }
 
-fn default_loaded_config(path: Option<PathBuf>) -> LoadedTermyConfig {
+fn default_loaded_config(path: Option<PathBuf>) -> LoadedMoonTermConfig {
     let app_config = AppConfig::default();
     let runtime_config = runtime_config_from_app_config_with_theme(
         &app_config,
         path.as_deref(),
         SystemAppearance::Dark,
     );
-    LoadedTermyConfig {
+    LoadedMoonTermConfig {
         path,
         runtime_config,
         app_config,
@@ -176,9 +176,9 @@ pub fn resolve_theme_colors_from_app_config(
             .or_else(|| crate::themes::builtin_theme(&active_theme))
             .unwrap_or_else(|| match (config.theme_mode, system_appearance) {
                 (crate::config_core::AppearanceMode::System, SystemAppearance::Light) => {
-                    crate::themes::termy_light()
+                    crate::themes::moonterm_light()
                 }
-                _ => crate::themes::termy(),
+                _ => crate::themes::moonterm(),
             })
     };
     apply_custom_colors(&mut colors, &config.colors);
@@ -249,8 +249,8 @@ fn theme_rgb_from_config_rgb(color: crate::config_core::Rgb8) -> crate::themes::
     crate::themes::Rgb8::new(color.r, color.g, color.b)
 }
 
-fn term_color_from_rgb(color: crate::themes::Rgb8) -> TermyColor {
-    TermyColor {
+fn term_color_from_rgb(color: crate::themes::Rgb8) -> MoonTermColor {
+    MoonTermColor {
         r: color.r,
         g: color.g,
         b: color.b,
@@ -258,7 +258,7 @@ fn term_color_from_rgb(color: crate::themes::Rgb8) -> TermyColor {
     }
 }
 
-fn terminal_color_from_term_color(color: TermyColor) -> TerminalColor {
+fn terminal_color_from_term_color(color: MoonTermColor) -> TerminalColor {
     TerminalColor {
         r: color.r,
         g: color.g,
@@ -274,7 +274,7 @@ mod tests {
     #[test]
     fn parses_runtime_fields_from_contents() {
         let loaded = load_config_from_contents(
-            "theme = termy-light\nshell = /bin/zsh\nterm = screen-256color\ncolorterm = none\nterm_program = termy\nscrollback = 42\ncursor_style = line\n",
+            "theme = moonterm-light\nshell = /bin/zsh\nterm = screen-256color\ncolorterm = none\nterm_program = moonterm\nscrollback = 42\ncursor_style = line\n",
         );
 
         assert_eq!(loaded.runtime_config.shell.as_deref(), Some("/bin/zsh"));
@@ -282,7 +282,7 @@ mod tests {
         assert_eq!(loaded.runtime_config.colorterm, None);
         assert_eq!(
             loaded.runtime_config.term_program,
-            crate::TermProgram::Termy
+            crate::TermProgram::MoonTerm
         );
         assert_eq!(loaded.runtime_config.scrollback_history, 42);
         assert_eq!(loaded.runtime_config.query_colors.background.r, 0xfa);
@@ -306,7 +306,7 @@ mod tests {
         assert_eq!(colors.active_theme, "nord");
         assert_eq!(
             colors.foreground,
-            TermyColor {
+            MoonTermColor {
                 r: 255,
                 g: 255,
                 b: 255,
@@ -315,7 +315,7 @@ mod tests {
         );
         assert_eq!(
             colors.background,
-            TermyColor {
+            MoonTermColor {
                 r: 1,
                 g: 2,
                 b: 3,
@@ -324,7 +324,7 @@ mod tests {
         );
         assert_eq!(
             colors.ansi[2],
-            TermyColor {
+            MoonTermColor {
                 r: 4,
                 g: 5,
                 b: 6,
@@ -385,7 +385,7 @@ mod tests {
 
         assert_eq!(
             colors.background,
-            TermyColor {
+            MoonTermColor {
                 r: 0xFA,
                 g: 0xFA,
                 b: 0xF9,
@@ -415,7 +415,7 @@ mod tests {
         let error = load_config_from_path(&path).expect_err("missing path should fail");
 
         match error {
-            TermyConfigError::Read {
+            MoonTermConfigError::Read {
                 path: error_path,
                 source,
             } => {

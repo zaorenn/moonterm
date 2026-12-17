@@ -27,8 +27,8 @@ use objc::{
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use std::sync::{Mutex, OnceLock};
 
-/// Shared by every Termy terminal window so AppKit offers to group them.
-pub(crate) const TABBING_IDENTIFIER: &str = "dev.termy.terminal";
+/// Shared by every MoonTerm terminal window so AppKit offers to group them.
+pub(crate) const TABBING_IDENTIFIER: &str = "dev.moonterm.terminal";
 
 const NS_WINDOW_ABOVE: isize = 1;
 const NS_WINDOW_BELOW: isize = -1;
@@ -330,7 +330,7 @@ unsafe fn refresh_title_visibility(window: id) {
     }
 }
 
-/// Re-sync the parts of AppKit's tab bar Termy controls after tabs were
+/// Re-sync the parts of AppKit's tab bar MoonTerm controls after tabs were
 /// added, closed, selected or shown.
 unsafe fn refresh_tab_bar(window: id) {
     // SAFETY: Upheld by the callers.
@@ -717,7 +717,7 @@ pub(crate) fn prepare_titlebar_tabs(window: &Window, preserve_frame: bool) {
         // SAFETY: The window is retained and messaged on the main thread.
         unsafe {
             let frame = preserve_frame.then(|| window.id().frame());
-            let identifier = NSString::alloc(nil).init_str("TermyTabs").autorelease();
+            let identifier = NSString::alloc(nil).init_str("MoonTermTabs").autorelease();
             let toolbar: id = msg_send![class!(NSToolbar), alloc];
             let toolbar: id = msg_send![toolbar, initWithIdentifier: identifier];
             let _: () = msg_send![window.id(), setToolbar: toolbar];

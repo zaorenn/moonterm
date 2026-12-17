@@ -265,11 +265,11 @@ pub const THEME_MODE_ENUM_CHOICES: &[EnumChoice] = &[
 pub const APP_ICON_ENUM_CHOICES: &[EnumChoice] = &[
     EnumChoice {
         value: "default",
-        label: "Termy Default",
+        label: "MoonTerm Default",
     },
     EnumChoice {
         value: "old",
-        label: "Termy Old",
+        label: "MoonTerm Old",
     },
 ];
 
@@ -369,8 +369,8 @@ pub const TERM_PROGRAM_ENUM_CHOICES: &[EnumChoice] = &[
         label: "Ghostty (compatible)",
     },
     EnumChoice {
-        value: "termy",
-        label: "Termy",
+        value: "moonterm",
+        label: "MoonTerm",
     },
 ];
 
@@ -401,7 +401,7 @@ define_root_settings! {
     (AppIcon, "app_icon", [], Appearance, "APP", "App Icon", "macOS app icon shown in the Dock and app switcher", ["app", "icon", "dock", "macos", "old"], RootSettingValueKind::Enum, false),
     (ChromeContrast, "chrome_contrast", [], Appearance, "CHROME", "Increase Chrome Contrast", "Increase contrast of non-terminal UI surfaces", ["chrome", "contrast", "sidebar", "titlebar", "panel", "overlay", "tab strip"], RootSettingValueKind::Boolean, false),
     (AutoUpdate, "auto_update", [], Advanced, "UPDATES", "Auto Update", "Enable automatic update checks", ["update", "check", "upgrade", "version"], RootSettingValueKind::Boolean, false),
-    (MultiplexerEnabled, "multiplexer_enabled", [], Terminal, "SESSIONS", "Built-in Multiplexer", "Keep programs running after quitting and restore tabs, panes, and terminal state when reopening. Applies after restarting Termy. Turning it off leaves running sessions in the background; run `termy mux shutdown` to end them.", ["multiplexer", "session", "background", "persist", "restore", "quit", "preview", "experimental"], RootSettingValueKind::Boolean, false),
+    (MultiplexerEnabled, "multiplexer_enabled", [], Terminal, "SESSIONS", "Built-in Multiplexer", "Keep programs running after quitting and restore tabs, panes, and terminal state when reopening. Applies after restarting MoonTerm. Turning it off leaves running sessions in the background; run `moonterm mux shutdown` to end them.", ["multiplexer", "session", "background", "persist", "restore", "quit", "preview", "experimental"], RootSettingValueKind::Boolean, false),
     (TmuxEnabled, "tmux_enabled", [], Terminal, "TMUX", "Tmux Enabled", "Enable tmux runtime integration", ["tmux", "runtime", "integration", "enabled"], RootSettingValueKind::Boolean, false),
     (TmuxPersistence, "tmux_persistence", [], Terminal, "TMUX", "Tmux Persistence", "Reuse tmux tabs and panes across app restarts", ["tmux", "session", "persistence", "restart"], RootSettingValueKind::Boolean, false),
     (TmuxExclusive, "tmux_exclusive", [], Terminal, "TMUX", "Tmux Exclusive", "Stay in tmux control mode; restart it instead of falling back to a classic terminal when control mode exits", ["tmux", "exclusive", "control", "mode", "restart", "fallback"], RootSettingValueKind::Boolean, false),
@@ -422,23 +422,23 @@ define_root_settings! {
     (TabTitleMode, "tab_title_mode", [], Tabs, "TAB TITLES", "Title Mode", "How tab titles are determined", ["tab", "title", "mode", "smart", "shell", "explicit", "static"], RootSettingValueKind::Enum, false),
     (TabTitleFallback, "tab_title_fallback", [], Tabs, "TAB TITLES", "Fallback Title", "Default tab title when no source is available", ["tab", "title", "fallback"], RootSettingValueKind::Text, false),
     (TabTitleExplicitPrefix, "tab_title_explicit_prefix", [], Tabs, "TAB TITLES", "Explicit Prefix", "Prefix used for explicit OSC title payloads", ["tab", "title", "prefix", "osc"], RootSettingValueKind::Text, false),
-    (TabTitleShellIntegration, "tab_title_shell_integration", [], Tabs, "TAB TITLES", "Shell Integration", "Export TERMY_* environment values for shell hooks", ["shell", "integration", "env", "hooks"], RootSettingValueKind::Boolean, false),
+    (TabTitleShellIntegration, "tab_title_shell_integration", [], Tabs, "TAB TITLES", "Shell Integration", "Export MOONTERM_* environment values for shell hooks", ["shell", "integration", "env", "hooks"], RootSettingValueKind::Boolean, false),
     (TabTitlePromptFormat, "tab_title_prompt_format", [], Tabs, "TAB TITLES", "Prompt Format", "Template for prompt-derived tab titles", ["tab", "title", "prompt", "format"], RootSettingValueKind::Text, false),
     (TabTitleCommandFormat, "tab_title_command_format", [], Tabs, "TAB TITLES", "Command Format", "Template for command-derived tab titles", ["tab", "title", "command", "format"], RootSettingValueKind::Text, false),
     (TabCloseVisibility, "tab_close_visibility", [], Tabs, "TAB STRIP", "Close Button Visibility", "When tab close buttons are visible", ["tab", "close", "visibility", "hover"], RootSettingValueKind::Enum, false),
     (TabWidthMode, "tab_width_mode", [], Tabs, "TAB STRIP", "Tab Width Mode", "How tab widths react to active state", ["tab", "width", "layout", "active"], RootSettingValueKind::Enum, false),
     (TabBarPosition, "tab_bar_position", [], Tabs, "TAB STRIP", "Tab Bar Position", "Where the tab bar is rendered: top strip or right sidebar", ["tab", "bar", "position", "sidebar", "vertical", "right", "top"], RootSettingValueKind::Enum, false),
-    (TabStyle, "tab_style", [], Tabs, "TAB STRIP", "Tab Style", "native: macOS window tabs (applies to new windows) or the WinUI tab strip on Windows (opaque windows, after a restart); custom: Termy's tab strip", ["tab", "style", "native", "custom", "macos", "appkit", "window", "windows", "winui"], RootSettingValueKind::Enum, false),
+    (TabStyle, "tab_style", [], Tabs, "TAB STRIP", "Tab Style", "native: macOS window tabs (applies to new windows) or the WinUI tab strip on Windows (opaque windows, after a restart); custom: MoonTerm's tab strip", ["tab", "style", "native", "custom", "macos", "appkit", "window", "windows", "winui"], RootSettingValueKind::Enum, false),
     (TabSwitchModifierHints, "tab_switch_modifier_hints", [], Tabs, "TAB STRIP", "Show Tab Switch Hints", "Show secondary+1..9 number badges on the first nine tabs while the secondary modifier is held", ["tab", "switch", "hints", "modifier", "secondary", "shortcuts"], RootSettingValueKind::Boolean, false),
     (AutoHideTabbar, "auto_hide_tabbar", [], Tabs, "TAB STRIP", "Auto-hide Tab Bar", "Hide the tab bar when only one tab is open", ["tab", "tabs", "hide", "auto", "single", "tabbar"], RootSettingValueKind::Boolean, false),
     (SidebarEnabled, "sidebar_enabled", [], Tabs, "SIDEBAR", "Workspace Sidebar", "Show the left sidebar for grouping tabs into workspaces", ["sidebar", "workspace", "workspaces", "tabs", "groups"], RootSettingValueKind::Boolean, false),
     (SidebarWidth, "sidebar_width", [], Tabs, "SIDEBAR", "Sidebar Width", "Width of the left workspace sidebar in pixels", ["sidebar", "workspace", "width", "resize"], RootSettingValueKind::Numeric, false),
-    (ShowTermyInTitlebar, "show_termy_in_titlebar", [], Tabs, "TITLE BAR", "Show Termy In Titlebar", "Show or hide the termy branding in the titlebar", ["titlebar", "branding", "tabs"], RootSettingValueKind::Boolean, false),
+    (ShowMoonTermInTitlebar, "show_moonterm_in_titlebar", [], Tabs, "TITLE BAR", "Show MoonTerm In Titlebar", "Show or hide the moonterm branding in the titlebar", ["titlebar", "branding", "tabs"], RootSettingValueKind::Boolean, false),
     (WindowsShell, "windows_shell", [], Terminal, "SHELL", "Windows Shell Preset", "Preset shell used for new sessions on Windows", ["windows", "shell", "cmd", "powershell", "pwsh", "git bash"], RootSettingValueKind::Enum, false),
     (Shell, "shell", [], Terminal, "SHELL", "Shell", "Optional executable path used for new sessions; overrides the Windows shell preset on Windows", ["shell", "bash", "zsh", "fish", "custom"], RootSettingValueKind::Text, false),
     (Term, "term", [], Terminal, "SHELL", "TERM", "TERM value exposed to child applications", ["term", "terminal", "env"], RootSettingValueKind::Text, false),
     (Colorterm, "colorterm", [], Terminal, "SHELL", "COLORTERM", "COLORTERM value exposed to child applications", ["colorterm", "color", "env"], RootSettingValueKind::Text, false),
-    (TermProgram, "term_program", [], Terminal, "SHELL", "TERM_PROGRAM", "Terminal identity exposed to child applications: ghostty enables features such as Claude Code progress bars, termy reports Termy in tools like neofetch", ["term_program", "terminal", "identity", "ghostty", "neofetch", "env"], RootSettingValueKind::Enum, false),
+    (TermProgram, "term_program", [], Terminal, "SHELL", "TERM_PROGRAM", "Terminal identity exposed to child applications: ghostty enables features such as Claude Code progress bars, moonterm reports MoonTerm in tools like neofetch", ["term_program", "terminal", "identity", "ghostty", "neofetch", "env"], RootSettingValueKind::Enum, false),
     (MacosOptionAsAlt, "macos_option_as_alt", [], Terminal, "KEYBOARD", "Use Option As Alt", "Send macOS Option plus printable keys as escape-prefixed terminal Alt input", ["macos", "option", "alt", "meta", "escape", "keyboard"], RootSettingValueKind::Boolean, false),
     (WindowWidth, "window_width", [], Advanced, "WINDOW", "Window Width", "Startup window width in pixels before a window size has been saved", ["window", "width", "startup", "size"], RootSettingValueKind::Numeric, false),
     (WindowHeight, "window_height", [], Advanced, "WINDOW", "Window Height", "Startup window height in pixels before a window size has been saved", ["window", "height", "startup", "size"], RootSettingValueKind::Numeric, false),
@@ -536,8 +536,8 @@ pub fn root_setting_default_value(config: &AppConfig, id: RootSettingId) -> Opti
         RootSettingId::ThemeLight => Some(config.theme_light.clone()),
         RootSettingId::ThemeDark => Some(config.theme_dark.clone()),
         RootSettingId::AppIcon => Some(match config.app_icon {
-            AppIcon::TermyDefault => "default".to_string(),
-            AppIcon::TermyOld => "old".to_string(),
+            AppIcon::MoonTermDefault => "default".to_string(),
+            AppIcon::MoonTermOld => "old".to_string(),
         }),
         RootSettingId::ChromeContrast => Some(config.chrome_contrast.to_string()),
         RootSettingId::AutoUpdate => Some(config.auto_update.to_string()),
@@ -617,7 +617,7 @@ pub fn root_setting_default_value(config: &AppConfig, id: RootSettingId) -> Opti
         RootSettingId::AutoHideTabbar => Some(config.auto_hide_tabbar.to_string()),
         RootSettingId::SidebarEnabled => Some(config.sidebar_enabled.to_string()),
         RootSettingId::SidebarWidth => Some(config.sidebar_width.to_string()),
-        RootSettingId::ShowTermyInTitlebar => Some(config.show_termy_in_titlebar.to_string()),
+        RootSettingId::ShowMoonTermInTitlebar => Some(config.show_moonterm_in_titlebar.to_string()),
         RootSettingId::WindowsShell => Some(match config.windows_shell {
             WindowsShell::Auto => "auto".to_string(),
             WindowsShell::Cmd => "cmd".to_string(),
@@ -793,7 +793,7 @@ mod tests {
         );
         assert_eq!(
             enum_choice_values(RootSettingId::TermProgram),
-            vec!["ghostty", "termy"]
+            vec!["ghostty", "moonterm"]
         );
 
         assert_eq!(

@@ -1,4 +1,4 @@
-//! Shared bounds for Termy's native Unix PTY and Windows ConPTY write paths.
+//! Shared bounds for MoonTerm's native Unix PTY and Windows ConPTY write paths.
 
 pub(crate) const MAX_WRITE_BACKLOG_BYTES: usize = 8 * 1024 * 1024;
 pub(crate) const MAX_WRITE_BACKLOG_ENTRIES: usize = 4096;

@@ -19,7 +19,7 @@ pub(super) struct TabStripPalette {
     pub(super) switch_hint_text: gpui_kit::Rgba,
     pub(super) tab_drop_marker_color: gpui_kit::Rgba,
     pub(super) style: HorizontalTabStyle,
-    // Windows 11 style only; transparent in the Termy style.
+    // Windows 11 style only; transparent in the MoonTerm style.
     pub(super) separator_color: gpui_kit::Rgba,
     pub(super) pressed_tab_bg: gpui_kit::Rgba,
     pub(super) close_button_pressed_bg: gpui_kit::Rgba,
@@ -90,7 +90,7 @@ impl TerminalView {
             switch_hint_border,
             switch_hint_text,
             tab_drop_marker_color,
-            style: HorizontalTabStyle::Termy,
+            style: HorizontalTabStyle::MoonTerm,
             separator_color: transparent,
             pressed_tab_bg: transparent,
             close_button_pressed_bg: transparent,

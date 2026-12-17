@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use gpui_kit::{Font, FontWeight, SharedString, TextSystem, px};
-use termy_core::config_core::DEFAULT_FONT_FAMILY;
+use moonterm_core::config_core::DEFAULT_FONT_FAMILY;
 
 const TERMINAL_METRIC_GLYPHS: [char; 5] = ['M', 'i', 'W', '0', ' '];
 const TERMINAL_METRIC_FONT_SIZE: f32 = 14.0;
@@ -309,7 +309,7 @@ mod tests {
             Some(DEFAULT_FONT_FAMILY)
         );
         assert_eq!(
-            directly_available_font_family("Termy missing font 8f77d2"),
+            directly_available_font_family("MoonTerm missing font 8f77d2"),
             None
         );
         assert_eq!(directly_available_font_family(""), None);
@@ -425,7 +425,7 @@ mod tests {
         for requested in [
             "monospace",
             " MONOSPACE ",
-            "__termy_missing_font__",
+            "__moonterm_missing_font__",
             "sans-serif",
             &preferred,
         ] {

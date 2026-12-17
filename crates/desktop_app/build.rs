@@ -81,12 +81,12 @@ fn main() {
             } else {
                 "x86_64"
             };
-            let library = out_dir.join("libtermy_native_settings.a");
+            let library = out_dir.join("libmoonterm_native_settings.a");
             let status = Command::new("xcrun")
                 .args(["--sdk", "macosx", "swiftc"])
                 .args(["-parse-as-library", "-emit-library", "-static", "-O"])
                 .args(["-swift-version", "5"])
-                .args(["-module-name", "TermyNativeSettings"])
+                .args(["-module-name", "MoonTermNativeSettings"])
                 .args([
                     "-target",
                     &format!("{arch}-apple-macos{}", deployment_target()),
@@ -104,7 +104,7 @@ fn main() {
             );
 
             println!("cargo::rustc-link-search=native={}", out_dir.display());
-            println!("cargo::rustc-link-lib=static=termy_native_settings");
+            println!("cargo::rustc-link-lib=static=moonterm_native_settings");
             if let Ok(output) = Command::new("xcrun")
                 .args(["--sdk", "macosx", "--show-sdk-path"])
                 .output()
@@ -182,7 +182,7 @@ fn main() {
     #[cfg(windows)]
     {
         if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
-            const ICON_PATH: &str = "../../assets/termy.ico";
+            const ICON_PATH: &str = "../../assets/moonterm.ico";
             println!("cargo::rerun-if-changed={ICON_PATH}");
 
             let mut res = winresource::WindowsResource::new();
@@ -193,12 +193,12 @@ fn main() {
             // The numeric FILEVERSION/PRODUCTVERSION come from CARGO_PKG_VERSION.
             // No manifest here: gpui already embeds one, and a second conflicts.
             let version = std::env::var("CARGO_PKG_VERSION").expect("CARGO_PKG_VERSION is set");
-            res.set("FileDescription", "Termy")
-                .set("ProductName", "Termy")
-                .set("CompanyName", "Termy")
+            res.set("FileDescription", "MoonTerm")
+                .set("ProductName", "MoonTerm")
+                .set("CompanyName", "MoonTerm")
                 .set("LegalCopyright", "Copyright (c) Lasse Vestergaard")
-                .set("OriginalFilename", "termy.exe")
-                .set("InternalName", "termy")
+                .set("OriginalFilename", "moonterm.exe")
+                .set("InternalName", "moonterm")
                 .set("FileVersion", &version)
                 .set("ProductVersion", &version);
             if let Err(err) = res.compile() {

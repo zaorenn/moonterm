@@ -95,8 +95,8 @@ impl AppearanceMode {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AppIcon {
     #[default]
-    TermyDefault,
-    TermyOld,
+    MoonTermDefault,
+    MoonTermOld,
 }
 
 impl AppIcon {
@@ -105,10 +105,10 @@ impl AppIcon {
     #[allow(clippy::should_implement_trait)]
     pub fn from_str(value: &str) -> Option<Self> {
         match value.trim().to_ascii_lowercase().as_str() {
-            "default" | "termy_default" | "termy-default" | "termy default" => {
-                Some(Self::TermyDefault)
+            "default" | "moonterm_default" | "moonterm-default" | "moonterm default" => {
+                Some(Self::MoonTermDefault)
             }
-            "old" | "termy_old" | "termy-old" | "termy old" => Some(Self::TermyOld),
+            "old" | "moonterm_old" | "moonterm-old" | "moonterm old" => Some(Self::MoonTermOld),
             _ => None,
         }
     }
@@ -192,7 +192,7 @@ impl TabBarPosition {
 }
 
 /// Who draws the tabs on macOS: AppKit's native window tabs (default) or
-/// Termy's own tab strip. Other platforms always use the custom strip.
+/// MoonTerm's own tab strip. Other platforms always use the custom strip.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TabStyle {
     #[default]
@@ -385,7 +385,7 @@ pub struct AppConfig {
     pub auto_hide_tabbar: bool,
     pub sidebar_enabled: bool,
     pub sidebar_width: f32,
-    pub show_termy_in_titlebar: bool,
+    pub show_moonterm_in_titlebar: bool,
     pub windows_shell: WindowsShell,
     pub shell: Option<String>,
     pub term: String,
@@ -457,10 +457,10 @@ impl AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            theme: "termy".to_string(),
+            theme: "foolmoon".to_string(),
             theme_mode: AppearanceMode::default(),
-            theme_light: "termy-light".to_string(),
-            theme_dark: "termy".to_string(),
+            theme_light: "moonterm-light".to_string(),
+            theme_dark: "moonterm".to_string(),
             app_icon: AppIcon::default(),
             chrome_contrast: false,
             auto_update: true,
@@ -488,7 +488,7 @@ impl Default for AppConfig {
             auto_hide_tabbar: true,
             sidebar_enabled: false,
             sidebar_width: DEFAULT_SIDEBAR_WIDTH,
-            show_termy_in_titlebar: true,
+            show_moonterm_in_titlebar: true,
             windows_shell: WindowsShell::default(),
             shell: None,
             term: DEFAULT_TERM.to_string(),
@@ -507,8 +507,8 @@ impl Default for AppConfig {
             background_opacity: 1.0,
             background_opacity_cells: false,
             background_blur: false,
-            padding_x: 12.0,
-            padding_y: 8.0,
+            padding_x: 24.0,
+            padding_y: 16.0,
             mouse_scroll_multiplier: DEFAULT_MOUSE_SCROLL_MULTIPLIER,
             terminal_scrollbar_visibility: TerminalScrollbarVisibility::default(),
             terminal_scrollbar_style: TerminalScrollbarStyle::default(),

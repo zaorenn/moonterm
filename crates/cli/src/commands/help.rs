@@ -1,15 +1,15 @@
 pub fn run() {
     println!("Usage:");
     println!();
-    println!("  termy /path/to/project");
-    println!("  termy --working-directory /path/to/project");
+    println!("  moonterm /path/to/project");
+    println!("  moonterm --working-directory /path/to/project");
     println!();
-    println!("  termy --new-window [--working-directory /path/to/project]");
-    println!("  termy --new-tab [--working-directory /path/to/project]");
+    println!("  moonterm --new-window [--working-directory /path/to/project]");
+    println!("  moonterm --new-tab [--working-directory /path/to/project]");
     println!();
-    println!("On Linux, launching Termy opens a new window by default.");
+    println!("On Linux, launching MoonTerm opens a new window by default.");
     println!("Use --new-tab to add a tab to the running window.");
-    println!("File managers use the same path via Open new Termy tab here.");
+    println!("File managers use the same path via Open new MoonTerm tab here.");
     println!();
     println!("Available commands:");
     println!();

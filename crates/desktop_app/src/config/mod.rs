@@ -27,7 +27,7 @@ pub use preview::{
     publish_background_opacity_preview, subscribe_background_opacity_preview,
     synced_background_opacity_preview,
 };
-pub use termy_core::config_core::{
+pub use moonterm_core::config_core::{
     AppConfig, AppearanceMode, ClipboardReadPolicy, ConfigDiagnostic, ConfigDiagnosticKind,
     CursorStyle, CustomColors, PaneFocusEffect, SHELL_DECIDE_THEME_ID, SystemAppearance,
     TabBarPosition, TabCloseVisibility, TabStyle, TabTitleConfig, TabTitleSource, TabWidthMode,
@@ -59,7 +59,7 @@ pub struct RuntimeConfigLoad {
     pub loaded_from_disk: bool,
 }
 
-pub(crate) const DEFAULT_CONFIG: &str = termy_core::config_core::DEFAULT_CONFIG_TEMPLATE;
+pub(crate) const DEFAULT_CONFIG: &str = moonterm_core::config_core::DEFAULT_CONFIG_TEMPLATE;
 
 fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
     let original_contents =
@@ -73,7 +73,8 @@ fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
         io::notify_config_changed();
     }
     let fingerprint = config_fingerprint_from_bytes(contents.as_bytes());
-    let report = AppConfig::from_contents_with_report(&contents);
+    let mut report = AppConfig::from_contents_with_report(&contents);
+    follow_foolmoon_glass(&mut report.config);
 
     Ok(LoadedConfig {
         path,
@@ -81,6 +82,21 @@ fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
         diagnostics: report.diagnostics,
         fingerprint,
     })
+}
+
+/// (MoonTerm) With the FoolMoon theme and an opacity left at 1, a clear
+/// FoolMoon material (Glass, Crystal) makes the window see-through and
+/// blurred like the other FoolMoon windows. An opacity the user set wins.
+fn follow_foolmoon_glass(config: &mut AppConfig) {
+    let follows = moonterm_core::themes::normalize_theme_id(&config.theme) == "foolmoon" && config.background_opacity >= 1.0;
+    if !follows {
+        return;
+    }
+    let look = moonterm_core::themes::foolmoon::look();
+    if let Some((opacity, blur)) = moonterm_core::themes::foolmoon::window_of(&look) {
+        config.background_opacity = opacity;
+        config.background_blur = blur;
+    }
 }
 
 pub fn log_parse_diagnostics(diagnostics: &[ConfigDiagnostic]) {
@@ -344,8 +360,8 @@ fn migrate_legacy_builtin_theme_in_contents_with_installed_ids(
     let report = AppConfig::from_contents(contents);
     // A theme that resolves as written (built in or a local file) is never
     // rewritten, even when it looks like a legacy alias such as `tokyonight`.
-    if termy_core::themes::builtin_theme(&report.theme).is_some()
-        || installed_theme_ids.contains(&termy_core::themes::normalize_theme_id(&report.theme))
+    if moonterm_core::themes::builtin_theme(&report.theme).is_some()
+        || installed_theme_ids.contains(&moonterm_core::themes::normalize_theme_id(&report.theme))
     {
         return contents.to_string();
     }
@@ -355,7 +371,7 @@ fn migrate_legacy_builtin_theme_in_contents_with_installed_ids(
 
     // Legacy aliases move to their canonical id when that resolves, and to
     // shell-decide otherwise.
-    let next_theme = if termy_core::themes::builtin_theme(canonical_legacy_theme).is_some()
+    let next_theme = if moonterm_core::themes::builtin_theme(canonical_legacy_theme).is_some()
         || installed_theme_ids.contains(canonical_legacy_theme)
     {
         canonical_legacy_theme.to_string()
@@ -367,19 +383,19 @@ fn migrate_legacy_builtin_theme_in_contents_with_installed_ids(
         return contents.to_string();
     }
 
-    termy_core::config_core::upsert_root_setting(
+    moonterm_core::config_core::upsert_root_setting(
         contents,
-        termy_core::config_core::RootSettingId::Theme,
+        moonterm_core::config_core::RootSettingId::Theme,
         &next_theme,
     )
 }
 
 fn canonical_legacy_builtin_theme_id(theme_id: &str) -> Option<&'static str> {
-    let normalized = termy_core::themes::normalize_theme_id(theme_id);
+    let normalized = moonterm_core::themes::normalize_theme_id(theme_id);
     let lookup = normalized.replace('-', "");
 
     match lookup.as_str() {
-        "termy" | "default" => Some("termy"),
+        "moonterm" | "default" => Some("moonterm"),
         "tokyonight" => Some("tokyo-night"),
         "catppuccin" | "catppuccinmocha" => Some("catppuccin-mocha"),
         "dracula" => Some("dracula"),
@@ -458,7 +474,7 @@ mod tests {
                 .expect("active config line must contain '='");
             let key = key.trim();
             assert!(
-                termy_core::config_core::VALID_ROOT_KEYS
+                moonterm_core::config_core::VALID_ROOT_KEYS
                     .iter()
                     .any(|valid| valid.eq_ignore_ascii_case(key)),
                 "unknown root key in DEFAULT_CONFIG: {key}"
@@ -475,7 +491,7 @@ mod tests {
             }
             let section_name = trimmed[1..trimmed.len() - 1].trim();
             assert!(
-                termy_core::config_core::VALID_SECTIONS
+                moonterm_core::config_core::VALID_SECTIONS
                     .iter()
                     .any(|section| section.eq_ignore_ascii_case(section_name)),
                 "unknown section in DEFAULT_CONFIG: {section_name}"
@@ -517,8 +533,8 @@ mod tests {
     }
 
     #[test]
-    fn keeps_builtin_termy_theme_unchanged() {
-        let input = "theme = termy\nfont_size = 14\n";
+    fn keeps_builtin_moonterm_theme_unchanged() {
+        let input = "theme = moonterm\nfont_size = 14\n";
         let output =
             migrate_legacy_builtin_theme_in_contents_with_installed_ids(input, &HashSet::new());
         assert_eq!(output, input);
@@ -534,12 +550,12 @@ mod tests {
     }
 
     #[test]
-    fn migrates_legacy_default_theme_alias_to_builtin_termy() {
+    fn migrates_legacy_default_theme_alias_to_builtin_moonterm() {
         let output = migrate_legacy_builtin_theme_in_contents_with_installed_ids(
             "theme = default\nfont_size = 14\n",
             &HashSet::new(),
         );
-        assert_eq!(output, "theme = termy\nfont_size = 14\n");
+        assert_eq!(output, "theme = moonterm\nfont_size = 14\n");
     }
 
     fn diagnostic(kind: ConfigDiagnosticKind, message: &str) -> ConfigDiagnostic {

@@ -6,18 +6,18 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
-use termy_core::multiplexer::{
+use moonterm_core::multiplexer::{
     InputCommand, PaneInfo, PaneLaunch, SessionClient, connect_or_start, is_exited_pane,
     is_host_unavailable, is_missing_pane, is_version_mismatch,
 };
-use termy_core::remote::{InputRejection, LineText, LineTexts};
-use termy_core::session_model::StoredMultiplexer;
-use termy_core::{
+use moonterm_core::remote::{InputRejection, LineText, LineTexts};
+use moonterm_core::session_model::StoredMultiplexer;
+use moonterm_core::{
     TabTitleShellIntegration, TerminalKeyboardMode, TerminalRuntimeConfig, TerminalSize,
-    TermyKeystroke, TermyModifiers,
+    MoonTermKeystroke, MoonTermModifiers,
 };
 
-/// The version of the JSON every `termy mux` command prints. 2 changed
+/// The version of the JSON every `moonterm mux` command prints. 2 changed
 /// `capture`, `wait`, `list` and the error shape; see the CLI docs.
 const SCHEMA_VERSION: u32 = 2;
 /// The most input one `send` or `key` writes.
@@ -27,7 +27,7 @@ const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 #[derive(ClapArgs)]
 pub struct Args {
-    /// Multiplexer directory; defaults to $TERMY_MUX_DIR inside a multiplexer
+    /// Multiplexer directory; defaults to $MOONTERM_MUX_DIR inside a multiplexer
     /// pane, otherwise to the desktop config's multiplexer directory
     #[arg(long, global = true)]
     session_dir: Option<PathBuf>,
@@ -257,7 +257,7 @@ enum Code {
     Unsupported,
     /// No host runs, or it cannot be reached.
     HostUnavailable,
-    /// A host of another Termy version runs; `termy mux shutdown` stops it.
+    /// A host of another MoonTerm version runs; `moonterm mux shutdown` stops it.
     VersionMismatch,
     Failed,
 }
@@ -352,7 +352,7 @@ fn exit_with(code: Code, message: &str) -> ! {
     std::process::exit(code.exit_status());
 }
 
-/// Reports a `termy mux` command line that does not parse like any other
+/// Reports a `moonterm mux` command line that does not parse like any other
 /// failure: a JSON error with code `invalid_argument`, exit status 2, also
 /// for a missing subcommand. Help and version requests print as usual.
 pub fn parse_error(error: clap::Error) -> ! {
@@ -386,7 +386,7 @@ fn with_warnings(mut result: Value, warnings: Vec<String>) -> Value {
 /// be read gives the defaults and a warning. The CLI cannot see the system
 /// appearance, so a theme that follows it resolves as dark.
 fn user_settings() -> (TerminalRuntimeConfig, TabTitleShellIntegration, Vec<String>) {
-    match termy_core::load_config_from_default_path() {
+    match moonterm_core::load_config_from_default_path() {
         Ok(loaded) => {
             let path = loaded
                 .path
@@ -412,9 +412,9 @@ fn user_settings() -> (TerminalRuntimeConfig, TabTitleShellIntegration, Vec<Stri
             )
         }
         Err(error) => {
-            let defaults = termy_core::AppConfig::default();
+            let defaults = moonterm_core::AppConfig::default();
             (
-                termy_core::runtime_config_from_app_config(&defaults),
+                moonterm_core::runtime_config_from_app_config(&defaults),
                 TabTitleShellIntegration {
                     enabled: defaults.tab_title.shell_integration,
                     explicit_prefix: defaults.tab_title.explicit_prefix,
@@ -435,7 +435,7 @@ fn working_directory(requested: Option<&str>) -> anyhow::Result<String> {
     let path = match requested {
         None => current,
         Some(home) if home == "~" || home.starts_with("~/") || home.starts_with("~\\") => {
-            termy_core::resolve_working_directory_path(Some(home)).ok_or_else(|| {
+            moonterm_core::resolve_working_directory_path(Some(home)).ok_or_else(|| {
                 fail(
                     Code::InvalidArgument,
                     format!("working directory {home} is not a directory"),
@@ -476,7 +476,7 @@ fn pane(client: &SessionClient, id: &str) -> anyhow::Result<PaneInfo> {
 fn find_tab<'a>(
     layout: &'a StoredMultiplexer,
     id: &str,
-) -> anyhow::Result<&'a termy_core::session_model::StoredTab> {
+) -> anyhow::Result<&'a moonterm_core::session_model::StoredTab> {
     layout
         .windows
         .iter()
@@ -496,19 +496,19 @@ fn execute(args: Args) -> anyhow::Result<Value> {
     let root = args
         .session_dir
         .or_else(|| {
-            std::env::var_os("TERMY_MUX_DIR")
+            std::env::var_os("MOONTERM_MUX_DIR")
                 .filter(|value| !value.is_empty())
                 .map(PathBuf::from)
         })
-        .or_else(termy_core::multiplexer::default_root)
+        .or_else(moonterm_core::multiplexer::default_root)
         .context("cannot determine session directory; pass --session-dir")?;
     match args.command {
         Command::Shutdown { force } => {
             if force {
-                termy_core::multiplexer::kill_host(&root)?;
+                moonterm_core::multiplexer::kill_host(&root)?;
             } else {
-                // Also stops a host left running by another Termy version.
-                termy_core::multiplexer::shutdown_host(&root)?;
+                // Also stops a host left running by another MoonTerm version.
+                moonterm_core::multiplexer::shutdown_host(&root)?;
             }
             return Ok(json!({"stopped":true}));
         }
@@ -619,11 +619,11 @@ fn execute(args: Args) -> anyhow::Result<Value> {
             alt,
             shift,
         } => {
-            let held = TermyModifiers {
+            let held = MoonTermModifiers {
                 control,
                 alt,
                 shift,
-                ..TermyModifiers::default()
+                ..MoonTermModifiers::default()
             };
             let keyboard_mode = client.snapshot(&id)?.keyboard_mode;
             let mut bytes = Vec::new();
@@ -669,7 +669,7 @@ fn execute(args: Args) -> anyhow::Result<Value> {
             None => Ok(Value::Null),
         },
         Command::Tab { id, edit } => {
-            use termy_core::session_model::{PaneResizeEdge, TabEdit};
+            use moonterm_core::session_model::{PaneResizeEdge, TabEdit};
             let layout = layout(&client)?;
             let expected = find_tab(&layout, &id)?;
             let edit = match edit {
@@ -702,9 +702,9 @@ fn execute(args: Args) -> anyhow::Result<Value> {
             // current directory, with this command's environment.
             let settings = client.launch_config(&id)?;
             let axis = if axis == "horizontal" {
-                termy_core::session_model::PaneResizeAxis::Horizontal
+                moonterm_core::session_model::PaneResizeAxis::Horizontal
             } else {
-                termy_core::session_model::PaneResizeAxis::Vertical
+                moonterm_core::session_model::PaneResizeAxis::Vertical
             };
             let (new_id, warnings) = client.split_pane(
                 &id,
@@ -729,7 +729,7 @@ fn execute(args: Args) -> anyhow::Result<Value> {
             ))
         }
         Command::Window { id, edit } => {
-            use termy_core::session_model::WindowEdit;
+            use moonterm_core::session_model::WindowEdit;
             let layout = layout(&client)?;
             let expected = &layout
                 .windows
@@ -752,7 +752,7 @@ fn execute(args: Args) -> anyhow::Result<Value> {
             index,
             edit,
         } => {
-            use termy_core::session_model::WorkspaceEdit;
+            use moonterm_core::session_model::WorkspaceEdit;
             let layout = layout(&client)?;
             let expected = layout
                 .windows
@@ -784,7 +784,7 @@ fn execute(args: Args) -> anyhow::Result<Value> {
 
 /// Whether a host runs, without starting one or creating its directory.
 fn status(root: PathBuf) -> anyhow::Result<Value> {
-    if !termy_core::multiplexer::host_is_running(&root) {
+    if !moonterm_core::multiplexer::host_is_running(&root) {
         return Ok(json!({"session_dir":root,"running":false}));
     }
     match SessionClient::connect(&root) {
@@ -863,7 +863,7 @@ fn resize(client: &SessionClient, id: &str, cols: u16, rows: u16) -> anyhow::Res
         return Err(fail(
             Code::Unsupported,
             format!(
-                "pane {id} shares its tab with other panes; move a divider with `termy mux tab {id} resize-divider` instead"
+                "pane {id} shares its tab with other panes; move a divider with `moonterm mux tab {id} resize-divider` instead"
             ),
         ));
     }
@@ -1256,7 +1256,7 @@ const KEY_NAMES: &[(&str, &[&str])] = &[
 /// platform (audit B25).
 fn encode_key(
     spec: &str,
-    held: TermyModifiers,
+    held: MoonTermModifiers,
     keyboard_mode: TerminalKeyboardMode,
 ) -> anyhow::Result<Vec<u8>> {
     let invalid = |message: String| fail(Code::InvalidArgument, message);
@@ -1314,14 +1314,14 @@ fn encode_key(
             })?;
         (key.to_owned(), None)
     };
-    let stroke = TermyKeystroke {
+    let stroke = MoonTermKeystroke {
         key,
         key_char,
         modifiers,
     };
-    termy_core::portable_keystroke_to_input(
+    moonterm_core::portable_keystroke_to_input(
         &stroke,
-        termy_core::TerminalKeyEventKind::Press,
+        moonterm_core::TerminalKeyEventKind::Press,
         keyboard_mode,
     )
     .ok_or_else(|| invalid(format!("key {spec:?} has no terminal encoding")))

@@ -227,7 +227,7 @@ mod tests {
         );
 
         let (response_rx, completion_rx) =
-            queue_pending(&pending_tx, "list-windows", "__termy_cmd_done_1");
+            queue_pending(&pending_tx, "list-windows", "__moonterm_cmd_done_1");
         feed(
             &mut sm,
             &mut tracker,
@@ -237,7 +237,7 @@ mod tests {
                 "ok",
                 "%end 2 2 0",
                 "%begin 2 3 0",
-                "__termy_cmd_done_1",
+                "__moonterm_cmd_done_1",
                 "%end 2 3 0",
             ],
         );

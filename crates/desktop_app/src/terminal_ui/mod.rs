@@ -4,7 +4,7 @@ mod pane_terminal;
 mod tmux;
 
 // Intentionally re-exported for the app renderer adapter boundary. These types are the
-// cross-crate contract for row-level paint-cache invalidation between `termy` and this crate.
+// cross-crate contract for row-level paint-cache invalidation between `moonterm` and this crate.
 pub use grid::{
     CellRenderInfo, TerminalGrid, TerminalGridPaintCacheHandle, TerminalGridPaintDamage,
     TerminalGridPaintPhase, TerminalGridRow, TerminalGridRows, TerminalUnderline,

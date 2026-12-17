@@ -1,10 +1,10 @@
 [package]
-name = "termy_pty"
+name = "moonterm_pty"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
 publish = false
-description = "Node-API addon behind the @termysh/pty npm package."
+description = "Node-API addon behind the @moonterm/pty npm package."
 
 [lints]
 workspace = true
@@ -17,7 +17,7 @@ test = false
 doctest = false
 
 [dependencies]
-termy_core = { path = "../core", default-features = false, features = ["pty"] }
+moonterm_core = { path = "../core", default-features = false, features = ["pty"] }
 napi = { version = "3.14", default-features = false, features = ["napi4"] }
 napi-derive = "3.6"
 

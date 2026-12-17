@@ -85,7 +85,7 @@ pub enum RemoteCommand {
     },
     Search {
         query: String,
-        options: TermySearchOptions,
+        options: MoonTermSearchOptions,
     },
     /// Retired: the hyperlink lookup in the host's current viewport. See
     /// [`Self::HyperlinkAt`].
@@ -353,12 +353,12 @@ pub(crate) fn read_line_texts(
 pub enum RemoteReply {
     Ok,
     Changed(bool),
-    Frame(TermyFrame),
+    Frame(MoonTermFrame),
     Lines {
         bounds: (i32, i32, usize),
         cells: Vec<TerminalRenderCell>,
     },
-    Search(Vec<TermySearchMatch>),
+    Search(Vec<MoonTermSearchMatch>),
     Hyperlink(Option<DetectedLink>),
     Link(Option<DetectedViewportLink>),
     Graphics(

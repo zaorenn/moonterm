@@ -14,7 +14,7 @@ concurrency:
 jobs:
   finalize-stable-release:
     name: Mark release as latest and publish AUR
-    # Termy Next releases (tags next-v*) are finalized by release-next.yml.
+    # MoonTerm Next releases (tags next-v*) are finalized by release-next.yml.
     if: ${{ github.event.release.prerelease == false && github.event.release.draft == false && !startsWith(github.event.release.tag_name, 'next-') }}
     runs-on: ubuntu-latest
     timeout-minutes: 70
@@ -28,11 +28,11 @@ jobs:
           script: |
             const tag = context.payload.release.tag_name;
             const expectedAssets = [
-              `Termy-${tag}-linux-x86_64.tar.gz`,
-              `Termy-${tag}-macos-arm64-signed.dmg`,
-              `Termy-${tag}-macos-x86_64-signed.dmg`,
-              `Termy-${tag}-windows-x64-Setup.exe`,
-              `Termy-${tag}-windows-arm64-Setup.exe`,
+              `MoonTerm-${tag}-linux-x86_64.tar.gz`,
+              `MoonTerm-${tag}-macos-arm64-signed.dmg`,
+              `MoonTerm-${tag}-macos-x86_64-signed.dmg`,
+              `MoonTerm-${tag}-windows-x64-Setup.exe`,
+              `MoonTerm-${tag}-windows-arm64-Setup.exe`,
               "checksums.txt"
             ];
             const deadline = Date.now() + 65 * 60 * 1000;
@@ -106,7 +106,7 @@ jobs:
         if: env.WINGET_TOKEN_PRESENT == 'true'
         uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54 # v2
         with:
-          identifier: lassejlv.Termy
+          identifier: lassejlv.MoonTerm
           installers-regex: '-windows-(x64|arm64)-Setup\.exe$'
           release-tag: ${{ github.event.release.tag_name }}
           token: ${{ secrets.WINGET_TOKEN }}

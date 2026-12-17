@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
-use termy_core::command_core::{
+use moonterm_core::command_core::{
     CommandCapabilities, CommandId, CommandUnavailableReason, KeybindLineRef,
     default_resolved_keybinds, parse_keybind_directives_from_iter, resolve_keybinds,
 };
-use termy_core::config_core::{AppConfig, config_path};
-use termy_core::theme_core::{ANSI_COLOR_NAMES, ThemeColors, format_hex};
+use moonterm_core::config_core::{AppConfig, config_path};
+use moonterm_core::theme_core::{ANSI_COLOR_NAMES, ThemeColors, format_hex};
 
 pub fn config_file_path() -> Result<PathBuf, String> {
     config_path().ok_or_else(|| "Could not determine config directory".to_string())
@@ -36,13 +36,13 @@ pub fn list_theme_lines() -> Vec<String> {
 /// Built-in theme ids first, then local themes from the config's `themes`
 /// directory.
 fn theme_lines(themes_dir: Option<&Path>) -> Vec<String> {
-    let mut lines: Vec<String> = termy_core::themes::builtin_themes()
+    let mut lines: Vec<String> = moonterm_core::themes::builtin_themes()
         .iter()
         .map(|theme| theme.id.to_string())
         .collect();
 
     let installed: Vec<String> = themes_dir
-        .map_or_default(termy_core::themes::local_theme_ids)
+        .map_or_default(moonterm_core::themes::local_theme_ids)
         .into_iter()
         .filter(|id| !lines.contains(id))
         .collect();
@@ -84,7 +84,7 @@ pub fn show_config_lines() -> Result<Vec<String>, String> {
         lines.push("(not created yet - using defaults)".to_string());
         lines.push(String::new());
         lines.extend(
-            termy_core::config_core::DEFAULT_CONFIG_TEMPLATE
+            moonterm_core::config_core::DEFAULT_CONFIG_TEMPLATE
                 .lines()
                 .map(ToString::to_string),
         );
@@ -97,7 +97,7 @@ pub fn show_config_lines() -> Result<Vec<String>, String> {
         lines.push("(empty file - using defaults)".to_string());
         lines.push(String::new());
         lines.extend(
-            termy_core::config_core::DEFAULT_CONFIG_TEMPLATE
+            moonterm_core::config_core::DEFAULT_CONFIG_TEMPLATE
                 .lines()
                 .map(ToString::to_string),
         );
@@ -120,11 +120,11 @@ pub fn active_theme_colors() -> Result<ThemeColors, String> {
     let config = load_config_for_providers();
     let theme_id = config.theme.clone();
     let mut colors =
-        if theme_id.eq_ignore_ascii_case(termy_core::config_core::SHELL_DECIDE_THEME_ID) {
+        if theme_id.eq_ignore_ascii_case(moonterm_core::config_core::SHELL_DECIDE_THEME_ID) {
             terminal_default_theme_colors()
         } else {
             load_installed_theme_colors(&theme_id)
-                .or_else(|| termy_core::themes::builtin_theme(&theme_id))
+                .or_else(|| moonterm_core::themes::builtin_theme(&theme_id))
                 .ok_or_else(|| format!("Unknown theme: {theme_id}"))?
         };
 
@@ -175,10 +175,10 @@ fn action_lines_for_capabilities(
         .collect()
 }
 
-pub fn terminal_default_theme_colors() -> termy_core::themes::ThemeColors {
-    use termy_core::themes::Rgb8;
+pub fn terminal_default_theme_colors() -> moonterm_core::themes::ThemeColors {
+    use moonterm_core::themes::Rgb8;
 
-    termy_core::themes::ThemeColors {
+    moonterm_core::themes::ThemeColors {
         ansi: [
             Rgb8::new(0x00, 0x00, 0x00),
             Rgb8::new(0xCD, 0x00, 0x00),
@@ -204,10 +204,10 @@ pub fn terminal_default_theme_colors() -> termy_core::themes::ThemeColors {
 }
 
 fn load_installed_theme_colors(theme_id: &str) -> Option<ThemeColors> {
-    termy_core::themes::load_local_theme(&installed_themes_dir()?, theme_id)
+    moonterm_core::themes::load_local_theme(&installed_themes_dir()?, theme_id)
 }
 
-fn apply_custom_colors(colors: &mut ThemeColors, custom: &termy_core::config_core::CustomColors) {
+fn apply_custom_colors(colors: &mut ThemeColors, custom: &moonterm_core::config_core::CustomColors) {
     if let Some(color) = custom.foreground {
         colors.foreground = convert_config_color(color);
     }
@@ -224,20 +224,20 @@ fn apply_custom_colors(colors: &mut ThemeColors, custom: &termy_core::config_cor
     }
 }
 
-fn convert_config_color(color: termy_core::config_core::Rgb8) -> termy_core::theme_core::Rgb8 {
-    termy_core::theme_core::Rgb8::new(color.r, color.g, color.b)
+fn convert_config_color(color: moonterm_core::config_core::Rgb8) -> moonterm_core::theme_core::Rgb8 {
+    moonterm_core::theme_core::Rgb8::new(color.r, color.g, color.b)
 }
 
 #[cfg(test)]
 fn keybind_lines_for_tmux_enabled(
-    lines: &[termy_core::config_core::KeybindConfigLine],
+    lines: &[moonterm_core::config_core::KeybindConfigLine],
     tmux_enabled: bool,
 ) -> Vec<String> {
     keybind_lines_for_capabilities(lines, tmux_enabled, detect_install_cli_available())
 }
 
 fn keybind_lines_for_capabilities(
-    lines: &[termy_core::config_core::KeybindConfigLine],
+    lines: &[moonterm_core::config_core::KeybindConfigLine],
     tmux_enabled: bool,
     install_cli_available: bool,
 ) -> Vec<String> {
@@ -261,8 +261,8 @@ fn keybind_lines_for_capabilities(
 }
 
 fn resolve_keybinds_for_lines(
-    lines: &[termy_core::config_core::KeybindConfigLine],
-) -> Vec<termy_core::command_core::ResolvedKeybind> {
+    lines: &[moonterm_core::config_core::KeybindConfigLine],
+) -> Vec<moonterm_core::command_core::ResolvedKeybind> {
     let (directives, _warnings) =
         parse_keybind_directives_from_iter(lines.iter().map(|line| KeybindLineRef {
             line_number: line.line_number,
@@ -272,7 +272,7 @@ fn resolve_keybinds_for_lines(
 }
 
 fn detect_install_cli_available() -> bool {
-    !termy_core::cli_install_core::is_cli_installed()
+    !moonterm_core::cli_install_core::is_cli_installed()
 }
 
 fn command_capabilities(tmux_enabled: bool, install_cli_available: bool) -> CommandCapabilities {
@@ -380,11 +380,11 @@ mod tests {
         keybind_lines_for_capabilities, keybind_lines_for_tmux_enabled, resolve_keybinds_for_lines,
         theme_lines,
     };
-    use termy_core::command_core::{
+    use moonterm_core::command_core::{
         CommandId, KeybindLineRef, default_resolved_keybinds, parse_keybind_directives_from_iter,
         resolve_keybinds,
     };
-    use termy_core::config_core::KeybindConfigLine;
+    use moonterm_core::config_core::KeybindConfigLine;
 
     fn fixture_keybind_lines() -> Vec<KeybindConfigLine> {
         vec![
@@ -542,7 +542,7 @@ mod tests {
     }
 
     fn builtin_ids() -> Vec<String> {
-        termy_core::themes::builtin_themes()
+        moonterm_core::themes::builtin_themes()
             .iter()
             .map(|theme| theme.id.to_string())
             .collect()
@@ -554,7 +554,7 @@ mod tests {
         assert_eq!(themes, builtin_ids());
         for theme in &themes {
             assert!(
-                termy_core::themes::builtin_theme(theme).is_some(),
+                moonterm_core::themes::builtin_theme(theme).is_some(),
                 "{theme}"
             );
         }

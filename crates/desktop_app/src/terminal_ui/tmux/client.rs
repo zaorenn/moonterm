@@ -7,13 +7,13 @@ use std::time::{Duration, Instant};
 
 use std::io::{Read, Write};
 #[cfg(test)]
-use termy_core::tmux_control_core::command::split_control_completion_token;
-use termy_core::tmux_control_core::command::{
+use moonterm_core::tmux_control_core::command::split_control_completion_token;
+use moonterm_core::tmux_control_core::command::{
     SEND_INPUT_BULK_HEX_BYTES, SEND_INPUT_CHUNKED_HEX_BYTES, SendInputMode, choose_send_input_mode,
     next_control_completion_token, pane_recovery_command, resume_pane_output_command,
     send_keys_hex_command, tmux_command_line, tmux_control_command_line,
 };
-use termy_core::tmux_control_core::control::{
+use moonterm_core::tmux_control_core::control::{
     ControlCommandResult, ControlRequest, NotificationCoalescer, try_enqueue_control_request,
 };
 
@@ -32,14 +32,14 @@ use super::snapshot::{
     PANE_MOUSE_MODE_FORMAT, PANE_SNAPSHOT_FORMAT, WINDOW_SNAPSHOT_FORMAT, parse_pane_mouse_mode,
     parse_snapshot,
 };
-use termy_core::tmux_control_core::control::{
+use moonterm_core::tmux_control_core::control::{
     FATAL_EXIT_QUEUE_BOUND, NOTIFICATION_QUEUE_BOUND, PENDING_QUEUE_BOUND, REQUEST_QUEUE_BOUND,
     spawn_control_threads,
 };
-use termy_core::tmux_control_core::payload::{
+use moonterm_core::tmux_control_core::payload::{
     capture_full_pane_args, sanitize_tmux_payload, unescape_tmux_payload,
 };
-use termy_core::tmux_control_core::types::{
+use moonterm_core::tmux_control_core::types::{
     TmuxControlError, TmuxLaunchTarget, TmuxNotification, TmuxPaneMouseMode, TmuxRuntimeConfig,
     TmuxSessionSummary, TmuxShutdownMode, TmuxSnapshot, TmuxSocketTarget,
 };
@@ -450,7 +450,7 @@ impl TmuxClient {
         target_window_id: &str,
         working_dir: Option<&str>,
     ) -> Result<()> {
-        // Use explicit insert-after targeting so Termy tab creation is deterministic:
+        // Use explicit insert-after targeting so MoonTerm tab creation is deterministic:
         // new tabs always appear immediately to the right of the active tab.
         let args = new_window_after_args(target_window_id, working_dir);
         self.run_control_status_args(&args)
@@ -954,18 +954,18 @@ impl TmuxClient {
             "set-environment",
             "-t",
             session,
-            "TERMY_SHELL_INTEGRATION",
+            "MOONTERM_SHELL_INTEGRATION",
             "0",
         ])
-        .context("failed to disable termy shell integration env in tmux session")?;
+        .context("failed to disable moonterm shell integration env in tmux session")?;
         self.run_control_status_args(&[
             "set-environment",
             "-u",
             "-t",
             session,
-            "TERMY_TAB_TITLE_PREFIX",
+            "MOONTERM_TAB_TITLE_PREFIX",
         ])
-        .context("failed to clear termy shell title prefix env in tmux session")?;
+        .context("failed to clear moonterm shell title prefix env in tmux session")?;
         self.run_control_status_args(&["set-environment", "-t", session, "PROMPT_EOL_MARK", ""])
             .context("failed to disable zsh prompt eol mark env in tmux session")?;
 
@@ -973,7 +973,7 @@ impl TmuxClient {
             .context("failed to disable tmux status line for managed session")?;
         // Managed persistence must survive detach->reattach even when the user's tmux
         // config enables `destroy-unattached`, which would otherwise tear down the
-        // session as soon as Termy's control client detaches.
+        // session as soon as MoonTerm's control client detaches.
         self.run_control_status_args(&[
             "set-option",
             "-q",
@@ -1036,7 +1036,7 @@ impl Drop for TmuxClient {
                 }
             };
             eprintln!(
-                "Termy shutdown warning: failed to {} '{}': {}",
+                "MoonTerm shutdown warning: failed to {} '{}': {}",
                 action, self.session_name, error
             );
         }
@@ -1048,7 +1048,7 @@ mod tests {
     use super::*;
     use anyhow::anyhow;
     use std::cell::Cell;
-    use termy_core::tmux_control_core::control::coalescer::signal_fatal_exit;
+    use moonterm_core::tmux_control_core::control::coalescer::signal_fatal_exit;
 
     fn test_tmux_client(shutdown_mode_on_drop: TmuxShutdownMode) -> TmuxClient {
         let (request_tx, _request_rx) = flume::bounded::<ControlRequest>(1);
@@ -1066,7 +1066,7 @@ mod tests {
             command_prefix: Vec::new(),
             out_of_band_commands_available: false,
             session_name: "test-session".to_string(),
-            socket_target: TmuxSocketTarget::DedicatedTermy,
+            socket_target: TmuxSocketTarget::DedicatedMoonTerm,
             show_active_pane_border: false,
             control_client_pid: 0,
             shutdown_mode_on_drop,
@@ -1243,7 +1243,7 @@ mod tests {
 
     #[test]
     fn control_channel_ordering_completes_only_after_token_suffix() {
-        let token = "__termy_cmd_done_77";
+        let token = "__moonterm_cmd_done_77";
         let partial = "row-1\nrow-2";
         let full = format!("{partial}\n{token}");
         assert_eq!(

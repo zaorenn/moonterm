@@ -427,7 +427,7 @@ mod tests {
                 effective_max,
             ),
             TerminalView::tab_display_width_for_text_px_with_max(
-                synthetic_title_width_px("~/projects/termy"),
+                synthetic_title_width_px("~/projects/moonterm"),
                 effective_max,
             ),
         ];

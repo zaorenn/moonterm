@@ -56,7 +56,7 @@ pub(in crate::terminal_view) fn kitty_graphics_placement_bounds(
     let (width, height) = if placement.virtual_cell.is_some() {
         (cell_width, cell_height)
     } else {
-        termy_core::graphics_display_layout(
+        moonterm_core::graphics_display_layout(
             placement.source_width,
             placement.source_height,
             placement.display_cols,
@@ -1085,7 +1085,7 @@ fn windows_link_open_target(url: &str) -> Option<String> {
 }
 
 /// The path of a `file:` URL, given without its scheme: a drive path, or a
-/// UNC path for `file://server/share`. Termy's own link detection builds
+/// UNC path for `file://server/share`. MoonTerm's own link detection builds
 /// these without percent-encoding, so a local path that exists as written
 /// wins over its decoded form.
 #[cfg(any(target_os = "windows", test))]
@@ -1153,7 +1153,7 @@ fn percent_decode(value: &str) -> Option<String> {
 mod tests {
     use super::*;
     use std::sync::Arc;
-    use termy_core::TerminalSize;
+    use moonterm_core::TerminalSize;
 
     fn selection_test_window(cx: &mut App, tabs: usize) -> gpui_kit::WindowHandle<TerminalView> {
         use gpui_kit::AppContext as _;
@@ -1365,7 +1365,7 @@ mod tests {
             placement_serial,
             image_id: 7,
             placement_id: 3,
-            image: Arc::new(termy_core::GraphicsImage::from_rgba(
+            image: Arc::new(moonterm_core::GraphicsImage::from_rgba(
                 1,
                 1,
                 vec![placement_serial as u8; 4],
@@ -1398,7 +1398,7 @@ mod tests {
     fn kitty_placement_bounds_and_hit_testing_match_render_geometry() {
         let mut earlier = kitty_placement(1, 2, 1, 2, 2, 4);
         let later = kitty_placement(2, 2, 1, 2, 2, 4);
-        earlier.image = Arc::new(termy_core::GraphicsImage::from_png(1, 1, vec![99]));
+        earlier.image = Arc::new(moonterm_core::GraphicsImage::from_png(1, 1, vec![99]));
         let placements = vec![earlier, later];
 
         let bounds = kitty_graphics_placement_bounds(&placements[0], 10.0, 20.0);
@@ -1546,8 +1546,8 @@ mod tests {
     fn kitty_image_selection_equality_ignores_png_bytes() {
         let mut first = kitty_placement(9, 0, 0, 1, 1, 0);
         let mut second = first.clone();
-        first.image = Arc::new(termy_core::GraphicsImage::from_png(1, 1, vec![1, 2, 3]));
-        second.image = Arc::new(termy_core::GraphicsImage::from_png(1, 1, vec![9, 8, 7]));
+        first.image = Arc::new(moonterm_core::GraphicsImage::from_png(1, 1, vec![1, 2, 3]));
+        second.image = Arc::new(moonterm_core::GraphicsImage::from_png(1, 1, vec![9, 8, 7]));
 
         assert_eq!(
             KittyImageSelection {
@@ -1569,7 +1569,7 @@ mod tests {
             placement: selected_placement.clone(),
         };
         let mut current = selected_placement;
-        current.image = Arc::new(termy_core::GraphicsImage::from_png(1, 1, vec![99, 98, 97]));
+        current.image = Arc::new(moonterm_core::GraphicsImage::from_png(1, 1, vec![99, 98, 97]));
 
         assert!(
             selection
@@ -1727,7 +1727,7 @@ mod tests {
             "ftp://host/x",
             "relative/path.txt",
             "-R",
-            "file:///no/such/termy/file/should/exist",
+            "file:///no/such/moonterm/file/should/exist",
         ] {
             assert_eq!(unix_link_open_target(target), None, "{target}");
         }

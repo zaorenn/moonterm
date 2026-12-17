@@ -38,7 +38,7 @@ pub(in crate::terminal_view) struct TerminalPaneRenderCache {
     pub(in crate::terminal_view) key: Option<TerminalPaneRenderCacheKey>,
     pub(in crate::terminal_view) paint_cache: TerminalGridPaintCacheHandle,
     pub(in crate::terminal_view) kitty_images: super::kitty_images::KittyImageCache,
-    pub(in crate::terminal_view) kitty_placements: Vec<termy_core::KittyGraphicsRenderPlacement>,
+    pub(in crate::terminal_view) kitty_placements: Vec<moonterm_core::KittyGraphicsRenderPlacement>,
     pub(in crate::terminal_view) kitty_placements_key: Option<KittyGraphicsRenderCacheKey>,
     /// `tui_surface_background` inputs and result while `cells` are reused:
     /// (TUI paints the border, configured background, surface background).

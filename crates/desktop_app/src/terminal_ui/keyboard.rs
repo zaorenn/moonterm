@@ -1,4 +1,4 @@
-use termy_core::{TerminalKeyEventKind, TerminalKeyboardMode, TermyKeystroke, TermyModifiers};
+use moonterm_core::{TerminalKeyEventKind, TerminalKeyboardMode, MoonTermKeystroke, MoonTermModifiers};
 
 pub fn keystroke_to_input(
     keystroke: &gpui_kit::Keystroke,
@@ -7,8 +7,8 @@ pub fn keystroke_to_input(
     prompt_shortcuts_enabled: bool,
     macos_option_as_alt: bool,
 ) -> Option<Vec<u8>> {
-    let keystroke = TermyKeystroke {
-        modifiers: TermyModifiers {
+    let keystroke = MoonTermKeystroke {
+        modifiers: MoonTermModifiers {
             control: keystroke.modifiers.control,
             alt: keystroke.modifiers.alt,
             shift: keystroke.modifiers.shift,
@@ -18,7 +18,7 @@ pub fn keystroke_to_input(
         key: keystroke.key.clone(),
         key_char: keystroke.key_char.clone(),
     };
-    termy_core::keystroke_to_input_with_options(
+    moonterm_core::keystroke_to_input_with_options(
         &keystroke,
         event_kind,
         keyboard_mode,

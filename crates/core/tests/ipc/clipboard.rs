@@ -179,7 +179,7 @@ sleep 30
     host.client.close(&id).unwrap();
 }
 
-/// Audit B7: a script watching the pane (like `termy mux wait` used to)
+/// Audit B7: a script watching the pane (like `moonterm mux wait` used to)
 /// must not take the view's clipboard requests, and the view runs requests
 /// queued together in the order the program made them.
 #[test]

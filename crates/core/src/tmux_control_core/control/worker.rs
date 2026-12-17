@@ -414,7 +414,7 @@ mod tests {
     #[test]
     fn pane_recovery_arrives_between_old_and_new_output() {
         let mut tmux = FakeTmux::spawn();
-        let response_rx = tmux.recover_pane("%1", "__termy_cmd_done_1");
+        let response_rx = tmux.recover_pane("%1", "__moonterm_cmd_done_1");
         tmux.emit(concat!(
             "%output %1 before\n",
             "%begin 1 1 1\n%pause %1\n%end 1 1 1\n",
@@ -424,7 +424,7 @@ mod tests {
             "%begin 1 5 1\n\n%end 1 5 1\n",
             "%begin 1 6 1\n%continue %1\n%end 1 6 1\n",
             "%output %1 after\n",
-            "%begin 1 7 1\n__termy_cmd_done_1\n%end 1 7 1\n",
+            "%begin 1 7 1\n__moonterm_cmd_done_1\n%end 1 7 1\n",
         ));
         recv(&response_rx).expect("recovery succeeded");
         assert_eq!(
@@ -454,12 +454,12 @@ mod tests {
     #[test]
     fn a_failed_pane_capture_does_not_publish_a_replacement() {
         let mut tmux = FakeTmux::spawn();
-        let response_rx = tmux.recover_pane("%1", "__termy_cmd_done_1");
+        let response_rx = tmux.recover_pane("%1", "__moonterm_cmd_done_1");
         tmux.emit(concat!(
             "%begin 1 1 1\n%pause %1\n%end 1 1 1\n",
             "%begin 1 2 1\n12 3 4 1 0\n%end 1 2 1\n",
             "%begin 1 3 1\npane closed\n%error 1 3 1\n",
-            "%begin 1 4 1\n__termy_cmd_done_1\n%end 1 4 1\n",
+            "%begin 1 4 1\n__moonterm_cmd_done_1\n%end 1 4 1\n",
         ));
         assert_eq!(
             recv(&response_rx).expect_err("capture failed").message,
@@ -474,23 +474,23 @@ mod tests {
 
         // tmux 3.4 treats everything from an unquoted `#` word to the end of
         // the line as a comment; the token line still runs on its own.
-        let commented = tmux.send("display-message -p A # trailing note", "__termy_cmd_done_1");
+        let commented = tmux.send("display-message -p A # trailing note", "__moonterm_cmd_done_1");
         tmux.emit(concat!(
             "%begin 1 10 1\nA\n%end 1 10 1\n",
-            "%begin 1 11 1\n__termy_cmd_done_1\n%end 1 11 1\n",
+            "%begin 1 11 1\n__moonterm_cmd_done_1\n%end 1 11 1\n",
         ));
         assert_eq!(recv_output(&commented), "A");
 
         // A line that is only a comment produces no block at all.
-        let comment_only = tmux.send("# just a comment", "__termy_cmd_done_2");
-        tmux.emit("%begin 1 12 1\n__termy_cmd_done_2\n%end 1 12 1\n");
+        let comment_only = tmux.send("# just a comment", "__moonterm_cmd_done_2");
+        tmux.emit("%begin 1 12 1\n__moonterm_cmd_done_2\n%end 1 12 1\n");
         assert_eq!(recv_output(&comment_only), "");
 
         // tmux closes an unterminated quote at the end of the line.
-        let unterminated = tmux.send("display-message -p 'open ; x", "__termy_cmd_done_3");
+        let unterminated = tmux.send("display-message -p 'open ; x", "__moonterm_cmd_done_3");
         tmux.emit(concat!(
             "%begin 1 13 1\nopen ; x\n%end 1 13 1\n",
-            "%begin 1 14 1\n__termy_cmd_done_3\n%end 1 14 1\n",
+            "%begin 1 14 1\n__moonterm_cmd_done_3\n%end 1 14 1\n",
         ));
         assert_eq!(recv_output(&unterminated), "open ; x");
     }
@@ -503,19 +503,19 @@ mod tests {
         // token is on its own line and still produces its block.
         let failed = tmux.send(
             "select-pane -t %999 ; display-message -p skipped",
-            "__termy_cmd_done_101",
+            "__moonterm_cmd_done_101",
         );
         tmux.emit(concat!(
             "%begin 1 10 1\ncan't find pane: %999\n%error 1 10 1\n",
-            "%begin 1 11 1\n__termy_cmd_done_101\n%end 1 11 1\n",
+            "%begin 1 11 1\n__moonterm_cmd_done_101\n%end 1 11 1\n",
         ));
         let error = recv(&failed).expect_err("failing command must fail");
         assert_eq!(error.kind, TmuxControlErrorKind::Runtime);
         assert_eq!(error.message, "can't find pane: %999");
 
-        let ok = tmux.send("display-message -p ok", "__termy_cmd_done_102");
+        let ok = tmux.send("display-message -p ok", "__moonterm_cmd_done_102");
         tmux.emit(
-            "%begin 1 12 1\nok\n%end 1 12 1\n%begin 1 13 1\n__termy_cmd_done_102\n%end 1 13 1\n",
+            "%begin 1 12 1\nok\n%end 1 12 1\n%begin 1 13 1\n__moonterm_cmd_done_102\n%end 1 13 1\n",
         );
         assert_eq!(recv_output(&ok), "ok");
     }
@@ -524,13 +524,13 @@ mod tests {
     fn parse_error_fails_command_once_its_token_arrives() {
         let mut tmux = FakeTmux::spawn();
 
-        let failed = tmux.send("display-message -p {", "__termy_cmd_done_111");
+        let failed = tmux.send("display-message -p {", "__moonterm_cmd_done_111");
         tmux.emit("%begin 1 10 1\nparse error: syntax error\n%error 1 10 1\n");
         assert!(
             failed.recv_timeout(Duration::from_millis(100)).is_err(),
             "request completes on its token block, not the error block"
         );
-        tmux.emit("%begin 1 11 1\n__termy_cmd_done_111\n%end 1 11 1\n");
+        tmux.emit("%begin 1 11 1\n__moonterm_cmd_done_111\n%end 1 11 1\n");
         assert_eq!(
             recv(&failed).expect_err("parse error").message,
             "parse error: syntax error"
@@ -544,12 +544,12 @@ mod tests {
         // A failing command nested in `if-shell` doesn't stop the outer list.
         let failed = tmux.send(
             "if-shell true 'select-pane -t %999'",
-            "__termy_cmd_done_201",
+            "__moonterm_cmd_done_201",
         );
         tmux.emit(concat!(
             "%begin 1 20 1\n%end 1 20 1\n",
             "%begin 1 21 1\ncan't find pane: %999\n%error 1 21 1\n",
-            "%begin 1 22 1\n__termy_cmd_done_201\n%end 1 22 1\n",
+            "%begin 1 22 1\n__moonterm_cmd_done_201\n%end 1 22 1\n",
         ));
         assert_eq!(
             recv(&failed).expect_err("nested error").message,
@@ -557,11 +557,11 @@ mod tests {
         );
 
         // A token block from a request that is no longer tracked is dropped.
-        let next = tmux.send("display-message -p next", "__termy_cmd_done_202");
+        let next = tmux.send("display-message -p next", "__moonterm_cmd_done_202");
         tmux.emit(concat!(
-            "%begin 1 23 1\n__termy_cmd_done_150\n%end 1 23 1\n",
+            "%begin 1 23 1\n__moonterm_cmd_done_150\n%end 1 23 1\n",
             "%begin 1 24 1\nnext\n%end 1 24 1\n",
-            "%begin 1 25 1\n__termy_cmd_done_202\n%end 1 25 1\n",
+            "%begin 1 25 1\n__moonterm_cmd_done_202\n%end 1 25 1\n",
         ));
         assert_eq!(recv_output(&next), "next");
     }
@@ -571,14 +571,14 @@ mod tests {
         let mut tmux = FakeTmux::spawn();
 
         // tmux 3.4 prints a stored buffer's bytes raw to a UTF-8 client.
-        let raw = tmux.send("show-buffer -b raw", "__termy_cmd_done_311");
+        let raw = tmux.send("show-buffer -b raw", "__moonterm_cmd_done_311");
         tmux.emit(b"%begin 1 31 1\nb\xffb\n%end 1 31 1\n");
-        tmux.emit("%begin 1 32 1\n__termy_cmd_done_311\n%end 1 32 1\n");
+        tmux.emit("%begin 1 32 1\n__moonterm_cmd_done_311\n%end 1 32 1\n");
         assert_eq!(recv_output(&raw), "b\u{fffd}b");
 
-        let ok = tmux.send("display-message -p ok", "__termy_cmd_done_312");
+        let ok = tmux.send("display-message -p ok", "__moonterm_cmd_done_312");
         tmux.emit(
-            "%begin 1 33 1\nok\n%end 1 33 1\n%begin 1 34 1\n__termy_cmd_done_312\n%end 1 34 1\n",
+            "%begin 1 33 1\nok\n%end 1 33 1\n%begin 1 34 1\n__moonterm_cmd_done_312\n%end 1 34 1\n",
         );
         assert_eq!(recv_output(&ok), "ok");
     }
@@ -587,8 +587,8 @@ mod tests {
     fn blank_command_sends_only_the_token_line() {
         let mut tmux = FakeTmux::spawn();
 
-        let blank = tmux.send("", "__termy_cmd_done_301");
-        tmux.emit("%begin 1 30 1\n__termy_cmd_done_301\n%end 1 30 1\n");
+        let blank = tmux.send("", "__moonterm_cmd_done_301");
+        tmux.emit("%begin 1 30 1\n__moonterm_cmd_done_301\n%end 1 30 1\n");
         assert_eq!(recv_output(&blank), "");
     }
 
@@ -598,14 +598,14 @@ mod tests {
 
         let refused = tmux.enqueue(
             "display-message -p a\n\nkill-server",
-            "__termy_cmd_done_401",
+            "__moonterm_cmd_done_401",
         );
         let error = recv(&refused).expect_err("line break must be refused");
         assert_eq!(error.kind, TmuxControlErrorKind::Protocol);
 
-        let ok = tmux.send("display-message -p ok", "__termy_cmd_done_402");
+        let ok = tmux.send("display-message -p ok", "__moonterm_cmd_done_402");
         tmux.emit(
-            "%begin 1 40 1\nok\n%end 1 40 1\n%begin 1 41 1\n__termy_cmd_done_402\n%end 1 41 1\n",
+            "%begin 1 40 1\nok\n%end 1 40 1\n%begin 1 41 1\n__moonterm_cmd_done_402\n%end 1 41 1\n",
         );
         assert_eq!(recv_output(&ok), "ok");
     }
@@ -616,24 +616,24 @@ mod tests {
 
         // tmux is busy (e.g. a foreground `run-shell`) and doesn't answer in
         // time: the request fails instead of wedging the writer.
-        let slow = tmux.send("run-shell 'sleep 60'", "__termy_cmd_done_501");
+        let slow = tmux.send("run-shell 'sleep 60'", "__moonterm_cmd_done_501");
         let error = recv(&slow).expect_err("slow command must time out");
         assert_eq!(error.kind, TmuxControlErrorKind::Channel);
         assert!(error.message.contains("timed out"), "{error:?}");
 
         // tmux never began the slow command, so the next one waits for it
         // rather than being written where the reader can't attribute it.
-        let next = tmux.enqueue("display-message -p next", "__termy_cmd_done_502");
+        let next = tmux.enqueue("display-message -p next", "__moonterm_cmd_done_502");
         tmux.expect_nothing_written(Duration::from_millis(100));
 
         // tmux catches up: the slow command's late blocks are its own, and
         // the next command is written once tmux has begun the slow one.
         tmux.emit("%begin 1 50 1\nslow output\n%end 1 50 1\n");
-        tmux.expect_written("display-message -p next", "__termy_cmd_done_502");
+        tmux.expect_written("display-message -p next", "__moonterm_cmd_done_502");
         tmux.emit(concat!(
-            "%begin 1 51 1\n__termy_cmd_done_501\n%end 1 51 1\n",
+            "%begin 1 51 1\n__moonterm_cmd_done_501\n%end 1 51 1\n",
             "%begin 1 52 1\nnext\n%end 1 52 1\n",
-            "%begin 1 53 1\n__termy_cmd_done_502\n%end 1 53 1\n",
+            "%begin 1 53 1\n__moonterm_cmd_done_502\n%end 1 53 1\n",
         ));
         assert_eq!(recv_output(&next), "next");
     }
@@ -642,10 +642,10 @@ mod tests {
     fn unresponsive_tmux_fails_queued_commands_without_writing_them() {
         let mut tmux = FakeTmux::spawn_with_timeout(Duration::from_millis(100));
 
-        let first = tmux.send("display-message -p first", "__termy_cmd_done_601");
+        let first = tmux.send("display-message -p first", "__moonterm_cmd_done_601");
         assert!(recv(&first).is_err());
 
-        let second = tmux.enqueue("display-message -p second", "__termy_cmd_done_602");
+        let second = tmux.enqueue("display-message -p second", "__moonterm_cmd_done_602");
         let error = recv(&second).expect_err("tmux never answered");
         assert_eq!(error.kind, TmuxControlErrorKind::Channel);
         assert!(error.message.contains("not responding"), "{error:?}");

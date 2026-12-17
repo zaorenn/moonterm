@@ -61,7 +61,7 @@ impl SettingsWindow {
         let app_icon = self.config.app_icon;
         let theme_mode_is_system = matches!(
             self.config.theme_mode,
-            termy_core::config_core::AppearanceMode::System
+            moonterm_core::config_core::AppearanceMode::System
         );
         let chrome_contrast = self.config.chrome_contrast;
         let font_family = self.config.font_family.clone();
@@ -130,8 +130,8 @@ impl SettingsWindow {
                 app_icon_meta.title,
                 app_icon_meta.description,
                 match app_icon {
-                    termy_core::config_core::AppIcon::TermyDefault => "default",
-                    termy_core::config_core::AppIcon::TermyOld => "old",
+                    moonterm_core::config_core::AppIcon::MoonTermDefault => "default",
+                    moonterm_core::config_core::AppIcon::MoonTermOld => "old",
                 }
                 .to_string(),
                 cx,
@@ -304,7 +304,7 @@ impl SettingsWindow {
     fn confirm_enable_multiplexer(&mut self, cx: &mut Context<Self>) {
         let title = "Enable Built-in Multiplexer?";
         let message = "The built-in multiplexer is an early preview. It may have bugs, lose \
-                       sessions, or change between releases. It applies after restarting Termy.";
+                       sessions, or change between releases. It applies after restarting MoonTerm.";
 
         cx.spawn(async move |this, cx: &mut AsyncApp| {
             if !crate::native_sdk::confirm(title, message) {
@@ -715,8 +715,8 @@ impl SettingsWindow {
         let width_mode_meta = Self::setting_metadata_or_fallback("tab_width_mode");
         let bar_position_meta = Self::setting_metadata_or_fallback("tab_bar_position");
         let mut rows = Vec::new();
-        // macOS: AppKit window tabs vs Termy's strip; Windows: Windows 11-style
-        // vs Termy's strip. Linux has only Termy's strip.
+        // macOS: AppKit window tabs vs MoonTerm's strip; Windows: Windows 11-style
+        // vs MoonTerm's strip. Linux has only MoonTerm's strip.
         #[cfg(any(target_os = "macos", target_os = "windows"))]
         {
             let tab_style = self.editable_field_value(EditableField::TabStyle);
@@ -801,12 +801,12 @@ impl SettingsWindow {
     }
 
     pub(super) fn render_tabs_titlebar_group(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let show_termy = self.config.show_termy_in_titlebar;
+        let show_moonterm = self.config.show_moonterm_in_titlebar;
         let rows = vec![self.render_root_bool_setting_row(
-            "show_termy_in_titlebar",
-            "show_termy_in_titlebar-toggle",
-            RootSettingId::ShowTermyInTitlebar,
-            show_termy,
+            "show_moonterm_in_titlebar",
+            "show_moonterm_in_titlebar-toggle",
+            RootSettingId::ShowMoonTermInTitlebar,
+            show_moonterm,
             cx,
         )];
 

@@ -1,4 +1,4 @@
-//! Termy's independent terminal engine.
+//! MoonTerm's independent terminal engine.
 //!
 //! The parser, screen storage and protocol state are owned here. Parsing and
 //! borrowed screen reads need neither a renderer nor a PTY, and do not depend on

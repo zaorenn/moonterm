@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run inside Termy on Unix to check Kitty/iTerm2 images and cursor replies.
+"""Run inside MoonTerm on Unix to check Kitty/iTerm2 images and cursor replies.
 
 Images remain visible for manual resizing. Pass --report PATH to save results.
 """
@@ -64,7 +64,7 @@ old = termios.tcgetattr(sys.stdin)
 try:
     tty.setraw(sys.stdin.fileno())
     send(ESC + b'[2J' + ESC + b'[H' + ESC + b'[?25l')
-    at(1, 3, 'TERMY / INLINE IMAGE SMOKE TEST')
+    at(1, 3, 'MOONTERM / INLINE IMAGE SMOKE TEST')
     at(3, 3, 'Kitty: 16 x 3 cells, cursor advances')
     rgba = bytes(c for y in range(40) for x in range(80) for c in
         ((235, 70, 105, 255) if (x // 10 + y // 10) % 2 else (50, 205, 150, 255)))
@@ -89,7 +89,7 @@ try:
     at(21, 3, 'PASS: image acknowledgements and cursor positions')
     at(23, 3, 'Resize the window to check image geometry.')
     at(25, 3)
-    checks['environment'] = {k: os.environ.get(k) for k in ('TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'TERMY_TERM_PROGRAM')}
+    checks['environment'] = {k: os.environ.get(k) for k in ('TERM_PROGRAM', 'TERM_PROGRAM_VERSION', 'MOONTERM_TERM_PROGRAM')}
     checks['passed'] = True
 finally:
     send(ESC + b'[?25h')

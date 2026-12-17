@@ -1,6 +1,6 @@
 // Standalone audit probe; compile the identical source against both release libraries.
 use std::time::Instant;
-use termy_core::terminal_engine::{Engine, Options, Size};
+use moonterm_core::terminal_engine::{Engine, Options, Size};
 fn run(history: usize) {
     let mut e = Engine::new(
         Size { cols: 40, rows: 24 },

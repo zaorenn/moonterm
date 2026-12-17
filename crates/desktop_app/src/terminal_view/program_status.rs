@@ -1,5 +1,5 @@
 use super::*;
-use termy_core::{ProgramState, ProgramStatusRecord};
+use moonterm_core::{ProgramState, ProgramStatusRecord};
 
 // OSC 7501 program status is shown only as a tab badge. Pane progress bars stay
 // driven by OSC 9;4 alone, so programs that disable their progress reporting do
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn blocked_children_take_priority_without_touching_osc9_progress() {
         let mut engine =
-            termy_core::terminal_engine::Engine::new(Default::default(), Default::default());
+            moonterm_core::terminal_engine::Engine::new(Default::default(), Default::default());
         engine.feed(b"\x1b]7501;state=working:app=deploy:progress=20\x07\x1b]7501;state=blocked:id=eu:kind=permission:progress=70\x07");
         let mut pane = TerminalPane::new_native(
             "pane".into(),

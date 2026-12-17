@@ -1,8 +1,8 @@
-# Contributing to Termy
+# Contributing to MoonTerm
 
 Thanks for contributing.
 
-This guide focuses on the current Termy workflow so you can get a change from clone to PR without guessing.
+This guide focuses on the current MoonTerm workflow so you can get a change from clone to PR without guessing.
 
 ## Before you start
 
@@ -47,7 +47,7 @@ cargo check --workspace
 - Rust through [rustup](https://rustup.rs) with the MSVC host toolchain (`stable-x86_64-pc-windows-msvc`, or `stable-aarch64-pc-windows-msvc` on ARM64). Releases and the installer are built with MSVC only.
 - [Git for Windows](https://gitforwindows.org). Run `just` and the `scripts/*.sh` scripts from **Git Bash**: on Windows the justfile runs recipes with `sh`, which Git Bash provides, and a bare `bash` elsewhere can resolve to the WSL launcher in `System32`.
 - [`just`](https://github.com/casey/just) (`winget install Casey.Just`, `scoop install just`, or `cargo install just`).
-- [Bun](https://bun.sh) if you run the plugin runtime tests (`cargo test -p termy_core`).
+- [Bun](https://bun.sh) if you run the plugin runtime tests (`cargo test -p moonterm_core`).
 - [Inno Setup 6](https://jrsoftware.org/isinfo.php) only to package the installer (`just build-setup`, see [Release Packaging](docs/architecture/release-packaging.md)).
 
 See [docs/development.md](docs/development.md#windows) for Windows-specific notes.
@@ -57,7 +57,7 @@ See [docs/development.md](docs/development.md#windows) for Windows-specific note
 Run the app:
 
 ```sh
-cargo run -p termy
+cargo run -p moonterm
 ```
 
 Useful `just` commands:
@@ -98,8 +98,8 @@ Use the smallest validation pass that proves your change. See [docs/engineering/
 Common options:
 
 ```sh
-cargo check -p termy
-cargo test -p termy_core
+cargo check -p moonterm
+cargo test -p moonterm_core
 just test-workspace          # all workspace tests (release)
 just check-boundaries
 just validate                # check + fmt + tests + boundaries + clippy (before large PRs)

@@ -7,8 +7,8 @@ use gpui_kit::{ObjectFit, StyledImage, canvas};
 use std::sync::Arc;
 use std::time::Instant;
 #[cfg(debug_assertions)]
-use termy_core::terminal_ui_render_metrics_snapshot;
-use termy_core::{add_span_damage_compute_us, terminal_ui_render_metrics_enabled};
+use moonterm_core::terminal_ui_render_metrics_snapshot;
+use moonterm_core::{add_span_damage_compute_us, terminal_ui_render_metrics_enabled};
 
 #[derive(Clone, Copy)]
 struct KittyGraphicsSelectionPaint<'a> {
@@ -38,7 +38,7 @@ fn kitty_graphics_layers(
             continue;
         }
 
-        let layout = termy_core::graphics_display_layout(
+        let layout = moonterm_core::graphics_display_layout(
             placement.source_width,
             placement.source_height,
             placement.display_cols,
@@ -258,23 +258,23 @@ fn terminal_cell_text_attributes(cell: TerminalCellRef<'_>) -> CellTextAttribute
 }
 
 fn core_terminal_underline_style(
-    style: termy_core::TerminalUnderlineStyle,
+    style: moonterm_core::TerminalUnderlineStyle,
 ) -> Option<crate::terminal_ui::TerminalUnderlineStyle> {
     Some(match style {
-        termy_core::TerminalUnderlineStyle::None => return None,
-        termy_core::TerminalUnderlineStyle::Single => {
+        moonterm_core::TerminalUnderlineStyle::None => return None,
+        moonterm_core::TerminalUnderlineStyle::Single => {
             crate::terminal_ui::TerminalUnderlineStyle::Single
         }
-        termy_core::TerminalUnderlineStyle::Double => {
+        moonterm_core::TerminalUnderlineStyle::Double => {
             crate::terminal_ui::TerminalUnderlineStyle::Double
         }
-        termy_core::TerminalUnderlineStyle::Curly => {
+        moonterm_core::TerminalUnderlineStyle::Curly => {
             crate::terminal_ui::TerminalUnderlineStyle::Curly
         }
-        termy_core::TerminalUnderlineStyle::Dotted => {
+        moonterm_core::TerminalUnderlineStyle::Dotted => {
             crate::terminal_ui::TerminalUnderlineStyle::Dotted
         }
-        termy_core::TerminalUnderlineStyle::Dashed => {
+        moonterm_core::TerminalUnderlineStyle::Dashed => {
             crate::terminal_ui::TerminalUnderlineStyle::Dashed
         }
     })
@@ -498,7 +498,7 @@ struct PaneCellBuildContext<'a> {
     pane_focus_target_bg: gpui_kit::Rgba,
     terminal_surface_bg: gpui_kit::Rgba,
     selection_range: Option<(SelectionPos, SelectionPos)>,
-    pane_search_results: Option<&'a termy_core::search_engine::SearchResults>,
+    pane_search_results: Option<&'a moonterm_core::search_engine::SearchResults>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -510,7 +510,7 @@ struct ResolvedCellColors {
 }
 
 fn resolve_core_color(
-    color: termy_core::TerminalRenderColor,
+    color: moonterm_core::TerminalRenderColor,
     colors: &TerminalColors,
     palette: Option<&TerminalPalette>,
 ) -> gpui_kit::Rgba {
@@ -521,28 +521,28 @@ fn resolve_core_color(
         a: 1.0,
     };
     match color {
-        termy_core::TerminalRenderColor::DefaultForeground => palette
+        moonterm_core::TerminalRenderColor::DefaultForeground => palette
             .and_then(|palette| palette.foreground)
             .map_or(colors.foreground, from_core),
-        termy_core::TerminalRenderColor::DefaultBackground => palette
+        moonterm_core::TerminalRenderColor::DefaultBackground => palette
             .and_then(|palette| palette.background)
             .map_or(colors.background, from_core),
-        termy_core::TerminalRenderColor::Cursor => palette
+        moonterm_core::TerminalRenderColor::Cursor => palette
             .and_then(|palette| palette.cursor)
             .map_or(colors.cursor, from_core),
-        termy_core::TerminalRenderColor::Indexed(index) => palette
+        moonterm_core::TerminalRenderColor::Indexed(index) => palette
             .and_then(|palette| palette.indexed[usize::from(index)])
             .map_or_else(|| colors.indexed_color(index), from_core),
-        termy_core::TerminalRenderColor::DimIndexed(index) => palette
+        moonterm_core::TerminalRenderColor::DimIndexed(index) => palette
             .and_then(|palette| palette.indexed[usize::from(index)])
             .map_or_else(|| colors.indexed_color(index), from_core),
-        termy_core::TerminalRenderColor::BrightForeground => palette
+        moonterm_core::TerminalRenderColor::BrightForeground => palette
             .and_then(|palette| palette.foreground)
             .map_or(colors.foreground, from_core),
-        termy_core::TerminalRenderColor::DimForeground => palette
+        moonterm_core::TerminalRenderColor::DimForeground => palette
             .and_then(|palette| palette.foreground)
             .map_or(colors.foreground, from_core),
-        termy_core::TerminalRenderColor::Rgb(color) => from_core(color),
+        moonterm_core::TerminalRenderColor::Rgb(color) => from_core(color),
     }
 }
 
@@ -578,10 +578,10 @@ fn resolve_cell_colors<'a>(
     let mut bg = resolve_core_color(bg_source, context.colors, context.core_palette);
     let uses_terminal_default_bg = matches!(
         bg_source,
-        termy_core::TerminalRenderColor::DefaultBackground
+        moonterm_core::TerminalRenderColor::DefaultBackground
     );
     let theme_bg = resolve_core_color(
-        termy_core::TerminalRenderColor::DefaultBackground,
+        moonterm_core::TerminalRenderColor::DefaultBackground,
         context.colors,
         context.core_palette,
     );
@@ -1090,7 +1090,7 @@ impl TerminalView {
     #[allow(clippy::too_many_arguments)]
     fn patch_pane_render_cache(
         &self,
-        damage_cells: &mut termy_core::TerminalDamageCells<'_>,
+        damage_cells: &mut moonterm_core::TerminalDamageCells<'_>,
         cols: usize,
         rows: usize,
         display_offset: usize,
@@ -1934,7 +1934,7 @@ impl TerminalView {
         {
             let state = self.terminal_context_menu.clone()?;
             let plugin_commands = self.plugin_commands_for_placement(
-                termy_core::plugin_runtime::PluginCommandPlacement::TerminalContextMenu,
+                moonterm_core::plugin_runtime::PluginCommandPlacement::TerminalContextMenu,
                 cx,
             );
             let overlay_style = self.overlay_style();
@@ -2052,7 +2052,7 @@ impl TerminalView {
                     .child("Copy Image")
                     .into_any_element()
             };
-            let plugin_command_item = |command: termy_core::plugin_runtime::PluginCommand| {
+            let plugin_command_item = |command: moonterm_core::plugin_runtime::PluginCommand| {
                 let enabled = command.disabled_reason.is_none();
                 let text_color = if enabled { text_active } else { text_disabled };
                 let plugin_id = command.plugin_id.clone();
@@ -2359,7 +2359,7 @@ impl TerminalView {
         {
             let state = self.tab_context_menu.clone()?;
             let plugin_commands = self.plugin_commands_for_placement(
-                termy_core::plugin_runtime::PluginCommandPlacement::TabContextMenu,
+                moonterm_core::plugin_runtime::PluginCommandPlacement::TabContextMenu,
                 cx,
             );
             let overlay_style = self.overlay_style();
@@ -2391,7 +2391,7 @@ impl TerminalView {
             };
             let hover_bg = overlay_style.chrome_panel_cursor(0.22);
             let pin_label = if state.pinned { "Unpin Tab" } else { "Pin Tab" };
-            let plugin_command_item = |command: termy_core::plugin_runtime::PluginCommand| {
+            let plugin_command_item = |command: moonterm_core::plugin_runtime::PluginCommand| {
                 let enabled = command.disabled_reason.is_none();
                 let text_color = if enabled { text_active } else { text_disabled };
                 let plugin_id = command.plugin_id.clone();
@@ -2987,7 +2987,7 @@ impl Render for TerminalView {
                 // consistent dimming model and avoid a separate full-screen color overlay.
                 let cell_color_transform =
                     palette_backdrop_transform.unwrap_or(pane_focus_transform);
-                // tmux mode already has pane boundary affordances; layering Termy's active-pane
+                // tmux mode already has pane boundary affordances; layering MoonTerm's active-pane
                 // outline on top creates a second full-frame box around the active pane.
                 let pane_active_border_alpha = effective_pane_focus_active_border_alpha(
                     raw_pane_active_border_alpha,
@@ -3703,7 +3703,7 @@ impl Render for TerminalView {
                 self.auto_hide_tabbar,
                 self.session.tabs.len(),
                 self.effective_tab_bar_visibility(),
-                self.show_termy_in_titlebar,
+                self.show_moonterm_in_titlebar,
             ))
         .then(|| {
             self.render_titlebar_branding(window, &colors, &ui_font_family, tabbar_bg, false, cx)
@@ -3791,7 +3791,7 @@ impl Render for TerminalView {
             "Terminal"
         };
         // Vertical-tab and hidden-strip layouts still need caption buttons and a
-        // drag area on Windows, where Termy draws its own titlebar.
+        // drag area on Windows, where MoonTerm draws its own titlebar.
         let windows_titlebar_controls = (!show_horizontal_tabbar)
             .then(|| self.render_windows_titlebar_controls(window, &colors))
             .flatten();
@@ -3841,7 +3841,7 @@ impl Render for TerminalView {
         // Keep the existing long GPUI listener chain stable when adding actions.
         #[rustfmt::skip]
         let root = div()
-            .id("termy-root")
+            .id("moonterm-root")
             .flex()
             .flex_col()
             .size_full()
@@ -4278,11 +4278,11 @@ mod tests {
     }
 
     fn test_term_cell(
-        fg: termy_core::TerminalRenderColor,
-        bg: termy_core::TerminalRenderColor,
-        attributes: termy_core::TerminalRenderCell,
-    ) -> termy_core::TerminalRenderCell {
-        termy_core::TerminalRenderCell {
+        fg: moonterm_core::TerminalRenderColor,
+        bg: moonterm_core::TerminalRenderColor,
+        attributes: moonterm_core::TerminalRenderCell,
+    ) -> moonterm_core::TerminalRenderCell {
+        moonterm_core::TerminalRenderCell {
             foreground: fg,
             background: bg,
             ..attributes
@@ -4291,11 +4291,11 @@ mod tests {
 
     #[test]
     fn cell_text_attributes_preserve_sgr_flags() {
-        let cell = termy_core::TerminalRenderCell {
+        let cell = moonterm_core::TerminalRenderCell {
             bold: true,
             italic: true,
             strikethrough: true,
-            underline_style: termy_core::TerminalUnderlineStyle::Single,
+            underline_style: moonterm_core::TerminalUnderlineStyle::Single,
             ..Default::default()
         };
         let attributes = terminal_cell_text_attributes((&cell).into());
@@ -4333,32 +4333,32 @@ mod tests {
         let context = test_build_context(1.0);
         let cases = [
             (
-                termy_core::TerminalUnderlineStyle::Single,
+                moonterm_core::TerminalUnderlineStyle::Single,
                 crate::terminal_ui::TerminalUnderlineStyle::Single,
             ),
             (
-                termy_core::TerminalUnderlineStyle::Double,
+                moonterm_core::TerminalUnderlineStyle::Double,
                 crate::terminal_ui::TerminalUnderlineStyle::Double,
             ),
             (
-                termy_core::TerminalUnderlineStyle::Curly,
+                moonterm_core::TerminalUnderlineStyle::Curly,
                 crate::terminal_ui::TerminalUnderlineStyle::Curly,
             ),
             (
-                termy_core::TerminalUnderlineStyle::Dotted,
+                moonterm_core::TerminalUnderlineStyle::Dotted,
                 crate::terminal_ui::TerminalUnderlineStyle::Dotted,
             ),
             (
-                termy_core::TerminalUnderlineStyle::Dashed,
+                moonterm_core::TerminalUnderlineStyle::Dashed,
                 crate::terminal_ui::TerminalUnderlineStyle::Dashed,
             ),
         ];
 
         for (core_style, expected_style) in cases {
-            let cell = termy_core::TerminalRenderCell {
+            let cell = moonterm_core::TerminalRenderCell {
                 underline_style: core_style,
-                underline_color: Some(termy_core::TerminalRenderColor::Indexed(1)),
-                ..termy_core::TerminalRenderCell::default()
+                underline_color: Some(moonterm_core::TerminalRenderColor::Indexed(1)),
+                ..moonterm_core::TerminalRenderCell::default()
             };
 
             let underline = terminal_cell_underline((&cell).into(), context)
@@ -4367,15 +4367,15 @@ mod tests {
             assert_eq!(underline.color, Some(context.colors.ansi[1].into()));
         }
 
-        let mut implicit = termy_core::TerminalRenderCell {
-            underline_style: termy_core::TerminalUnderlineStyle::Single,
-            ..termy_core::TerminalRenderCell::default()
+        let mut implicit = moonterm_core::TerminalRenderCell {
+            underline_style: moonterm_core::TerminalUnderlineStyle::Single,
+            ..moonterm_core::TerminalRenderCell::default()
         };
         let underline = terminal_cell_underline((&implicit).into(), context)
             .expect("implicit core underline should render");
         assert_eq!(underline.color, None);
 
-        implicit.underline_style = termy_core::TerminalUnderlineStyle::None;
+        implicit.underline_style = moonterm_core::TerminalUnderlineStyle::None;
         let none = implicit;
         assert_eq!(terminal_cell_underline((&none).into(), context), None);
     }
@@ -4388,10 +4388,10 @@ mod tests {
         let mut context = test_build_context(1.0);
         context.core_palette = Some(&palette);
 
-        let mut cell = termy_core::TerminalRenderCell {
-            underline_style: termy_core::TerminalUnderlineStyle::Single,
-            underline_color: Some(termy_core::TerminalRenderColor::Indexed(7)),
-            ..termy_core::TerminalRenderCell::default()
+        let mut cell = moonterm_core::TerminalRenderCell {
+            underline_style: moonterm_core::TerminalUnderlineStyle::Single,
+            underline_color: Some(moonterm_core::TerminalRenderColor::Indexed(7)),
+            ..moonterm_core::TerminalRenderCell::default()
         };
         let indexed = terminal_cell_underline((&cell).into(), context)
             .expect("indexed core underline should render");
@@ -4408,7 +4408,7 @@ mod tests {
             )
         );
 
-        cell.underline_color = Some(termy_core::TerminalRenderColor::Rgb(TerminalColor {
+        cell.underline_color = Some(moonterm_core::TerminalRenderColor::Rgb(TerminalColor {
             r: 0xab,
             g: 0xcd,
             b: 0xef,
@@ -4718,7 +4718,7 @@ mod tests {
             terminal.visit_viewport_cells(|_, _, _, cell| cells.push(cell.clone()));
             cells
                 .chunks(8)
-                .map(<[termy_core::TerminalRenderCell]>::to_vec)
+                .map(<[moonterm_core::TerminalRenderCell]>::to_vec)
                 .collect::<Vec<_>>()
         };
         let mut incremental = snapshot_rows(&terminal);
@@ -4883,9 +4883,9 @@ mod tests {
 
         let default_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::DefaultBackground,
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::DefaultBackground,
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -4894,9 +4894,9 @@ mod tests {
 
         let ansi_black_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::Indexed(0),
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::Indexed(0),
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -4905,9 +4905,9 @@ mod tests {
 
         let indexed_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::Indexed(232),
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::Indexed(232),
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -4916,13 +4916,13 @@ mod tests {
 
         let rgb_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::Rgb(TerminalColor {
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::Rgb(TerminalColor {
                     r: 12,
                     g: 34,
                     b: 56,
                 }),
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -4936,13 +4936,13 @@ mod tests {
         let channel = |value: f32| (value * 255.0).round() as u8;
         let queried_theme_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::Rgb(TerminalColor {
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::Rgb(TerminalColor {
                     r: channel(theme.r),
                     g: channel(theme.g),
                     b: channel(theme.b),
                 }),
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -4953,11 +4953,11 @@ mod tests {
     #[test]
     fn resolve_cell_colors_accepts_core_palette_and_attributes() {
         let context = test_build_context(0.25);
-        let cell = termy_core::TerminalRenderCell {
-            foreground: termy_core::TerminalRenderColor::Indexed(1),
-            background: termy_core::TerminalRenderColor::DefaultBackground,
+        let cell = moonterm_core::TerminalRenderCell {
+            foreground: moonterm_core::TerminalRenderColor::Indexed(1),
+            background: moonterm_core::TerminalRenderColor::DefaultBackground,
             bold: true,
-            ..termy_core::TerminalRenderCell::default()
+            ..moonterm_core::TerminalRenderCell::default()
         };
 
         let resolved = resolve_cell_colors(TerminalCellRef(&cell), context);
@@ -5004,14 +5004,14 @@ mod tests {
         let mut context = test_build_context(1.0);
         context.core_palette = Some(&palette);
 
-        let indexed = termy_core::TerminalRenderCell {
-            foreground: termy_core::TerminalRenderColor::Indexed(1),
-            background: termy_core::TerminalRenderColor::DefaultBackground,
-            ..termy_core::TerminalRenderCell::default()
+        let indexed = moonterm_core::TerminalRenderCell {
+            foreground: moonterm_core::TerminalRenderColor::Indexed(1),
+            background: moonterm_core::TerminalRenderColor::DefaultBackground,
+            ..moonterm_core::TerminalRenderCell::default()
         };
-        let defaults = termy_core::TerminalRenderCell {
-            background: termy_core::TerminalRenderColor::DefaultBackground,
-            ..termy_core::TerminalRenderCell::default()
+        let defaults = moonterm_core::TerminalRenderCell {
+            background: moonterm_core::TerminalRenderColor::DefaultBackground,
+            ..moonterm_core::TerminalRenderCell::default()
         };
         let rgb = |r: u8, g: u8, b: u8| gpui_kit::Rgba {
             r: f32::from(r) / 255.0,
@@ -5035,9 +5035,9 @@ mod tests {
 
         let ansi_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::Indexed(0),
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::Indexed(0),
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -5046,9 +5046,9 @@ mod tests {
 
         let indexed_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::Indexed(232),
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::Indexed(232),
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -5057,13 +5057,13 @@ mod tests {
 
         let rgb_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::Rgb(TerminalColor {
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::Rgb(TerminalColor {
                     r: 12,
                     g: 34,
                     b: 56,
                 }),
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -5075,9 +5075,9 @@ mod tests {
     fn resolve_cell_colors_keeps_block_element_backgrounds_opaque() {
         let context = test_build_context_with_background_cells(0.2, true);
         let mut block_cell = test_term_cell(
-            termy_core::TerminalRenderColor::DefaultForeground,
-            termy_core::TerminalRenderColor::Indexed(232),
-            termy_core::TerminalRenderCell::default(),
+            moonterm_core::TerminalRenderColor::DefaultForeground,
+            moonterm_core::TerminalRenderColor::Indexed(232),
+            moonterm_core::TerminalRenderCell::default(),
         );
         let terminal = NativeTerminal::new_display(TerminalSize::default(), None);
         terminal.feed_output("\u{2580}".as_bytes());
@@ -5094,9 +5094,9 @@ mod tests {
         let context = test_build_context(0.2);
         let inverse_default_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultBackground,
-                termy_core::TerminalRenderColor::Indexed(1),
-                termy_core::TerminalRenderCell {
+                moonterm_core::TerminalRenderColor::DefaultBackground,
+                moonterm_core::TerminalRenderColor::Indexed(1),
+                moonterm_core::TerminalRenderCell {
                     inverse: true,
                     ..Default::default()
                 },
@@ -5111,10 +5111,10 @@ mod tests {
     #[test]
     fn resolve_core_cell_colors_classifies_inverse_background_after_swap() {
         let context = test_build_context(0.2);
-        let mut inverse_default_background = termy_core::TerminalRenderCell {
-            background: termy_core::TerminalRenderColor::Indexed(4),
+        let mut inverse_default_background = moonterm_core::TerminalRenderCell {
+            background: moonterm_core::TerminalRenderColor::Indexed(4),
             inverse: true,
-            ..termy_core::TerminalRenderCell::default()
+            ..moonterm_core::TerminalRenderCell::default()
         };
 
         let resolved = resolve_cell_colors(TerminalCellRef(&inverse_default_background), context);
@@ -5122,8 +5122,8 @@ mod tests {
         assert!(!resolved.uses_terminal_default_bg);
         assert!((resolved.bg.a - 1.0).abs() <= f32::EPSILON);
 
-        inverse_default_background.foreground = termy_core::TerminalRenderColor::Indexed(2);
-        inverse_default_background.background = termy_core::TerminalRenderColor::DefaultBackground;
+        inverse_default_background.foreground = moonterm_core::TerminalRenderColor::Indexed(2);
+        inverse_default_background.background = moonterm_core::TerminalRenderColor::DefaultBackground;
         let explicit = resolve_cell_colors(TerminalCellRef(&inverse_default_background), context);
         assert!(!explicit.uses_terminal_default_bg);
         assert!((explicit.bg.a - 1.0).abs() <= f32::EPSILON);
@@ -5156,9 +5156,9 @@ mod tests {
         let (_, default_bg) = resolved_default_cell_colors(context);
         let resolved = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::DefaultForeground,
-                termy_core::TerminalRenderColor::DefaultBackground,
-                termy_core::TerminalRenderCell::default(),
+                moonterm_core::TerminalRenderColor::DefaultForeground,
+                moonterm_core::TerminalRenderColor::DefaultBackground,
+                moonterm_core::TerminalRenderCell::default(),
             ),
             context,
         );
@@ -5173,9 +5173,9 @@ mod tests {
         let context = test_build_context(0.2);
         let inverse_explicit_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::Indexed(2),
-                termy_core::TerminalRenderColor::DefaultBackground,
-                termy_core::TerminalRenderCell {
+                moonterm_core::TerminalRenderColor::Indexed(2),
+                moonterm_core::TerminalRenderColor::DefaultBackground,
+                moonterm_core::TerminalRenderCell {
                     inverse: true,
                     ..Default::default()
                 },
@@ -5192,9 +5192,9 @@ mod tests {
         let context = test_build_context_with_background_cells(0.2, true);
         let inverse_explicit_background = resolve_cell_colors(
             &test_term_cell(
-                termy_core::TerminalRenderColor::Indexed(2),
-                termy_core::TerminalRenderColor::DefaultBackground,
-                termy_core::TerminalRenderCell {
+                moonterm_core::TerminalRenderColor::Indexed(2),
+                moonterm_core::TerminalRenderColor::DefaultBackground,
+                moonterm_core::TerminalRenderCell {
                     inverse: true,
                     ..Default::default()
                 },

@@ -1,4 +1,4 @@
-# termy_core::session_model
+# moonterm_core::session_model
 
 ## Owner
 
@@ -15,8 +15,8 @@ conflict. No GPUI, filesystem, or terminal runtime dependency.
 ## Validation
 
 ```sh
-cargo test -p termy_core
-cargo test -p termy --bin termy workspace_store
+cargo test -p moonterm_core
+cargo test -p moonterm --bin moonterm workspace_store
 ```
 
 ## Boundaries

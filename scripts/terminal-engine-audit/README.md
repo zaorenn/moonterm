@@ -4,12 +4,12 @@ These standalone probes reproduce the scrollback and graphics performance
 findings from the October 2026 engine audit. They use public engine APIs and can
 be compiled from identical source against the baseline and candidate libraries.
 
-Build each revision with `cargo build --release -p termy_core --lib`, then compile
+Build each revision with `cargo build --release -p moonterm_core --lib`, then compile
 each probe, replacing the library directory and output path for that revision:
 
 ```sh
 rustc --edition=2024 -O scripts/terminal-engine-audit/compaction.rs \
-  --extern termy_core=/path/to/revision/target/release/deps/libtermy_core.rlib \
+  --extern moonterm_core=/path/to/revision/target/release/deps/libmoonterm_core.rlib \
   -L dependency=/path/to/revision/target/release/deps \
   -o /tmp/compaction-baseline
 ```

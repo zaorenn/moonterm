@@ -22,7 +22,7 @@ impl TerminalView {
             return;
         }
 
-        match termy_core::cli_install_core::install_cli(self.terminal_runtime.shell.as_deref()) {
+        match moonterm_core::cli_install_core::install_cli(self.terminal_runtime.shell.as_deref()) {
             Ok(result) => {
                 let install_path = result.install_path;
                 let path_str = install_path.display().to_string();
@@ -40,7 +40,7 @@ impl TerminalView {
                         ));
                     } else {
                         crate::ui::toast::success(format!(
-                            "CLI installed to {}. {} already configures Termy PATH; activated PATH in this shell.",
+                            "CLI installed to {}. {} already configures MoonTerm PATH; activated PATH in this shell.",
                             path_str,
                             shell_setup.profile_path.display()
                         ));
@@ -48,12 +48,12 @@ impl TerminalView {
                 } else {
                     #[cfg(target_os = "windows")]
                     {
-                        use termy_core::cli_install_core::UserPathSetup;
+                        use moonterm_core::cli_install_core::UserPathSetup;
 
                         match &result.user_path_setup {
                             Some(UserPathSetup::Added | UserPathSetup::AlreadyPresent) => {
                                 crate::ui::toast::success(format!(
-                                    "CLI installed to {path_str}. Open a new terminal tab or window to use `termy`."
+                                    "CLI installed to {path_str}. Open a new terminal tab or window to use `moonterm`."
                                 ));
                             }
                             Some(UserPathSetup::Failed(error)) => {

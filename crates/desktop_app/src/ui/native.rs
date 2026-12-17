@@ -1,6 +1,6 @@
-//! Native macOS vocabulary for Termy's chrome.
+//! Native macOS vocabulary for MoonTerm's chrome.
 //!
-//! Chrome borrows everything it can from AppKit so Termy reads as if it
+//! Chrome borrows everything it can from AppKit so MoonTerm reads as if it
 //! shipped with the OS: semantic label and fill colors, the system blue
 //! accent, `NSSwitch`, and one shared set of motion curves. The terminal
 //! grid keeps the user's theme; only the chrome around it is native.

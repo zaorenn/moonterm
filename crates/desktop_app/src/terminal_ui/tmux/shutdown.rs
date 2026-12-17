@@ -1,6 +1,6 @@
 use anyhow::{Result, anyhow};
 
-use termy_core::tmux_control_core::types::TmuxShutdownMode;
+use moonterm_core::tmux_control_core::types::TmuxShutdownMode;
 
 pub(crate) fn is_tmux_missing_client_error(error: &anyhow::Error) -> bool {
     error_chain_contains(error, "can't find client")
@@ -105,7 +105,7 @@ mod tests {
         let result = normalize_shutdown_teardown_result(
             "test-session",
             Err(anyhow!(
-                "tmux session kill failed: no server running on /tmp/tmux-501/termy"
+                "tmux session kill failed: no server running on /tmp/tmux-501/moonterm"
             )),
         );
         assert!(result.is_ok());

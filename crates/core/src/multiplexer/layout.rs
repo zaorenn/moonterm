@@ -175,7 +175,7 @@ impl SessionClient {
     }
 
     /// Like [`Self::create_tab`] into workspace `index` of `window_id`, for a
-    /// caller with no expectations of its own (`termy mux create --window`):
+    /// caller with no expectations of its own (`moonterm mux create --window`):
     /// only that workspace must still exist, wherever it moved (audit B17).
     pub fn create_tab_in_workspace(
         &self,

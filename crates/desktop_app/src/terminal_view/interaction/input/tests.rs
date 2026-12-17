@@ -279,7 +279,7 @@ fn bracketed_paste_markers_split_across_the_frame_stay_inert() {
 
 #[test]
 fn bracketed_paste_keeps_plain_text_and_its_controls_unchanged() {
-    let text = b"ls -la\tcd ~/src/termy\r\x03echo done\r";
+    let text = b"ls -la\tcd ~/src/moonterm\r\x03echo done\r";
     assert!(matches!(
         sanitize_bracketed_paste_payload(text),
         std::borrow::Cow::Borrowed(_)
@@ -530,7 +530,7 @@ fn modifier_transitions_synthesize_shift_press_with_super_held() {
     let events = modifier_transition_events(previous, current);
     assert_eq!(events.len(), 1);
     assert_eq!(events[0].0.key, "shift");
-    assert_eq!(events[0].1, termy_core::TerminalKeyEventKind::Press);
+    assert_eq!(events[0].1, moonterm_core::TerminalKeyEventKind::Press);
     assert!(events[0].0.modifiers.platform);
     assert!(events[0].0.modifiers.shift);
 }

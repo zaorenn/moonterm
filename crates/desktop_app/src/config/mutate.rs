@@ -11,7 +11,7 @@ use std::cell::RefCell;
 
 use fs4::fs_std::FileExt;
 use serde::{Deserialize, de::IgnoredAny};
-use termy_core::config_core::{
+use moonterm_core::config_core::{
     ColorSettingId, ColorSettingUpdate, Rgb8, RootSettingId, TaskConfig, apply_color_updates,
     color_setting_from_key, color_setting_spec, parse_theme_id, prettify_config_contents,
     remove_raw_root_key as remove_raw_root_key_entry,
@@ -476,7 +476,7 @@ mod tests {
 
     #[test]
     fn upsert_task_lines_replaces_existing_task_block() {
-        let input = "theme = termy\ntask.build.command = cargo test\ntask.build.layout = app\n[colors]\nforeground = #fff\n";
+        let input = "theme = moonterm\ntask.build.command = cargo test\ntask.build.layout = app\n[colors]\nforeground = #fff\n";
         let output = upsert_task_lines(
             input,
             &TaskConfig {
@@ -484,7 +484,7 @@ mod tests {
                 command: "cargo build".to_string(),
                 layout: Some("dashboard".to_string()),
                 working_dir: None,
-                keybind: Some(termy_core::config_core::KeybindConfigLine {
+                keybind: Some(moonterm_core::config_core::KeybindConfigLine {
                     line_number: 99,
                     value: "secondary-shift-b".to_string(),
                 }),
@@ -500,20 +500,20 @@ mod tests {
 
     #[test]
     fn remove_duplicate_root_key_keeps_last_effective_occurrence() {
-        let input = "# header\nfont_size = 12\ntheme = termy\nfont_size = 14\n[colors]\nfont_size = 16\nforeground = #ffffff\n";
+        let input = "# header\nfont_size = 12\ntheme = moonterm\nfont_size = 14\n[colors]\nfont_size = 16\nforeground = #ffffff\n";
         let output = remove_duplicate_root_key_entries(input, "font_size");
         assert_eq!(
             output,
-            "# header\ntheme = termy\n[colors]\nfont_size = 16\nforeground = #ffffff\n"
+            "# header\ntheme = moonterm\n[colors]\nfont_size = 16\nforeground = #ffffff\n"
         );
-        let report = termy_core::config_core::AppConfig::from_contents_with_report(&output);
+        let report = moonterm_core::config_core::AppConfig::from_contents_with_report(&output);
         assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
         assert_eq!(report.config.font_size, 16.0);
     }
 
     #[test]
     fn remove_duplicate_root_key_leaves_single_occurrence_untouched() {
-        let input = "font_size = 12\ntheme = termy";
+        let input = "font_size = 12\ntheme = moonterm";
         assert_eq!(remove_duplicate_root_key_entries(input, "font_size"), input);
         assert_eq!(remove_duplicate_root_key_entries(input, "unknown"), input);
     }

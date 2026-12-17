@@ -69,10 +69,10 @@ fn host_records_its_build_and_logs_to_its_private_directory() {
 #[test]
 fn shutdown_host_stops_the_running_host() {
     let host = Host::new();
-    termy_core::multiplexer::shutdown_host(&host.root).unwrap();
+    moonterm_core::multiplexer::shutdown_host(&host.root).unwrap();
     assert!(!host.root.join("endpoint.json").exists());
     assert!(SessionClient::connect(&host.root).is_err());
-    assert!(termy_core::multiplexer::shutdown_host(&host.root).is_err());
+    assert!(moonterm_core::multiplexer::shutdown_host(&host.root).is_err());
 }
 
 /// Audit I9: a host that fails to start explains why.
@@ -108,8 +108,8 @@ fn failed_host_start_reports_its_output() {
 }
 
 fn host_executable() -> std::path::PathBuf {
-    std::env::var_os("TERMY_MUX_TEST_HOST_BINARY").map_or_else(
-        || Path::new(env!("CARGO_BIN_EXE_termy-session-host")).to_owned(),
+    std::env::var_os("MOONTERM_MUX_TEST_HOST_BINARY").map_or_else(
+        || Path::new(env!("CARGO_BIN_EXE_moonterm-session-host")).to_owned(),
         std::path::PathBuf::from,
     )
 }
@@ -162,10 +162,10 @@ fn process_running(pid: u32) -> bool {
 }
 
 // Started as a separate process by `panes_start_from_their_clients_environment`,
-// like `termy mux create` run from a shell with variables of its own.
+// like `moonterm mux create` run from a shell with variables of its own.
 #[test]
 fn launcher_process() {
-    let Ok(root) = std::env::var("TERMY_MUX_TEST_LAUNCH_ROOT") else {
+    let Ok(root) = std::env::var("MOONTERM_MUX_TEST_LAUNCH_ROOT") else {
         return;
     };
     connect_or_start(Path::new(&root), &host_executable()).unwrap();
@@ -182,7 +182,7 @@ fn panes_start_from_their_clients_environment() {
     fs::create_dir(&launcher_directory).unwrap();
     let status = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", "host::launcher_process", "--nocapture"])
-        .env("TERMY_MUX_TEST_LAUNCH_ROOT", &root)
+        .env("MOONTERM_MUX_TEST_LAUNCH_ROOT", &root)
         .env("MUX_LAUNCHER_SECRET", "launcher-token")
         .current_dir(&launcher_directory)
         .status()
@@ -196,7 +196,7 @@ fn panes_start_from_their_clients_environment() {
         }
     }
     let _shutdown = Shutdown(&client);
-    let script = r#"printf '%s|%s|%s|%s|%s' "${MUX_LAUNCHER_SECRET-unset}" "${MUX_CLIENT_ONLY-unset}" "$TERMY_MUX_DIR" "$TERMY_MUX_PANE" "$PWD" > "$1.tmp"; mv "$1.tmp" "$1"; exec sleep 30"#;
+    let script = r#"printf '%s|%s|%s|%s|%s' "${MUX_LAUNCHER_SECRET-unset}" "${MUX_CLIENT_ONLY-unset}" "$MOONTERM_MUX_DIR" "$MOONTERM_MUX_PANE" "$PWD" > "$1.tmp"; mv "$1.tmp" "$1"; exec sleep 30"#;
     let fields = |output: &Path| -> Vec<String> {
         read_when_written(output)
             .split('|')
@@ -223,7 +223,7 @@ fn panes_start_from_their_clients_environment() {
     let output = temp.path().join("client-environment");
     let environment = vec![
         ("MUX_CLIENT_ONLY".to_string(), "client-value".to_string()),
-        ("TERMY_MUX_PANE".to_string(), "stale-outer-pane".to_string()),
+        ("MOONTERM_MUX_PANE".to_string(), "stale-outer-pane".to_string()),
     ];
     let (id, _client_pane) = client
         .create(script_launch(script, &output, Some(environment)), None)
@@ -250,7 +250,7 @@ fn shutdown_ends_pane_programs_that_ignore_hangup() {
     let shell = terminal.child_pid().unwrap();
     assert!(process_running(sleeper) && process_running(shell));
     drop(terminal);
-    termy_core::multiplexer::shutdown_host(&root).unwrap();
+    moonterm_core::multiplexer::shutdown_host(&root).unwrap();
     for pid in [shell, sleeper] {
         wait_until(|| !process_running(pid));
     }
@@ -292,7 +292,7 @@ fn is_ended_title(event: &TerminalEvent) -> bool {
 fn a_dead_hosts_panes_end_and_the_client_starts_a_new_host() {
     let host = Host::new();
     let (id, terminal) = shell_pane(&host, "read line");
-    termy_core::multiplexer::kill_host(&host.root).unwrap();
+    moonterm_core::multiplexer::kill_host(&host.root).unwrap();
     let events = events_until(&terminal, is_ended_title);
     assert!(
         !events
@@ -304,10 +304,10 @@ fn a_dead_hosts_panes_end_and_the_client_starts_a_new_host() {
     host.client.reconnect().unwrap();
     assert!(host.client.list().unwrap().is_empty());
     let error = host.client.attach(&id, None).err().unwrap();
-    assert!(!termy_core::multiplexer::is_connection_error(&error));
+    assert!(!moonterm_core::multiplexer::is_connection_error(&error));
 }
 
-/// Review finding 2: `termy mux shutdown` ends the panes in their views as
+/// Review finding 2: `moonterm mux shutdown` ends the panes in their views as
 /// a lost host, not as exits of their programs.
 #[test]
 fn a_host_shutdown_ends_views_as_a_lost_host() {

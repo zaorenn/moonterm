@@ -1,4 +1,4 @@
-// Bun-side coordinator for isolated Termy plugin Workers.
+// Bun-side coordinator for isolated MoonTerm plugin Workers.
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { join } from "node:path";
@@ -94,9 +94,9 @@ type PluginLoadResult = {
   error?: string;
 };
 
-const workerPath = process.env.TERMY_PLUGIN_WORKER_PATH;
-const protocolPort = Number(process.env.TERMY_PLUGIN_PROTOCOL_PORT);
-const protocolSecret = process.env.TERMY_PLUGIN_PROTOCOL_SECRET;
+const workerPath = process.env.MOONTERM_PLUGIN_WORKER_PATH;
+const protocolPort = Number(process.env.MOONTERM_PLUGIN_PROTOCOL_PORT);
+const protocolSecret = process.env.MOONTERM_PLUGIN_PROTOCOL_SECRET;
 if (
   !workerPath ||
   !Number.isSafeInteger(protocolPort) ||
@@ -104,11 +104,11 @@ if (
   protocolPort > 65_535 ||
   !protocolSecret
 ) {
-  process.stderr.write("Termy plugin runtime configuration is missing\n");
+  process.stderr.write("MoonTerm plugin runtime configuration is missing\n");
   process.exit(1);
 }
-delete process.env.TERMY_PLUGIN_PROTOCOL_PORT;
-delete process.env.TERMY_PLUGIN_PROTOCOL_SECRET;
+delete process.env.MOONTERM_PLUGIN_PROTOCOL_PORT;
+delete process.env.MOONTERM_PLUGIN_PROTOCOL_SECRET;
 
 const records = new Map<string, WorkerRecord>();
 const activeWorkerRequests = new Map<
@@ -126,9 +126,9 @@ const MAX_PLUGIN_INVOCATIONS = 8;
 const MAX_PLUGINS = 32;
 const MAX_LOAD_CONCURRENCY = 4;
 const MAX_PLUGIN_COMMANDS = 512;
-const bundleCacheRoot = join(process.cwd(), ".termy-cache", "bundles");
-const pluginDataRoot = join(process.cwd(), ".termy-data");
-const pluginCacheRoot = join(process.cwd(), ".termy-cache", "data");
+const bundleCacheRoot = join(process.cwd(), ".moonterm-cache", "bundles");
+const pluginDataRoot = join(process.cwd(), ".moonterm-data");
+const pluginCacheRoot = join(process.cwd(), ".moonterm-cache", "data");
 
 class WorkerExecutionTimeoutError extends Error {}
 
@@ -174,7 +174,7 @@ function workerEnvironment(pluginId: string): Record<string, string> {
     "TERM",
   ];
   const env: Record<string, string> = {
-    TERMY_PLUGIN_ID: pluginId,
+    MOONTERM_PLUGIN_ID: pluginId,
     DO_NOT_TRACK: "1",
   };
   for (const key of allowed) {
@@ -231,7 +231,7 @@ function createRecord(source: PluginSource): WorkerRecord {
     record.healthy = false;
     const detail = event.error ? errorMessage(event.error) : event.message;
     const error = new Error(detail || `Plugin ${source.id} crashed`);
-    process.stderr.write(`[termy plugin ${source.id}] Worker crashed: ${error.message}\n`);
+    process.stderr.write(`[moonterm plugin ${source.id}] Worker crashed: ${error.message}\n`);
     for (const pending of record.pending.values()) {
       clearTimeout(pending.timer);
       if (pending.hostRequestId !== undefined) {

@@ -1,5 +1,5 @@
 #[macro_export]
-macro_rules! termy_command_catalog {
+macro_rules! moonterm_command_catalog {
     ($visitor:ident) => {
         $visitor! {
             (NewTab, "new_tab"),
@@ -145,7 +145,7 @@ macro_rules! define_command_catalog {
     };
 }
 
-termy_command_catalog!(define_command_catalog);
+moonterm_command_catalog!(define_command_catalog);
 
 fn normalize_config_name(name: &str) -> String {
     name.trim().to_ascii_lowercase().replace('-', "_")

@@ -1,6 +1,6 @@
 name: PTY native
 
-# Builds and tests the @termysh/pty addon for every published platform.
+# Builds and tests the @moonterm/pty addon for every published platform.
 # npm-publish.yml calls this workflow and publishes the uploaded binaries.
 on:
   workflow_call:
@@ -91,7 +91,7 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pty-${{ matrix.key }}
-          path: packages/pty/termy-pty.${{ matrix.key }}.node
+          path: packages/pty/moonterm-pty.${{ matrix.key }}.node
           if-no-files-found: error
           retention-days: 7
 
@@ -106,7 +106,7 @@ jobs:
         working-directory: packages
         run: |
           bun install --frozen-lockfile
-          bun run --filter '@termysh/pty' build
+          bun run --filter '@moonterm/pty' build
 
       - name: Typecheck
         if: matrix.key == 'linux-x64-gnu'

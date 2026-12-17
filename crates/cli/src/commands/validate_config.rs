@@ -1,7 +1,7 @@
-use termy_core::command_core::{
+use moonterm_core::command_core::{
     KeybindDirective, KeybindLineRef, parse_keybind_directives_from_iter,
 };
-use termy_core::config_core::{AppConfig, ConfigDiagnosticKind, config_path};
+use moonterm_core::config_core::{AppConfig, ConfigDiagnosticKind, config_path};
 
 pub fn run() {
     let Some(path) = config_path() else {
@@ -126,7 +126,7 @@ mod tests {
     #[test]
     fn mixed_case_root_keys_are_validated_case_insensitively() {
         let report = validate_contents(
-            "Theme = termy\n\
+            "Theme = moonterm\n\
              FoNt_SiZe = 13\n\
              CuRsOr_BlInK = true\n",
         );

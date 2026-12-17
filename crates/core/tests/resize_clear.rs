@@ -1,4 +1,4 @@
-use termy_core::{Terminal, TerminalSize, TermyFrame};
+use moonterm_core::{Terminal, TerminalSize, MoonTermFrame};
 
 fn size(cols: u16, rows: u16) -> TerminalSize {
     TerminalSize {
@@ -9,7 +9,7 @@ fn size(cols: u16, rows: u16) -> TerminalSize {
     }
 }
 
-fn visible_text(frame: &TermyFrame) -> String {
+fn visible_text(frame: &MoonTermFrame) -> String {
     frame
         .cells
         .chunks(usize::from(frame.cols))

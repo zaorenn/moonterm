@@ -6,8 +6,8 @@ use std::env;
 use std::time::{Duration, Instant};
 use sysinfo::{ProcessesToUpdate, System, get_current_pid};
 #[cfg(debug_assertions)]
-use termy_core::terminal_ui_render_metrics_reset;
-use termy_core::{TerminalUiRenderMetricsSnapshot, terminal_ui_render_metrics_snapshot};
+use moonterm_core::terminal_ui_render_metrics_reset;
+use moonterm_core::{TerminalUiRenderMetricsSnapshot, terminal_ui_render_metrics_snapshot};
 
 #[cfg(debug_assertions)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -65,7 +65,7 @@ impl TerminalRenderMetricsState {
     }
 
     fn enabled_from_env() -> bool {
-        env::var("TERMY_RENDER_METRICS")
+        env::var("MOONTERM_RENDER_METRICS")
             .ok()
             .is_some_and(|value| Self::parse_env_flag(value.as_str()))
     }

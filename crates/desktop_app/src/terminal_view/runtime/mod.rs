@@ -14,7 +14,7 @@ pub(crate) fn tmux_runtime_requested(config: &AppConfig) -> bool {
     RuntimeKind::from_app_config(config).uses_tmux()
 }
 
-const TMUX_MOUSE_MODE_SUBSCRIPTION_NAME: &str = "termy_mouse_mode";
+const TMUX_MOUSE_MODE_SUBSCRIPTION_NAME: &str = "moonterm_mouse_mode";
 const TMUX_MOUSE_MODE_SUBSCRIPTION_FORMAT: &str = concat!(
     "#{mouse_standard_flag}",
     "#{mouse_button_flag}",
@@ -166,7 +166,7 @@ impl TerminalView {
         terminal_runtime: &TerminalRuntimeConfig,
         startup_command: Option<&str>,
         size: TerminalSize,
-        multiplexer: Option<&termy_core::multiplexer::SessionClient>,
+        multiplexer: Option<&moonterm_core::multiplexer::SessionClient>,
     ) -> Terminal {
         let start = |multiplexer| {
             Terminal::new_native(
@@ -187,14 +187,14 @@ impl TerminalView {
             }
             log::error!("Cannot start a multiplexer terminal: {error:#}");
             crate::ui::toast::error(format!(
-                "Could not start a multiplexer terminal, so this one ends when Termy quits: {error}"
+                "Could not start a multiplexer terminal, so this one ends when MoonTerm quits: {error}"
             ));
             start(None)
         });
         match started {
             Ok(terminal) => terminal,
             Err(error) => {
-                eprintln!("Termy startup blocked: failed to start native runtime: {error}");
+                eprintln!("MoonTerm startup blocked: failed to start native runtime: {error}");
                 std::process::exit(1);
             }
         }
@@ -211,7 +211,7 @@ impl TerminalView {
         match RuntimeKind::from_app_config(config) {
             RuntimeKind::Tmux => {
                 let tmux_runtime = Self::tmux_runtime_from_app_config(config);
-                let initial_working_dir = termy_core::resolve_launch_working_directory(
+                let initial_working_dir = moonterm_core::resolve_launch_working_directory(
                     configured_working_dir,
                     terminal_runtime.working_dir_fallback,
                 )
@@ -239,7 +239,7 @@ impl TerminalView {
                     Err(error) => {
                         if let Err(cleanup_error) = tmux_client.shutdown_default() {
                             eprintln!(
-                                "Termy startup warning: failed to cleanup tmux client after \
+                                "MoonTerm startup warning: failed to cleanup tmux client after \
                                  snapshot startup failure: {cleanup_error}"
                             );
                         }

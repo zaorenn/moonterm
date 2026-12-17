@@ -22,7 +22,7 @@ pub(super) fn register(
     // This runs during startup on the main thread; refreshing the Services
     // registry can take a while, so do it in the background.
     std::thread::Builder::new()
-        .name("termy-finder-services".to_string())
+        .name("moonterm-finder-services".to_string())
         .spawn(|| {
             match std::process::Command::new("/System/Library/CoreServices/pbs")
                 .arg("-update")
@@ -71,7 +71,7 @@ mod tests {
         let service_dir = temp.path().join("service/Contents");
         std::fs::create_dir_all(&service_dir).unwrap();
         let workflow = service_dir.join("document.wflow");
-        std::fs::write(&workflow, "/old/build/Termy.app/Contents/MacOS/Termy").unwrap();
+        std::fs::write(&workflow, "/old/build/MoonTerm.app/Contents/MacOS/MoonTerm").unwrap();
         assert!(install_user_service(&service_dir).unwrap());
         assert!(
             !install_user_service(&service_dir).unwrap(),
@@ -96,7 +96,7 @@ mod tests {
         // so this test cannot launch apps or change the user's Services registry.
         let capture = temp.path().join("arguments");
         let stub = temp.path().join("capture-open.sh");
-        std::fs::write(&stub, "printf '%s\\0' \"$@\" >> \"$TERMY_TEST_ARGUMENTS\"\nexit \"$TERMY_TEST_OPEN_STATUS\"\n").unwrap();
+        std::fs::write(&stub, "printf '%s\\0' \"$@\" >> \"$MOONTERM_TEST_ARGUMENTS\"\nexit \"$MOONTERM_TEST_OPEN_STATUS\"\n").unwrap();
         let script = script.replace(
             "/usr/bin/open",
             &format!("/bin/bash {}", posix_single_quote(&stub.to_string_lossy())),
@@ -109,20 +109,20 @@ mod tests {
             .args(["-c", &script, "finder-service"])
             .arg(&folder)
             .arg(&file)
-            .env("TERMY_TEST_ARGUMENTS", &capture)
-            .env("TERMY_TEST_OPEN_STATUS", "0")
+            .env("MOONTERM_TEST_ARGUMENTS", &capture)
+            .env("MOONTERM_TEST_OPEN_STATUS", "0")
             .status()
             .unwrap();
         assert!(status.success());
         let args = std::fs::read(&capture).unwrap();
-        let expected = format!("-b\0com.lassevestergaard.termy\0{}\0", folder.display()).repeat(2);
+        let expected = format!("-b\0com.lassevestergaard.moonterm\0{}\0", folder.display()).repeat(2);
         assert_eq!(args, expected.as_bytes());
 
         let status = Command::new("/bin/bash")
             .args(["-c", &script, "finder-service"])
             .arg(&folder)
-            .env("TERMY_TEST_ARGUMENTS", &capture)
-            .env("TERMY_TEST_OPEN_STATUS", "7")
+            .env("MOONTERM_TEST_ARGUMENTS", &capture)
+            .env("MOONTERM_TEST_OPEN_STATUS", "7")
             .status()
             .unwrap();
         assert_eq!(

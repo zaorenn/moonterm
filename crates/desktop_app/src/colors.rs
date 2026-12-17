@@ -4,8 +4,8 @@ use crate::config::{
 };
 use crate::theme_library;
 use gpui_kit::Rgba;
-use termy_core::themes;
-use termy_core::themes::Rgb8;
+use moonterm_core::themes;
+use moonterm_core::themes::Rgb8;
 
 #[derive(Clone)]
 pub struct TerminalColors {
@@ -17,20 +17,20 @@ pub struct TerminalColors {
 
 impl Default for TerminalColors {
     fn default() -> Self {
-        Self::from_theme_colors(themes::termy())
+        Self::from_theme_colors(themes::moonterm())
     }
 }
 
 impl TerminalColors {
     pub fn from_theme(theme: &str, custom: &CustomColors) -> Self {
-        Self::from_theme_with_fallback(theme, custom, themes::termy())
+        Self::from_theme_with_fallback(theme, custom, themes::moonterm())
     }
 
     pub fn from_config(config: &AppConfig, system_appearance: SystemAppearance) -> Self {
         let theme = resolve_active_theme(config, system_appearance);
         let fallback = match (config.theme_mode, system_appearance) {
-            (AppearanceMode::System, SystemAppearance::Light) => themes::termy_light(),
-            _ => themes::termy(),
+            (AppearanceMode::System, SystemAppearance::Light) => themes::moonterm_light(),
+            _ => themes::moonterm(),
         };
         Self::from_theme_with_fallback(theme, &config.colors, fallback)
     }
@@ -41,8 +41,8 @@ impl TerminalColors {
         system_appearance: SystemAppearance,
     ) -> Self {
         let fallback = match system_appearance {
-            SystemAppearance::Light => themes::termy_light(),
-            SystemAppearance::Dark => themes::termy(),
+            SystemAppearance::Light => themes::moonterm_light(),
+            SystemAppearance::Dark => themes::moonterm(),
         };
         Self::from_theme_with_fallback(theme, custom, fallback)
     }
@@ -96,7 +96,7 @@ impl TerminalColors {
         if idx < 16 {
             self.ansi[idx as usize]
         } else {
-            let color = termy_core::TerminalQueryColors::default().indexed_color(idx);
+            let color = moonterm_core::TerminalQueryColors::default().indexed_color(idx);
             rgba(color.r, color.g, color.b)
         }
     }

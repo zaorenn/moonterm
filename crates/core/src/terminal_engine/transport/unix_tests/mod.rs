@@ -29,7 +29,7 @@ impl TestDirectory {
     fn new(label: &str) -> Self {
         let sequence = TEST_DIRECTORY_SEQUENCE.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!(
-            "termy-native-pty-{label}-{}-{sequence}",
+            "moonterm-native-pty-{label}-{}-{sequence}",
             std::process::id()
         ));
         std::fs::create_dir(&path).expect("test directory should be created");

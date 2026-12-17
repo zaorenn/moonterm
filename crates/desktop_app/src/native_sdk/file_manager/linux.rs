@@ -29,18 +29,18 @@ pub(super) fn register(executable: &Path) -> Result<(), String> {
         &nautilus_script(&quoted_exe),
     )?;
     write_text_if_unmanaged(
-        &home.join(".local/share/nemo/actions/termy-open-tab.nemo_action"),
-        Path::new("/usr/share/nemo/actions/termy-open-tab.nemo_action"),
+        &home.join(".local/share/nemo/actions/moonterm-open-tab.nemo_action"),
+        Path::new("/usr/share/nemo/actions/moonterm-open-tab.nemo_action"),
         &nemo_action(&quoted_exe),
     )?;
     write_text_if_unmanaged(
-        &home.join(".local/share/kio/servicemenus/termy-open-tab.desktop"),
-        Path::new("/usr/share/kio/servicemenus/termy-open-tab.desktop"),
+        &home.join(".local/share/kio/servicemenus/moonterm-open-tab.desktop"),
+        Path::new("/usr/share/kio/servicemenus/moonterm-open-tab.desktop"),
         &kde_servicemenu(&quoted_exe),
     )?;
     write_text_if_unmanaged(
-        &home.join(".local/share/kservices5/ServiceMenus/termy-open-tab.desktop"),
-        Path::new("/usr/share/kservices5/ServiceMenus/termy-open-tab.desktop"),
+        &home.join(".local/share/kservices5/ServiceMenus/moonterm-open-tab.desktop"),
+        Path::new("/usr/share/kservices5/ServiceMenus/moonterm-open-tab.desktop"),
         &kde_servicemenu(&quoted_exe),
     )?;
     Ok(())
@@ -78,9 +78,9 @@ pub(crate) fn nemo_action(quoted_exe: &str) -> String {
     format!(
         "[Nemo Action]\n\
          Name={OPEN_TAB_HERE_LABEL}\n\
-         Comment=Open a new Termy tab in this folder\n\
+         Comment=Open a new MoonTerm tab in this folder\n\
          Exec={quoted_exe} --new-tab --working-directory %F\n\
-         Icon-Name=termy\n\
+         Icon-Name=moonterm\n\
          Selection=any\n\
          Extensions=dir;\n\
          Quote=double\n"
@@ -98,7 +98,7 @@ pub(crate) fn kde_servicemenu(quoted_exe: &str) -> String {
          \n\
          [Desktop Action openTabHere]\n\
          Name={OPEN_TAB_HERE_LABEL}\n\
-         Icon=termy\n\
+         Icon=moonterm\n\
          Exec={quoted_exe} --new-tab --working-directory %f\n"
     )
 }
@@ -144,26 +144,26 @@ mod tests {
     use super::{kde_servicemenu, nautilus_script, nemo_action};
 
     #[test]
-    fn scripts_invoke_termy_with_working_directory() {
-        let quoted = "'/usr/bin/termy'";
+    fn scripts_invoke_moonterm_with_working_directory() {
+        let quoted = "'/usr/bin/moonterm'";
         assert!(
-            nautilus_script(quoted).contains("exec '/usr/bin/termy' --new-tab --working-directory")
+            nautilus_script(quoted).contains("exec '/usr/bin/moonterm' --new-tab --working-directory")
         );
         assert!(
-            nemo_action(quoted).contains("Exec='/usr/bin/termy' --new-tab --working-directory %F")
+            nemo_action(quoted).contains("Exec='/usr/bin/moonterm' --new-tab --working-directory %F")
         );
         assert!(
             kde_servicemenu(quoted)
-                .contains("Exec='/usr/bin/termy' --new-tab --working-directory %f")
+                .contains("Exec='/usr/bin/moonterm' --new-tab --working-directory %f")
         );
         assert!(kde_servicemenu(quoted).contains("inode/directory"));
-        assert!(nemo_action(quoted).contains("Open new Termy tab here"));
+        assert!(nemo_action(quoted).contains("Open new MoonTerm tab here"));
     }
 
     #[test]
     fn skips_user_copy_when_a_system_file_already_exists() {
         let temp = std::env::temp_dir().join(format!(
-            "termy-file-manager-{}-{}",
+            "moonterm-file-manager-{}-{}",
             std::process::id(),
             std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

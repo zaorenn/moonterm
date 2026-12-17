@@ -1,22 +1,22 @@
 <#
 .SYNOPSIS
-Embeds termy.manifest into termy.exe.
+Embeds moonterm.manifest into moonterm.exe.
 
 .DESCRIPTION
-GPUI links its own application manifest into termy.exe, and a second manifest
+GPUI links its own application manifest into moonterm.exe, and a second manifest
 cannot be linked beside it. The WinUI tab strip (tab_style = native) needs
 entries GPUI's lacks: XAML Islands require maxversiontested, and the
 Microsoft.UI.Xaml classes need registration-free activation. The desktop
 crate's build script writes the full manifest next to the exe as
-termy.manifest; this replaces the exe's manifest resource with it using the
-Windows SDK's mt.exe. Without this step Termy draws its own Windows 11 style
+moonterm.manifest; this replaces the exe's manifest resource with it using the
+Windows SDK's mt.exe. Without this step MoonTerm draws its own Windows 11 style
 tabs instead.
 
-Run it after every build of termy.exe (just build, just run and
+Run it after every build of moonterm.exe (just build, just run and
 scripts/build-setup.ps1 do).
 
 .PARAMETER ExePath
-Path to termy.exe. termy.manifest must sit beside it.
+Path to moonterm.exe. moonterm.manifest must sit beside it.
 #>
 param(
     [Parameter(Mandatory = $true)]
@@ -53,9 +53,9 @@ function Resolve-MtPath {
 }
 
 $exe = (Resolve-Path $ExePath).Path
-$manifest = Join-Path (Split-Path -Parent $exe) "termy.manifest"
+$manifest = Join-Path (Split-Path -Parent $exe) "moonterm.manifest"
 if (-not (Test-Path $manifest)) {
-    throw "termy.manifest not found beside $exe; build termy on Windows first"
+    throw "moonterm.manifest not found beside $exe; build moonterm on Windows first"
 }
 
 $mt = Resolve-MtPath
@@ -63,4 +63,4 @@ $mt = Resolve-MtPath
 if ($LASTEXITCODE -ne 0) {
     throw "mt.exe failed with exit code $LASTEXITCODE"
 }
-Write-Host "Embedded termy.manifest into $exe"
+Write-Host "Embedded moonterm.manifest into $exe"

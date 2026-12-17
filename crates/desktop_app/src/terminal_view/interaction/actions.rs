@@ -1,5 +1,5 @@
 use super::*;
-use termy_core::command_core::{CommandCapabilities, CommandUnavailableReason};
+use moonterm_core::command_core::{CommandCapabilities, CommandUnavailableReason};
 
 pub(in super::super) trait NumberedPaneAction: gpui_kit::Action {
     const COMMAND: CommandAction;

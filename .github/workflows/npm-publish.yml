@@ -1,12 +1,12 @@
 name: Publish npm packages
 
-# Manual only: the @termysh/* packages are versioned and released
+# Manual only: the @moonterm/* packages are versioned and released
 # independently of the desktop app.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: Version for all @termysh/* packages (e.g. 0.2.0 or 0.2.0-beta.1)
+        description: Version for all @moonterm/* packages (e.g. 0.2.0 or 0.2.0-beta.1)
         required: true
       dist_tag:
         description: npm dist-tag
@@ -97,7 +97,7 @@ jobs:
 
       - name: Test wasm bindings
         working-directory: .
-        run: cargo test -p termy_wasm
+        run: cargo test -p moonterm_wasm
 
       - name: Set version
         env:
@@ -106,11 +106,11 @@ jobs:
           node scripts/set-version.mjs "$VERSION"
           node pty/scripts/prepare-publish.mjs pty/binaries
           # The tests below load the addon for this runner.
-          cp pty/binaries/termy-pty.linux-x64-gnu.node pty/
+          cp pty/binaries/moonterm-pty.linux-x64-gnu.node pty/
 
       - name: Build
         env:
-          TERMY_REQUIRE_WASM_OPT: '1'
+          MOONTERM_REQUIRE_WASM_OPT: '1'
         run: bun run build
 
       - name: Typecheck and test
@@ -121,7 +121,7 @@ jobs:
       - name: Pack tested packages
         run: |
           mkdir "$RUNNER_TEMP/npm-packs"
-          test -f core/dist/termy.wasm
+          test -f core/dist/moonterm.wasm
           for pkg in core web xterm pty/npm/* pty; do
             npm pack "./$pkg" --ignore-scripts --pack-destination "$RUNNER_TEMP/npm-packs"
           done
@@ -165,8 +165,8 @@ jobs:
         run: |
           case "$DIST_TAG" in latest|next|beta) ;; *) exit 1 ;; esac
           cd "$RUNNER_TEMP/npm-packs"
-          archives=( "termysh-core-$VERSION.tgz" "termysh-web-$VERSION.tgz" "termysh-xterm-$VERSION.tgz"
-                     termysh-pty-*-"$VERSION.tgz" "termysh-pty-$VERSION.tgz" )
+          archives=( "moontermsh-core-$VERSION.tgz" "moontermsh-web-$VERSION.tgz" "moontermsh-xterm-$VERSION.tgz"
+                     moontermsh-pty-*-"$VERSION.tgz" "moontermsh-pty-$VERSION.tgz" )
           for archive in "${archives[@]}"; do test -f "$archive"; done
           for archive in "${archives[@]}"; do
             npm publish "./$archive" --ignore-scripts --access public --provenance --tag "$DIST_TAG"

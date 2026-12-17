@@ -3,7 +3,7 @@ use crate::terminal_view::tab_strip::state::TabStripOrientation;
 
 pub(crate) const TAB_STRIP_RAIL_GUTTER_WIDTH: f32 = 0.0;
 const TAB_STRIP_LAYOUT_EPSILON: f32 = 0.001;
-/// Minimize, maximize/restore and close, drawn by Termy in the client-side
+/// Minimize, maximize/restore and close, drawn by MoonTerm in the client-side
 /// titlebar and hit-tested by Windows as caption buttons.
 #[cfg(target_os = "windows")]
 const WINDOWS_CAPTION_BUTTONS_RESERVED_WIDTH: f32 = 3.0 * WINDOWS_CAPTION_BUTTON_WIDTH;
@@ -52,8 +52,8 @@ pub(crate) struct TabStripLayoutInput {
 
 #[cfg(test)]
 impl TabStripLayoutInput {
-    /// Input for the Termy strip style.
-    pub(crate) fn termy(
+    /// Input for the MoonTerm strip style.
+    pub(crate) fn moonterm(
         viewport_width: f32,
         left_inset_width: f32,
         content_width: Option<f32>,
@@ -62,8 +62,8 @@ impl TabStripLayoutInput {
             viewport_width,
             left_inset_width,
             content_width,
-            metrics: HorizontalTabMetrics::TERMY,
-            action_rail: TabStripActionRailMetrics::TERMY,
+            metrics: HorizontalTabMetrics::MOONTERM,
+            action_rail: TabStripActionRailMetrics::MOONTERM,
         }
     }
 }
@@ -243,7 +243,7 @@ impl TerminalView {
         viewport_width: f32,
         left_inset_width: f32,
     ) -> TabStripLayoutSnapshot {
-        Self::tab_strip_layout_for_input(TabStripLayoutInput::termy(
+        Self::tab_strip_layout_for_input(TabStripLayoutInput::moonterm(
             viewport_width,
             left_inset_width,
             None,
@@ -259,7 +259,7 @@ impl TerminalView {
         left_inset_width: f32,
         content_width: f32,
     ) -> TabStripLayoutSnapshot {
-        Self::tab_strip_layout_for_input(TabStripLayoutInput::termy(
+        Self::tab_strip_layout_for_input(TabStripLayoutInput::moonterm(
             viewport_width,
             left_inset_width,
             Some(content_width),
@@ -523,7 +523,7 @@ mod tests {
         let input = TabStripLayoutInput {
             metrics: HorizontalTabMetrics::WINDOWS_11,
             action_rail: HorizontalTabStyle::Windows11.action_rail(true),
-            ..TabStripLayoutInput::termy(1280.0, 8.0, Some(content_width))
+            ..TabStripLayoutInput::moonterm(1280.0, 8.0, Some(content_width))
         };
         let geometry = TerminalView::tab_strip_layout_for_input(input).geometry;
 
@@ -547,7 +547,7 @@ mod tests {
     }
 
     #[test]
-    fn termy_style_layout_keeps_square_new_tab_button() {
+    fn moonterm_style_layout_keeps_square_new_tab_button() {
         let geometry = TerminalView::tab_strip_layout_for_viewport_width(1280.0).geometry;
         assert_float_eq(
             geometry.button_end_x - geometry.button_start_x,

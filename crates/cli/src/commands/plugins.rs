@@ -11,7 +11,7 @@ use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
 use percent_encoding::{NON_ALPHANUMERIC, percent_decode_str, utf8_percent_encode};
 use serde::Deserialize;
 use tempfile::TempDir;
-use termy_core::plugin_runtime::{
+use moonterm_core::plugin_runtime::{
     MAX_PLUGIN_SOURCE_BYTES, MAX_PLUGIN_SOURCE_FILES, PLUGIN_FULL_ACCESS_WARNING, PluginRuntime,
     PluginSourceMetadata, valid_plugin_id, validate_plugin_capabilities,
 };
@@ -22,7 +22,7 @@ const MAX_API_RESPONSE_BYTES: usize = 16 * 1024 * 1024;
 const MAX_MANIFEST_BYTES: usize = 64 * 1024;
 const MAX_ERROR_RESPONSE_BYTES: usize = 8 * 1024;
 const MAX_MANIFEST_CANDIDATES: usize = 128;
-const USER_AGENT: &str = "termy-plugin-installer";
+const USER_AGENT: &str = "moonterm-plugin-installer";
 
 pub fn run(command: PluginCommand) {
     let result = match command {
@@ -93,7 +93,7 @@ fn add_from_github(
         .any(|plugin| plugin.id == candidate.id)
     {
         return Err(format!(
-            "plugin `{}` is already installed; use `termy plugin update {}` instead",
+            "plugin `{}` is already installed; use `moonterm plugin update {}` instead",
             candidate.id, candidate.id
         ));
     }
@@ -200,7 +200,7 @@ fn dev_path_is_ignored(source: &Path, path: &Path) -> bool {
         )
     }) || matches!(
         relative.file_name().and_then(|name| name.to_str()),
-        Some(".termy-disabled" | ".termy-source.json")
+        Some(".moonterm-disabled" | ".moonterm-source.json")
     )
 }
 
@@ -313,13 +313,13 @@ fn init(
             let _ = fs::remove_dir(path);
         }
         return Err(
-            "plugin.json or plugin.ts already exists; Termy will not overwrite plugin source"
+            "plugin.json or plugin.ts already exists; MoonTerm will not overwrite plugin source"
                 .to_string(),
         );
     }
 
     let mut manifest = serde_json::to_vec_pretty(&serde_json::json!({
-        "$schema": "https://termy.sh/schemas/plugin.schema.json",
+        "$schema": "https://raw.githubusercontent.com/zaorenn/moonterm/main/assets/schemas/plugin.schema.json",
         "apiVersion": 1,
         "id": &id,
         "name": &name,
@@ -344,7 +344,7 @@ fn init(
 
     println!("Initialized plugin `{id}` in {}", path.display());
     println!(
-        "Edit plugin.ts, then run `termy plugin dev {}`.",
+        "Edit plugin.ts, then run `moonterm plugin dev {}`.",
         path.display()
     );
     Ok(())
@@ -402,7 +402,7 @@ fn plugin_template() -> &'static str {
     greeting: {
       type: "text",
       title: "Greeting",
-      defaultValue: "Hello from Termy",
+      defaultValue: "Hello from MoonTerm",
     },
   },
   commands: [
@@ -412,11 +412,11 @@ fn plugin_template() -> &'static str {
       keywords: ["hello"],
       icon: "info",
       run({ context }) {
-        context.toasts.success(context.settings.get("greeting") ?? "Hello from Termy");
+        context.toasts.success(context.settings.get("greeting") ?? "Hello from MoonTerm");
       },
     },
   ],
-} satisfies TermyPlugin);
+} satisfies MoonTermPlugin);
 "#
 }
 
@@ -507,8 +507,8 @@ fn remove(id: &str, yes: bool) -> Result<(), String> {
 }
 
 fn plugin_runtime() -> Result<PluginRuntime, String> {
-    let config_path = termy_core::config_core::config_path()
-        .ok_or_else(|| "Termy config path is unavailable".to_string())?;
+    let config_path = moonterm_core::config_core::config_path()
+        .ok_or_else(|| "MoonTerm config path is unavailable".to_string())?;
     Ok(PluginRuntime::new(Some(&config_path)))
 }
 
@@ -876,7 +876,7 @@ impl GitHubClient {
                 } else {
                     format!(": {details}")
                 };
-                Err(format!("no valid Termy plugin found{details}"))
+                Err(format!("no valid MoonTerm plugin found{details}"))
             }
             _ => {
                 candidates.sort_by(|left, right| left.directory.cmp(&right.directory));
@@ -893,7 +893,7 @@ impl GitHubClient {
                     .collect::<Vec<_>>()
                     .join(", ");
                 Err(format!(
-                    "repository contains multiple Termy plugins: {choices}; rerun with --path <directory>"
+                    "repository contains multiple MoonTerm plugins: {choices}; rerun with --path <directory>"
                 ))
             }
         }
@@ -1204,7 +1204,7 @@ fn ignored_repo_path(path: &str) -> bool {
     path.split('/').any(|component| {
         matches!(
             component,
-            ".git" | "node_modules" | "target" | ".termy-cache"
+            ".git" | "node_modules" | "target" | ".moonterm-cache"
         )
     })
 }
@@ -1213,7 +1213,7 @@ fn ignored_plugin_path(path: &str) -> bool {
     ignored_repo_path(path)
         || path
             .split('/')
-            .any(|component| matches!(component, ".termy-disabled" | ".termy-source.json"))
+            .any(|component| matches!(component, ".moonterm-disabled" | ".moonterm-source.json"))
 }
 
 fn joined_repo_path(directory: &str, path: &str) -> String {
@@ -1262,15 +1262,15 @@ mod tests {
 
     #[test]
     fn parses_repository_and_tree_urls() {
-        let source = GitHubSource::parse("https://github.com/termy-org/git-tools.git", None, None)
+        let source = GitHubSource::parse("https://github.com/moonterm-org/git-tools.git", None, None)
             .expect("repository URL");
-        assert_eq!(source.owner, "termy-org");
+        assert_eq!(source.owner, "moonterm-org");
         assert_eq!(source.repository, "git-tools");
         assert_eq!(source.requested_ref, None);
         assert_eq!(source.subdirectory, None);
 
         let source = GitHubSource::parse(
-            "https://github.com/termy-org/plugins/tree/v1/git-tools",
+            "https://github.com/moonterm-org/plugins/tree/v1/git-tools",
             None,
             None,
         )
@@ -1279,7 +1279,7 @@ mod tests {
         assert_eq!(source.subdirectory.as_deref(), Some("git-tools"));
 
         let tracked_root = GitHubSource::from_metadata(&PluginSourceMetadata {
-            repository_url: "https://github.com/termy-org/root-plugin".to_string(),
+            repository_url: "https://github.com/moonterm-org/root-plugin".to_string(),
             requested_ref: None,
             revision: "1111111111111111111111111111111111111111".to_string(),
             subdirectory: String::new(),
@@ -1291,7 +1291,7 @@ mod tests {
     #[test]
     fn rejects_conflicting_or_escaping_selectors() {
         let conflict = GitHubSource::parse(
-            "https://github.com/termy-org/plugins/tree/main/git-tools",
+            "https://github.com/moonterm-org/plugins/tree/main/git-tools",
             Some("next"),
             None,
         )
@@ -1299,7 +1299,7 @@ mod tests {
         assert!(conflict.contains("conflicts"));
 
         let escaping = GitHubSource::parse(
-            "https://github.com/termy-org/plugins",
+            "https://github.com/moonterm-org/plugins",
             None,
             Some("../git-tools"),
         )

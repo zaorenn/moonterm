@@ -11,7 +11,7 @@ use std::{
 
 /// Inline prompt wrapper passed to `-Command`. Inline commands are not
 /// subject to the script execution policy, unlike a dot-sourced file.
-const POWERSHELL_INTEGRATION_SCRIPT: &str = include_str!("../../../../assets/shell/termy.ps1");
+const POWERSHELL_INTEGRATION_SCRIPT: &str = include_str!("../../../../assets/shell/moonterm.ps1");
 
 /// cmd.exe has no prompt hook, so integration is a default `PROMPT`: OSC 133
 /// prompt start, the working directory as OSC 9;9, the usual `$P$G`, then
@@ -69,7 +69,7 @@ fn system_root() -> PathBuf {
 }
 
 /// Every `file_name` on the PATH a child would see (the process PATH plus
-/// the registry's, which picks up installs made after Termy started).
+/// the registry's, which picks up installs made after MoonTerm started).
 fn find_all_on_path(source: ChildEnvironment, file_name: &str) -> Vec<PathBuf> {
     let Some(path) = normalized_path_env(
         source
@@ -306,7 +306,7 @@ fn cmd_startup_command(program: String, command: &str) -> ResolvedTerminalLaunch
     }
 }
 
-/// Add Termy's prompt markers to an interactive PowerShell or cmd.exe
+/// Add MoonTerm's prompt markers to an interactive PowerShell or cmd.exe
 /// session, which have no sourced integration script like bash and zsh.
 /// PowerShell gets an inline wrapper around its `prompt` function; cmd.exe a
 /// default `PROMPT`, unless the user already set one, in `environment` or
@@ -349,7 +349,7 @@ pub(super) fn apply_windows_shell_integration(
     }
 }
 
-/// cmd.exe exports its default `$P$G` as `PROMPT`, so Termy started from a
+/// cmd.exe exports its default `$P$G` as `PROMPT`, so MoonTerm started from a
 /// cmd window inherits it; only another value is the user's own prompt.
 pub(super) fn inherited_prompt_is_custom(prompt: Option<&std::ffi::OsStr>) -> bool {
     prompt.is_some_and(|prompt| {

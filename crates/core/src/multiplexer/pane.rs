@@ -230,8 +230,8 @@ pub(crate) struct Pane {
 
 impl Pane {
     /// Starts the pane's program. `root` is the host's session directory,
-    /// exported to the program as `TERMY_MUX_DIR` with the pane's ID as
-    /// `TERMY_MUX_PANE`, so `termy mux` inside the pane finds this host.
+    /// exported to the program as `MOONTERM_MUX_DIR` with the pane's ID as
+    /// `MOONTERM_MUX_PANE`, so `moonterm mux` inside the pane finds this host.
     pub(crate) fn create(launch: PaneLaunch, root: &Path) -> anyhow::Result<Self> {
         Self::spawn(launch, root, HOST_REQUEST_TIMEOUT)
     }
@@ -256,8 +256,8 @@ impl Pane {
         )
         .map(|directory| directory.to_string_lossy().into_owned());
         let environment = &mut launch.config.environment;
-        environment.insert("TERMY_MUX_DIR".into(), root.to_string_lossy().into_owned());
-        environment.insert("TERMY_MUX_PANE".into(), id.clone());
+        environment.insert("MOONTERM_MUX_DIR".into(), root.to_string_lossy().into_owned());
+        environment.insert("MOONTERM_MUX_PANE".into(), id.clone());
         let (tx, rx) = flume::bounded(256);
         let wake_tx = tx.clone();
         let notifier = Some(TerminalWakeupNotifier::new(move || {
@@ -304,7 +304,7 @@ impl Pane {
         let exit_hook = Arc::new(Mutex::new(None));
         let worker_exit_hook = Arc::clone(&exit_hook);
         let worker = std::thread::Builder::new()
-            .name("termy-session".into())
+            .name("moonterm-session".into())
             .spawn(move || run(terminal, rx, worker_shared, worker_exit_hook, host_timeout))?;
         Ok(Self {
             tx,
@@ -846,7 +846,7 @@ impl Drop for WorkerExit {
             if let Some(hook) = hook {
                 let attached = is_attached(&lock_recovering(&self.shared));
                 let _ = std::thread::Builder::new()
-                    .name("termy-session-exit".into())
+                    .name("moonterm-session-exit".into())
                     .spawn(move || hook(attached));
             }
         }

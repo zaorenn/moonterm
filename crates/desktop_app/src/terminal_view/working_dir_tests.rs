@@ -32,7 +32,7 @@ fn new_tab_inherits_cwd_after_shell_cd_with_foreground_app(cx: &mut gpui_kit::Te
                     "-c".into(),
                     "read go; cd \"$1\" || exit; sleep 30 & app=$!; touch \"$2\"; wait \"$app\""
                         .into(),
-                    "termy-cwd-test".into(),
+                    "moonterm-cwd-test".into(),
                     project.to_string_lossy().into_owned(),
                     ready.to_string_lossy().into_owned(),
                 ],
@@ -104,7 +104,7 @@ fn new_tmux_tab_inherits_live_pane_cwd_with_foreground_app(cx: &mut gpui_kit::Te
     let initial = root.path().canonicalize().unwrap();
     let project = initial.join("project with spaces");
     std::fs::create_dir(&project).unwrap();
-    let server = Server(format!("termy-388-{}", std::process::id()));
+    let server = Server(format!("moonterm-388-{}", std::process::id()));
     assert!(
         Command::new("tmux")
             .args([

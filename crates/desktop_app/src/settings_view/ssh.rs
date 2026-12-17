@@ -1,5 +1,5 @@
 use super::*;
-use termy_core::ssh_core::{
+use moonterm_core::ssh_core::{
     SecretUpdate, SshAuthentication, SshAuthenticationType, SshHost, SshHostInput,
 };
 

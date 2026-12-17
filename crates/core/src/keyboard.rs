@@ -1,5 +1,5 @@
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct TermyModifiers {
+pub struct MoonTermModifiers {
     pub control: bool,
     pub alt: bool,
     pub shift: bool,
@@ -8,14 +8,14 @@ pub struct TermyModifiers {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct TermyKeystroke {
-    pub modifiers: TermyModifiers,
+pub struct MoonTermKeystroke {
+    pub modifiers: MoonTermModifiers,
     pub key: String,
     pub key_char: Option<String>,
 }
 
-pub type Modifiers = TermyModifiers;
-pub type Keystroke = TermyKeystroke;
+pub type Modifiers = MoonTermModifiers;
+pub type Keystroke = MoonTermKeystroke;
 
 mod legacy;
 
@@ -129,7 +129,7 @@ pub fn keystroke_to_input_with_options(
 }
 
 /// Encodes `keystroke` as xterm on Linux does, whatever platform this runs
-/// on, for keys sent without a keyboard (`termy mux key`): Alt sends ESC
+/// on, for keys sent without a keyboard (`moonterm mux key`): Alt sends ESC
 /// before the key's text (Option is Alt on macOS), no prompt shortcut
 /// rewrites a modified key, and neither macOS Option composition nor Windows
 /// AltGr apply. Text a key types, like Shift's capitals, must be in

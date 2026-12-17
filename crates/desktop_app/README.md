@@ -1,4 +1,4 @@
-# termy
+# moonterm
 
 Main desktop application.
 
@@ -7,7 +7,7 @@ Main desktop application.
 The desktop uses `gpui-kit = 0.7.0` with `default-features = false`, backed by
 its matching `gpui-pre = 0.3.7` snapshot. Import framework APIs through
 `gpui_kit`; do not add a separate GPUI dependency. Styled Kit components and
-Kit icon assets are disabled. Termy's `design_system`, assets, themes,
+Kit icon assets are disabled. MoonTerm's `design_system`, assets, themes,
 terminal renderer, and overlays remain application-owned.
 
 Startup uses `gpui_kit::application()` and initializes the Base layer with
@@ -23,7 +23,7 @@ with Rust 1.98.1; validate native behavior on each release platform.
 
 ## Owner
 
-This crate owns the GPUI app shell, windows, titlebar/chrome, menus, settings, onboarding, command execution, and user-visible desktop workflows. Single-instance handoff lives in `src/instance.rs`: Linux launches open independent terminal windows in the running process, including `--working-directory` launches. `--new-window` explicitly requests a window on any platform; `--new-tab` and `termy://new` request a tab. Other `termy://` routes retain their existing behavior. macOS and Windows retain their default launch behavior. File-manager verbs are registered at startup through `termy::native_sdk::register_open_tab_here`.
+This crate owns the GPUI app shell, windows, titlebar/chrome, menus, settings, onboarding, command execution, and user-visible desktop workflows. Single-instance handoff lives in `src/instance.rs`: Linux launches open independent terminal windows in the running process, including `--working-directory` launches. `--new-window` explicitly requests a window on any platform; `--new-tab` and `moonterm://new` request a tab. Other `moonterm://` routes retain their existing behavior. macOS and Windows retain their default launch behavior. File-manager verbs are registered at startup through `moonterm::native_sdk::register_open_tab_here`.
 
 Single-instance ownership uses an OS file lock that is released on process exit.
 The lock file stays in place so concurrent launches share the same lock; leftover
@@ -32,7 +32,7 @@ forward to an already-running v0.2.61 instance, which used a marker file instead
 
 Additional windows start with a fresh session. The first terminal window owns native session restoration and persistence; extra windows do not overwrite its saved workspace. Managed tmux sessions in extra windows are independent and torn down when closed.
 
-On Windows, tmux requires `tmux_command_prefix` (for example, `wsl.exe -e`). When that runtime is active, its pane and session commands appear in the menus and command palette; without a prefix, Termy remains in native mode. Explorer's per-user "Open new Termy tab here" verbs are refreshed in the background when their registered executable path or text changes.
+On Windows, tmux requires `tmux_command_prefix` (for example, `wsl.exe -e`). When that runtime is active, its pane and session commands appear in the menus and command palette; without a prefix, MoonTerm remains in native mode. Explorer's per-user "Open new MoonTerm tab here" verbs are refreshed in the background when their registered executable path or text changes.
 
 Important internal areas:
 
@@ -42,9 +42,9 @@ Important internal areas:
 - `src/config/`: app-owned config I/O and mutation.
 - `src/ui/`: desktop-only presentation and state, including update banners, toasts, and scrollbars.
 
-Reusable headless behavior belongs in `termy_core`. GPUI terminal adapters live in `src/terminal_ui/`; reusable chrome and controls live in `src/design_system/`. Native integrations and update support live in `src/native_sdk/` and `src/auto_update/`.
+Reusable headless behavior belongs in `moonterm_core`. GPUI terminal adapters live in `src/terminal_ui/`; reusable chrome and controls live in `src/design_system/`. Native integrations and update support live in `src/native_sdk/` and `src/auto_update/`.
 
-`src/settings_view/` renders its section headers and grouped cards with `design_system`. Its colors are published to the kit by `SettingsWindow::sync_ui_tokens`, which maps this window's own translucent chrome colors onto `termy::design_system::Tokens`; do not swap that for `Tokens::from_palette`, which is opaque and would drop the window's transparency.
+`src/settings_view/` renders its section headers and grouped cards with `design_system`. Its colors are published to the kit by `SettingsWindow::sync_ui_tokens`, which maps this window's own translucent chrome colors onto `moonterm::design_system::Tokens`; do not swap that for `Tokens::from_palette`, which is opaque and would drop the window's transparency.
 
 ## Kitty graphics
 
@@ -71,7 +71,7 @@ macOS startup resolves an installed terminal font directly before falling back
 to the complete font catalog and fixed-pitch validation. A packaged default icon
 is supplied by macOS; startup only replaces it when the selected icon or a custom
 Finder icon requires that. Config reloads skip reapplying an unchanged icon.
-`TERMY_LAUNCH_PROBE_FILE` records the first usable frame and optional startup-stage
+`MOONTERM_LAUNCH_PROBE_FILE` records the first usable frame and optional startup-stage
 timings. Measurements and limitations are recorded in
 [`performance-2026-09-11.md`](../../docs/engineering/performance-2026-09-11.md).
 
@@ -81,20 +81,20 @@ captures and the reproducible command are documented in the
 [Unicode and performance follow-up](../../docs/engineering/unicode-history-performance-2026-10-05.md).
 
 ```sh
-cargo test -p termy
-cargo check -p termy
+cargo test -p moonterm
+cargo check -p moonterm
 ```
 
 ## Forbidden Dependencies
 
-- `termy_cli`
+- `moonterm_cli`
 - native host app packages
 - website packages
 
 ## Kitty graphics visual check
 
 Run `python3 crates/desktop_app/examples/kitty_graphics_conformance.py` inside
-Termy. The alternate-screen demo covers natural and cell-based sizes, crops and
+MoonTerm. The alternate-screen demo covers natural and cell-based sizes, crops and
 pixel offsets, all three z layers, repeated Unicode placeholders with gaps,
 clipped relative placements, animation, margin scrolling, and final-chunk
 cursor placement. Space switches pages, R redraws, and Q restores the shell.

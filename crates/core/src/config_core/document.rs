@@ -349,14 +349,14 @@ mod tests {
     #[test]
     fn rewrites_drop_a_leading_bom_and_keep_crlf_line_endings() {
         let input =
-            "\u{feff}theme = termy\r\nscrollback = 3000\r\n[colors]\r\nforeground = #fff\r\n";
+            "\u{feff}theme = moonterm\r\nscrollback = 3000\r\n[colors]\r\nforeground = #fff\r\n";
         assert_eq!(
             upsert_root_setting(input, RootSettingId::Theme, "nord"),
             "theme = nord\r\nscrollback = 3000\r\n[colors]\r\nforeground = #fff\r\n"
         );
         assert_eq!(
             remove_root_setting(input, RootSettingId::ScrollbackHistory),
-            "theme = termy\r\n[colors]\r\nforeground = #fff\r\n"
+            "theme = moonterm\r\n[colors]\r\nforeground = #fff\r\n"
         );
         assert_eq!(
             remove_raw_root_key(input, "theme"),
@@ -364,7 +364,7 @@ mod tests {
         );
         assert_eq!(
             apply_color_updates(input, &[]),
-            "theme = termy\r\nscrollback = 3000\r\n[colors]\r\nforeground = #fff\r\n"
+            "theme = moonterm\r\nscrollback = 3000\r\n[colors]\r\nforeground = #fff\r\n"
         );
         let output = replace_keybind_lines(input, &["cmd-p=toggle_command_palette".to_string()]);
         assert!(!output.starts_with('\u{feff}'));
@@ -374,7 +374,7 @@ mod tests {
 
     #[test]
     fn rewrites_keep_lf_line_endings() {
-        let input = "\u{feff}theme = termy\n";
+        let input = "\u{feff}theme = moonterm\n";
         let output = upsert_root_setting(input, RootSettingId::Theme, "nord");
         assert_eq!(output, "theme = nord\n");
     }
@@ -389,31 +389,31 @@ mod tests {
     #[test]
     fn remove_root_setting_removes_all_matching_root_entries() {
         let input =
-            "theme = termy\nshell = /bin/zsh\nshell = /bin/bash\n[colors]\nforeground = #fff\n";
+            "theme = moonterm\nshell = /bin/zsh\nshell = /bin/bash\n[colors]\nforeground = #fff\n";
         let output = remove_root_setting(input, RootSettingId::Shell);
-        assert_eq!(output, "theme = termy\n[colors]\nforeground = #fff\n");
+        assert_eq!(output, "theme = moonterm\n[colors]\nforeground = #fff\n");
     }
 
     #[test]
     fn root_setting_writes_clean_misplaced_color_section_entries() {
-        let input = "theme = termy\n[colors]\ntheme_mode = system\nforeground = #fff\n";
+        let input = "theme = moonterm\n[colors]\ntheme_mode = system\nforeground = #fff\n";
         let output = upsert_root_setting(input, RootSettingId::ThemeMode, "manual");
         assert_eq!(
             output,
-            "theme = termy\ntheme_mode = manual\n[colors]\nforeground = #fff\n"
+            "theme = moonterm\ntheme_mode = manual\n[colors]\nforeground = #fff\n"
         );
     }
 
     #[test]
     fn remove_root_setting_cleans_misplaced_color_section_entries() {
-        let input = "theme = termy\n[colors]\ntheme_mode = system\nforeground = #fff\n";
+        let input = "theme = moonterm\n[colors]\ntheme_mode = system\nforeground = #fff\n";
         let output = remove_root_setting(input, RootSettingId::ThemeMode);
-        assert_eq!(output, "theme = termy\n[colors]\nforeground = #fff\n");
+        assert_eq!(output, "theme = moonterm\n[colors]\nforeground = #fff\n");
     }
 
     #[test]
     fn replace_keybind_lines_rewrites_root_keybinds_only() {
-        let input = "theme = termy\nkeybind = cmd-c=copy\n[colors]\nforeground = #fff\n";
+        let input = "theme = moonterm\nkeybind = cmd-c=copy\n[colors]\nforeground = #fff\n";
         let output = replace_keybind_lines(input, &["cmd-p=toggle_command_palette".to_string()]);
         assert!(output.contains("keybind = cmd-p=toggle_command_palette"));
         assert!(output.contains("[colors]\nforeground = #fff\n"));
@@ -421,7 +421,7 @@ mod tests {
 
     #[test]
     fn apply_color_updates_preserves_other_color_lines() {
-        let input = "theme = termy\n[colors]\nforeground = #111111\nred = #222222\n";
+        let input = "theme = moonterm\n[colors]\nforeground = #111111\nred = #222222\n";
         let output = apply_color_updates(
             input,
             &[ColorSettingUpdate {
@@ -435,7 +435,7 @@ mod tests {
 
     #[test]
     fn apply_color_updates_handles_duplicate_colors_sections() {
-        let input = "theme = termy\n[colors]\nforeground = #111111\n[colors]\nred = #222222\n";
+        let input = "theme = moonterm\n[colors]\nforeground = #111111\n[colors]\nred = #222222\n";
         let output = apply_color_updates(
             input,
             &[ColorSettingUpdate {

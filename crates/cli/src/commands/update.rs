@@ -1,4 +1,4 @@
-use termy_core::release_core::{UpdateCheck, check_for_updates};
+use moonterm_core::release_core::{UpdateCheck, check_for_updates};
 
 const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -18,7 +18,7 @@ pub fn run() {
             println!();
             println!("Download at: {}", release.release_url);
             println!();
-            println!("Or update via the Termy app: Command Palette > Check for Updates");
+            println!("Or update via the MoonTerm app: Command Palette > Check for Updates");
         }
         Err(error) => {
             eprintln!("Failed to check for updates: {error}");

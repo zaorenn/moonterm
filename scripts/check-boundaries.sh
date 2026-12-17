@@ -117,23 +117,23 @@ while IFS= read -r manifest; do
   require_crate_readme_metadata "$crate_dir"
 done < <(find crates -mindepth 2 -maxdepth 2 -name Cargo.toml | sort)
 
-# The @termysh/pty addon ships only termy_core's PTY layer.
-check_forbidden_all_target_deps termy_pty 'gpui(-kit|-pre)?' keyring ureq fontdb termy
+# The @moonterm/pty addon ships only moonterm_core's PTY layer.
+check_forbidden_all_target_deps moonterm_pty 'gpui(-kit|-pre)?' keyring ureq fontdb moonterm
 
-# libtermy_engine is the engine alone: no PTY transport, config, keyring,
+# libmoonterm_engine is the engine alone: no PTY transport, config, keyring,
 # fonts, network, plugins or multiplexer.
-check_forbidden_all_target_deps termy_engine_ffi 'gpui(-kit|-pre)?' keyring ureq fontdb flume polling dirs uuid termy
+check_forbidden_all_target_deps moonterm_engine_ffi 'gpui(-kit|-pre)?' keyring ureq fontdb flume polling dirs uuid moonterm
 
 require_pattern './scripts/build-dmg-signed\.sh' \
   ".github/workflows/release.yml" \
   "release workflow must call scripts/build-dmg-signed.sh"
-require_pattern 'dist/Termy-\$\{\{ env.VERSION \}\}-macos-\$\{\{ matrix.arch \}\}-signed\.dmg' \
+require_pattern 'dist/MoonTerm-\$\{\{ env.VERSION \}\}-macos-\$\{\{ matrix.arch \}\}-signed\.dmg' \
   ".github/workflows/release.yml" \
   "release workflow must upload the documented signed macOS DMG path"
 require_pattern 'types: \[released\]' \
   ".github/workflows/finalize-stable-release.yml" \
   "stable release finalization must run for initial stable releases and prerelease promotions"
-require_pattern 'Termy-\$\{tag\}-linux-x86_64\.tar\.gz' \
+require_pattern 'MoonTerm-\$\{tag\}-linux-x86_64\.tar\.gz' \
   ".github/workflows/finalize-stable-release.yml" \
   "stable release finalization must wait for the AUR source asset"
 require_pattern 'createWorkflowDispatch' \
@@ -152,7 +152,7 @@ forbid_pattern 'WebView2|MicrosoftEdgeWebView2' \
   "scripts/build-setup.ps1" \
   "Windows setup must not bootstrap a browser runtime"
 forbid_pattern 'WebView2|MicrosoftEdgeWebView2' \
-  "scripts/installer/termy.iss" \
+  "scripts/installer/moonterm.iss" \
   "Windows installer must not package a browser runtime"
 forbid_pattern 'webkit2gtk|GDK_BACKEND' \
   "scripts/build-linux.sh" \
@@ -166,32 +166,32 @@ require_pattern 'pkg-config' \
 require_pattern 'pkg-config' \
   ".github/workflows/release.yml" \
   "release workflow must install pkg-config for Linux desktop builds"
-require_path "scripts/file-manager/termy-open-tab.desktop"
-require_path "scripts/file-manager/termy-open-tab.nemo_action"
+require_path "scripts/file-manager/moonterm-open-tab.desktop"
+require_path "scripts/file-manager/moonterm-open-tab.nemo_action"
 require_path "scripts/file-manager/nautilus-open-tab.sh"
 require_path "scripts/file-manager/macos/Info.plist"
 require_path "scripts/file-manager/macos/document.wflow"
-require_pattern 'TermyOpenTab' \
-  "scripts/installer/termy.iss" \
-  "Windows installer must register the Explorer Open new Termy tab here verb"
-require_pattern 'Open new Termy tab here' \
-  "scripts/installer/termy.iss" \
-  "Windows installer Explorer verb must use the Open new Termy tab here label"
+require_pattern 'MoonTermOpenTab' \
+  "scripts/installer/moonterm.iss" \
+  "Windows installer must register the Explorer Open new MoonTerm tab here verb"
+require_pattern 'Open new MoonTerm tab here' \
+  "scripts/installer/moonterm.iss" \
+  "Windows installer Explorer verb must use the Open new MoonTerm tab here label"
 require_pattern '--working-directory ""%V\\\.""' \
-  "scripts/installer/termy.iss" \
+  "scripts/installer/moonterm.iss" \
   "Windows installer Explorer verb must pass the selected folder as --working-directory"
-require_pattern 'MimeType=inode/directory;x-scheme-handler/termy;' \
-  "scripts/aur/termy.desktop" \
-  "Linux desktop file must advertise directory and termy:// handlers"
+require_pattern 'MimeType=inode/directory;x-scheme-handler/moonterm;' \
+  "scripts/aur/moonterm.desktop" \
+  "Linux desktop file must advertise directory and moonterm:// handlers"
 require_pattern 'Actions=open-tab-here' \
-  "scripts/aur/termy.desktop" \
-  "Linux desktop file must expose the Open new Termy tab here action"
-require_pattern 'Name=Open new Termy tab here' \
-  "scripts/aur/termy.desktop" \
-  "Linux desktop action must use the Open new Termy tab here label"
+  "scripts/aur/moonterm.desktop" \
+  "Linux desktop file must expose the Open new MoonTerm tab here action"
+require_pattern 'Name=Open new MoonTerm tab here' \
+  "scripts/aur/moonterm.desktop" \
+  "Linux desktop action must use the Open new MoonTerm tab here label"
 require_pattern 'install_linux_file_manager_share' \
   "scripts/build-linux.sh" \
-  "Linux packages must install file-manager Open new Termy tab here entries"
+  "Linux packages must install file-manager Open new MoonTerm tab here entries"
 require_pattern 'scripts/aur/\$\{APP_NAME_LOWER\}\.desktop' \
   "scripts/build-linux.sh" \
   "Linux AppImage packaging must use the shared desktop file"
@@ -207,47 +207,47 @@ require_pattern 'NSBluetoothAlwaysUsageDescription' \
 require_pattern 'NSMicrophoneUsageDescription' \
   "scripts/build-dmg.sh" \
   "macOS DMG packaging must declare microphone usage permission"
-require_path "scripts/macos/termy.entitlements"
+require_path "scripts/macos/moonterm.entitlements"
 require_pattern 'com\.apple\.security\.device\.audio-input' \
-  "scripts/macos/termy.entitlements" \
+  "scripts/macos/moonterm.entitlements" \
   "macOS entitlements must allow audio input for microphone access under Hardened Runtime"
-require_pattern 'scripts/macos/termy\.entitlements' \
+require_pattern 'scripts/macos/moonterm\.entitlements' \
   "scripts/build-dmg.sh" \
   "macOS DMG packaging must wire up the default macOS entitlements plist"
 require_pattern 'public.folder' \
   "scripts/build-dmg.sh" \
   "macOS DMG packaging must declare public.folder document support"
-require_pattern 'Open new Termy tab here' \
+require_pattern 'Open new MoonTerm tab here' \
   "scripts/build-dmg.sh" \
-  "macOS DMG packaging must install the Finder Open new Termy tab here service"
+  "macOS DMG packaging must install the Finder Open new MoonTerm tab here service"
 require_pattern './scripts/check-platform-builds\.sh --native' \
   ".github/workflows/architecture-checks.yml" \
   "architecture checks must run the shared native platform verifier"
-require_pattern 'cargo check -p termy -p termy_cli' \
+require_pattern 'cargo check -p moonterm -p moonterm_cli' \
   "scripts/check-platform-builds.sh" \
   "platform verifier must check desktop and CLI crates"
-require_pattern 'TERMY_CHECK_XWIN_MSVC' \
+require_pattern 'MOONTERM_CHECK_XWIN_MSVC' \
   "scripts/check-platform-builds.sh" \
   "platform verifier must expose an opt-in Windows MSVC cross-check"
 require_pattern 'cargo xwin check --cross-compiler clang' \
   "scripts/check-platform-builds.sh" \
   "platform verifier must use the working cargo-xwin clang backend for MSVC checks"
-require_pattern 'cp "\$BINARY_PATH" "\$STAGING_DIR/\$APP_NAME_LOWER/termy-bin"' \
+require_pattern 'cp "\$BINARY_PATH" "\$STAGING_DIR/\$APP_NAME_LOWER/moonterm-bin"' \
   "scripts/build-linux.sh" \
-  "Linux tarballs must ship the real GUI binary as termy-bin behind the launcher"
-require_pattern 'TERMY_LINUX_BACKEND:-x11' \
+  "Linux tarballs must ship the real GUI binary as moonterm-bin behind the launcher"
+require_pattern 'MOONTERM_LINUX_BACKEND:-x11' \
   "scripts/build-linux.sh" \
   "Linux release launchers must prefer X11/XWayland for native window decorations"
-require_pattern 'TERMY_LINUX_BACKEND:-x11' \
+require_pattern 'MOONTERM_LINUX_BACKEND:-x11' \
   "scripts/install-linux.sh" \
   "Linux installer launchers must preserve the release backend policy"
-require_pattern 'rm -f "\$INSTALL_DIR/termy" "\$INSTALL_DIR/termy-bin" "\$INSTALL_DIR/termy-cli"' \
+require_pattern 'rm -f "\$INSTALL_DIR/moonterm" "\$INSTALL_DIR/moonterm-bin" "\$INSTALL_DIR/moonterm-cli"' \
   "scripts/build-linux.sh" \
   "Linux tarball installer must unlink existing install targets before writing replacements"
-require_pattern 'rm -f "\$INSTALL_DIR/termy" "\$INSTALL_DIR/termy-bin" "\$INSTALL_DIR/termy-cli"' \
+require_pattern 'rm -f "\$INSTALL_DIR/moonterm" "\$INSTALL_DIR/moonterm-bin" "\$INSTALL_DIR/moonterm-cli"' \
   "scripts/install-linux.sh" \
   "Linux install helper must unlink existing install targets before writing replacements"
-require_pattern 'cp "\$CLI_BINARY_PATH" "\$INSTALL_DIR/termy-cli"' \
+require_pattern 'cp "\$CLI_BINARY_PATH" "\$INSTALL_DIR/moonterm-cli"' \
   "scripts/install-linux.sh" \
   "Linux install helper must install the CLI sibling needed by desktop delegation"
 require_pattern '\|\| true' \
@@ -261,7 +261,7 @@ require_pattern 'grep -Ev.*x86_64.*aarch64' \
   "Linux install helper generic fallback must not install an asset for the wrong architecture"
 require_pattern 'file-manager' \
   "scripts/install-linux.sh" \
-  "Linux install helper must install file-manager Open new Termy tab here entries"
+  "Linux install helper must install file-manager Open new MoonTerm tab here entries"
 # Check the entire workspace, including optional, platform and test dependencies.
 # Capture first: with pipefail, an early rg -q match can SIGPIPE cargo and hide
 # a forbidden dependency by making the pipeline fail.
@@ -270,15 +270,15 @@ if rg -q '^alacritty(_[[:alnum:]_]+)? v' <<< "$workspace_dependencies"; then
   echo "Boundary check failed: the workspace must not depend on Alacritty" >&2
   exit 1
 fi
-check_forbidden_all_target_deps termy_core 'gpui(-kit|-pre)?' termy
-check_forbidden_all_target_deps termy_cli 'gpui(-kit|-pre)?' termy
-forbid_pattern 'termy_core::|crate::(multiplexer|ffi|runtime|config_core|plugin_runtime)|alacritty_terminal' \
+check_forbidden_all_target_deps moonterm_core 'gpui(-kit|-pre)?' moonterm
+check_forbidden_all_target_deps moonterm_cli 'gpui(-kit|-pre)?' moonterm
+forbid_pattern 'moonterm_core::|crate::(multiplexer|ffi|runtime|config_core|plugin_runtime)|alacritty_terminal' \
   "crates/core/src/terminal_engine" \
   "the custom terminal engine must remain independent of host modules and external engines"
 forbid_pattern 'crate::(config_core|runtime|multiplexer)|gpui(_kit)?::' \
   "crates/core/src/command_core" \
   "the command catalog must remain independent of configuration and runtime"
-forbid_pattern 'termy_core::|crate::(terminal_view|settings_view|terminal_ui)' \
+forbid_pattern 'moonterm_core::|crate::(terminal_view|settings_view|terminal_ui)' \
   "crates/desktop_app/src/design_system" \
   "the design system must remain presentation-only"
 
@@ -288,9 +288,9 @@ require_issue_url_for_pattern \
   "clippy::cognitive_complexity allows must link a tracking issue on the same line"
 require_ignored_test_budget
 
-cargo run -p termy_cli --bin xtask -- generate-keybindings-doc --check
-cargo run -p termy_cli --bin xtask -- generate-config-doc --check
-cargo run -p termy_cli --bin xtask -- check-dependency-policy
+cargo run -p moonterm_cli --bin xtask -- generate-keybindings-doc --check
+cargo run -p moonterm_cli --bin xtask -- generate-config-doc --check
+cargo run -p moonterm_cli --bin xtask -- check-dependency-policy
 
 "$(dirname "${BASH_SOURCE[0]}")/check-file-sizes.sh"
 

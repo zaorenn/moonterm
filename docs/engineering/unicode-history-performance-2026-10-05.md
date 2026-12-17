@@ -30,8 +30,8 @@ and C ABI. It changes text storage/rendering and adds native presentation probes
 Run on a visible macOS desktop with Xcode's `xctrace` available:
 
 ```sh
-cargo run --release -p termy_cli --bin xtask -- benchmark-record \
-  --target termy:/absolute/path/to/termy \
+cargo run --release -p moonterm_cli --bin xtask -- benchmark-record \
+  --target moonterm:/absolute/path/to/moonterm \
   --output /absolute/path/to/new-report-directory \
   --duration-secs 8
 ```
@@ -39,7 +39,7 @@ cargo run --release -p termy_cli --bin xtask -- benchmark-record \
 The default scenarios are `cjk-scroll`, `heavy-tui`, `resize`, and `graphics`.
 Use repeated `--scenario` arguments to select a subset. Resize changes the native
 window bounds while output continues; graphics uploads and moves a Kitty image.
-Benchmark mode owns an isolated window, so an installed Termy instance can remain
+Benchmark mode owns an isolated window, so an installed MoonTerm instance can remain
 open. The command refuses an existing output directory.
 
 `presentation.json` contains application CPU/memory/callback metrics separately from

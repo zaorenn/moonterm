@@ -1,6 +1,6 @@
 //! C ABI over the multiplexer client, so embedders keep terminals alive in a
 //! session host: programs outlive the app, and relaunching attaches again.
-//! A terminal created or attached here is an ordinary `TermyFfiTerminal`;
+//! A terminal created or attached here is an ordinary `MoonTermFfiTerminal`;
 //! every terminal function works on it.
 
 use super::*;
@@ -12,43 +12,43 @@ use crate::multiplexer::{
 /// A connection to one session host. Calls block on the host, so hosts should
 /// make them off their UI thread; one handle may be used from one thread at a
 /// time.
-pub struct TermyFfiMultiplexer {
+pub struct MoonTermFfiMultiplexer {
     client: SessionClient,
 }
 
-pub(super) fn status_for(error: &anyhow::Error) -> TermyFfiStatus {
+pub(super) fn status_for(error: &anyhow::Error) -> MoonTermFfiStatus {
     if is_version_mismatch(error) {
-        TermyFfiStatus::VersionMismatch
+        MoonTermFfiStatus::VersionMismatch
     } else if is_host_unavailable(error) {
-        TermyFfiStatus::HostUnavailable
+        MoonTermFfiStatus::HostUnavailable
     } else if is_missing_pane(error) || is_exited_pane(error) {
-        TermyFfiStatus::NotFound
+        MoonTermFfiStatus::NotFound
     } else {
         log::warn!("multiplexer request failed: {error:#}");
-        TermyFfiStatus::WriteFailed
+        MoonTermFfiStatus::WriteFailed
     }
 }
 
 /// Connecting fails for reasons beyond a missing host too, such as a session
 /// directory that isn't private; all of them mean no host to use.
-fn connect_status_for(error: &anyhow::Error) -> TermyFfiStatus {
+fn connect_status_for(error: &anyhow::Error) -> MoonTermFfiStatus {
     match status_for(error) {
-        TermyFfiStatus::VersionMismatch => TermyFfiStatus::VersionMismatch,
-        _ => TermyFfiStatus::HostUnavailable,
+        MoonTermFfiStatus::VersionMismatch => MoonTermFfiStatus::VersionMismatch,
+        _ => MoonTermFfiStatus::HostUnavailable,
     }
 }
 
 /// A terminal handle with a wake channel, around a pane view.
 fn attached_terminal(
     attach: impl FnOnce(crate::TerminalWakeupNotifier) -> anyhow::Result<Terminal>,
-) -> Result<TermyFfiTerminal, TermyFfiStatus> {
+) -> Result<MoonTermFfiTerminal, MoonTermFfiStatus> {
     let (wakeups_tx, wakeups_rx) = bounded(1);
     let sender = wakeups_tx.clone();
     let notifier = crate::TerminalWakeupNotifier::new(move || {
         let _ = sender.try_send(());
     });
     let terminal = attach(notifier).map_err(|error| status_for(&error))?;
-    Ok(TermyFfiTerminal {
+    Ok(MoonTermFfiTerminal {
         terminal,
         wakeups_tx: Some(wakeups_tx),
         wakeups_rx: Some(wakeups_rx),
@@ -57,25 +57,25 @@ fn attached_terminal(
 }
 
 /// Connect to the session host in `root`, starting one with `host_executable`
-/// (the `termy-session-host` binary) when none runs. An empty `root` uses the
-/// directory Termy and `termy mux` share. Starting a host can take seconds.
+/// (the `moonterm-session-host` binary) when none runs. An empty `root` uses the
+/// directory MoonTerm and `moonterm mux` share. Starting a host can take seconds.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_connect(
+pub unsafe extern "C" fn moonterm_multiplexer_connect(
     root_ptr: *const u8,
     root_len: usize,
     host_executable_ptr: *const u8,
     host_executable_len: usize,
-    out_multiplexer: *mut *mut TermyFfiMultiplexer,
-) -> TermyFfiStatus {
+    out_multiplexer: *mut *mut MoonTermFfiMultiplexer,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if out_multiplexer.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let root = match unsafe { optional_utf8(root_ptr, root_len) } {
             Ok(Some(root)) if !root.is_empty() => PathBuf::from(root),
             Ok(_) => match default_root() {
                 Some(root) => root,
-                None => return TermyFfiStatus::HostUnavailable,
+                None => return MoonTermFfiStatus::HostUnavailable,
             },
             Err(status) => return status,
         };
@@ -86,9 +86,9 @@ pub unsafe extern "C" fn termy_multiplexer_connect(
         match connect_or_start(&root, &executable) {
             Ok(client) => {
                 unsafe {
-                    *out_multiplexer = Box::into_raw(Box::new(TermyFfiMultiplexer { client }));
+                    *out_multiplexer = Box::into_raw(Box::new(MoonTermFfiMultiplexer { client }));
                 };
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
             Err(error) => connect_status_for(&error),
         }
@@ -96,37 +96,37 @@ pub unsafe extern "C" fn termy_multiplexer_connect(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_free(
-    multiplexer: *mut TermyFfiMultiplexer,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_multiplexer_free(
+    multiplexer: *mut MoonTermFfiMultiplexer,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if multiplexer.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         drop(unsafe { Box::from_raw(multiplexer) });
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// Start a pane in the host and attach a terminal to it. Options work as for
-/// `termy_terminal_new_with_options`; the working directory is resolved here
+/// `moonterm_terminal_new_with_options`; the working directory is resolved here
 /// and sent absolute. `out_pane_id` receives the pane's ID (free it with
-/// `termy_buffer_free`); keep it to attach again after a relaunch.
+/// `moonterm_buffer_free`); keep it to attach again after a relaunch.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_create_terminal(
-    multiplexer: *const TermyFfiMultiplexer,
-    size: TermyFfiSize,
-    options: *const TermyFfiTerminalOptions,
-    out_pane_id: *mut TermyFfiBytes,
-    out_terminal: *mut *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_multiplexer_create_terminal(
+    multiplexer: *const MoonTermFfiMultiplexer,
+    size: MoonTermFfiSize,
+    options: *const MoonTermFfiTerminalOptions,
+    out_pane_id: *mut MoonTermFfiBytes,
+    out_terminal: *mut *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if multiplexer.is_null()
             || options.is_null()
             || out_pane_id.is_null()
             || out_terminal.is_null()
         {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let client = unsafe { &(*multiplexer).client };
         let options = unsafe { *options };
@@ -179,22 +179,22 @@ pub unsafe extern "C" fn termy_multiplexer_create_terminal(
             *out_pane_id = ffi_bytes_from_string(pane_id.unwrap_or_default());
             *out_terminal = Box::into_raw(Box::new(terminal));
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// Attach a terminal to a running pane, such as one created before the app
-/// last quit. Fails with `TERMY_FFI_NOT_FOUND` for a pane that is gone.
+/// last quit. Fails with `MOONTERM_FFI_NOT_FOUND` for a pane that is gone.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_attach_terminal(
-    multiplexer: *const TermyFfiMultiplexer,
+pub unsafe extern "C" fn moonterm_multiplexer_attach_terminal(
+    multiplexer: *const MoonTermFfiMultiplexer,
     pane_id_ptr: *const u8,
     pane_id_len: usize,
-    out_terminal: *mut *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+    out_terminal: *mut *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if multiplexer.is_null() || out_terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let client = unsafe { &(*multiplexer).client };
         let id = match unsafe { required_utf8(pane_id_ptr, pane_id_len) } {
@@ -204,7 +204,7 @@ pub unsafe extern "C" fn termy_multiplexer_attach_terminal(
         match attached_terminal(|notifier| client.attach(id, Some(notifier))) {
             Ok(terminal) => {
                 unsafe { *out_terminal = Box::into_raw(Box::new(terminal)) };
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
             Err(status) => status,
         }
@@ -213,15 +213,15 @@ pub unsafe extern "C" fn termy_multiplexer_attach_terminal(
 
 /// The host's panes as a JSON array of objects with `id`, `child_pid`,
 /// `title`, `working_directory`, `exited` and `shell`. Free with
-/// `termy_buffer_free`.
+/// `moonterm_buffer_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_list_json(
-    multiplexer: *const TermyFfiMultiplexer,
-    out_json: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_multiplexer_list_json(
+    multiplexer: *const MoonTermFfiMultiplexer,
+    out_json: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if multiplexer.is_null() || out_json.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let panes = match unsafe { (*multiplexer).client.list() } {
             Ok(panes) => panes,
@@ -230,9 +230,9 @@ pub unsafe extern "C" fn termy_multiplexer_list_json(
         match serde_json::to_vec(&panes) {
             Ok(json) => {
                 unsafe { *out_json = ffi_bytes_from_vec(json) };
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
-            Err(_) => TermyFfiStatus::SerializeFailed,
+            Err(_) => MoonTermFfiStatus::SerializeFailed,
         }
     })
 }
@@ -240,21 +240,21 @@ pub unsafe extern "C" fn termy_multiplexer_list_json(
 /// End a pane's program and remove the pane. Detaching only, so the program
 /// keeps running, is freeing the terminal handle instead.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_close(
-    multiplexer: *const TermyFfiMultiplexer,
+pub unsafe extern "C" fn moonterm_multiplexer_close(
+    multiplexer: *const MoonTermFfiMultiplexer,
     pane_id_ptr: *const u8,
     pane_id_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if multiplexer.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let id = match unsafe { required_utf8(pane_id_ptr, pane_id_len) } {
             Ok(id) => id,
             Err(status) => return status,
         };
         match unsafe { (*multiplexer).client.close(id) } {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(error) => status_for(&error),
         }
     })
@@ -262,15 +262,15 @@ pub unsafe extern "C" fn termy_multiplexer_close(
 
 /// End every pane and stop the host.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_shutdown(
-    multiplexer: *const TermyFfiMultiplexer,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_multiplexer_shutdown(
+    multiplexer: *const MoonTermFfiMultiplexer,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if multiplexer.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         match unsafe { (*multiplexer).client.shutdown() } {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(error) => status_for(&error),
         }
     })
@@ -280,10 +280,10 @@ pub unsafe extern "C" fn termy_multiplexer_shutdown(
 // Shared layout
 // ---------------------------------------------------------------------------
 //
-// The host owns the window, workspace, tab and split layout that Termy and
-// `termy mux` share. Embedders read and write it as a plain tree of pane IDs
-// (`AppLayout`), and libtermy keeps the stored form (cell rectangles and the
-// persisted split tree) in step, so `termy mux split`, `tab`, `window` and
+// The host owns the window, workspace, tab and split layout that MoonTerm and
+// `moonterm mux` share. Embedders read and write it as a plain tree of pane IDs
+// (`AppLayout`), and libmoonterm keeps the stored form (cell rectangles and the
+// persisted split tree) in step, so `moonterm mux split`, `tab`, `window` and
 // `layout` work on an embedder's panes too.
 
 use crate::session_model::{
@@ -619,57 +619,57 @@ impl AppLayout {
 /// ID to zoom steps), its size as `cols` and `rows`, and a split `tree`: a
 /// leaf is `{"leaf": "<pane ID>"}`, a split `{"axis": "horizontal" (side by
 /// side) or "vertical", "ratio", "first", "second"}`. Free with
-/// `termy_buffer_free`.
+/// `moonterm_buffer_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_layout_json(
-    multiplexer: *const TermyFfiMultiplexer,
-    out_json: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_multiplexer_layout_json(
+    multiplexer: *const MoonTermFfiMultiplexer,
+    out_json: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if multiplexer.is_null() || out_json.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let (revision, json) = match unsafe { (*multiplexer).client.layout_revision() } {
             Ok(layout) => layout,
             Err(error) => return status_for(&error),
         };
         let Ok(stored) = StoredMultiplexer::parse(json.as_deref()) else {
-            return TermyFfiStatus::WriteFailed;
+            return MoonTermFfiStatus::WriteFailed;
         };
         match serde_json::to_vec(&AppLayout::from_stored(&stored, revision)) {
             Ok(json) => {
                 unsafe { *out_json = ffi_bytes_from_vec(json) };
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
-            Err(_) => TermyFfiStatus::SerializeFailed,
+            Err(_) => MoonTermFfiStatus::SerializeFailed,
         }
     })
 }
 
-/// Replaces the shared layout with `json` (as `termy_multiplexer_layout_json`
+/// Replaces the shared layout with `json` (as `moonterm_multiplexer_layout_json`
 /// writes it) if it is still at `expected_revision`. `out_updated` says
 /// whether it was written; `out_revision` is the layout's revision after the
 /// call, the new one or the newer one another client wrote, which the caller
 /// should read and apply before writing again.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_set_layout_json(
-    multiplexer: *const TermyFfiMultiplexer,
+pub unsafe extern "C" fn moonterm_multiplexer_set_layout_json(
+    multiplexer: *const MoonTermFfiMultiplexer,
     json_ptr: *const u8,
     json_len: usize,
     expected_revision: u64,
     out_revision: *mut u64,
     out_updated: *mut bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if multiplexer.is_null() || out_revision.is_null() || out_updated.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let json = match unsafe { required_utf8(json_ptr, json_len) } {
             Ok(json) => json,
             Err(status) => return status,
         };
         let Ok(app) = serde_json::from_str::<AppLayout>(json) else {
-            return TermyFfiStatus::InvalidArgument;
+            return MoonTermFfiStatus::InvalidArgument;
         };
         let client = unsafe { &(*multiplexer).client };
         let (revision, current) = match client.layout_revision() {
@@ -681,24 +681,24 @@ pub unsafe extern "C" fn termy_multiplexer_set_layout_json(
             *out_revision = revision;
         }
         if revision != expected_revision {
-            return TermyFfiStatus::Ok;
+            return MoonTermFfiStatus::Ok;
         }
         let Ok(previous) = StoredMultiplexer::parse(current.as_deref()) else {
-            return TermyFfiStatus::WriteFailed;
+            return MoonTermFfiStatus::WriteFailed;
         };
         let stored = match app.to_stored(&previous) {
             Ok(stored) => stored,
             Err(error) => {
                 log::warn!("rejected app layout: {error}");
-                return TermyFfiStatus::InvalidArgument;
+                return MoonTermFfiStatus::InvalidArgument;
             }
         };
         if stored == previous {
             unsafe { *out_updated = true };
-            return TermyFfiStatus::Ok;
+            return MoonTermFfiStatus::Ok;
         }
         let Ok(replacement) = serde_json::to_string(&stored) else {
-            return TermyFfiStatus::SerializeFailed;
+            return MoonTermFfiStatus::SerializeFailed;
         };
         match client.compare_and_set_layout(expected_revision, replacement) {
             Ok(Some(revision)) => {
@@ -706,13 +706,13 @@ pub unsafe extern "C" fn termy_multiplexer_set_layout_json(
                     *out_updated = true;
                     *out_revision = revision;
                 }
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
             Ok(None) => {
                 if let Ok((revision, _)) = client.layout_revision() {
                     unsafe { *out_revision = revision };
                 }
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
             Err(error) => status_for(&error),
         }
@@ -721,10 +721,10 @@ pub unsafe extern "C" fn termy_multiplexer_set_layout_json(
 
 /// Called on a background thread with each new layout revision, the current
 /// one first; `u64::MAX` when the watch ended because the host went away.
-pub type TermyFfiLayoutChangedCallback = unsafe extern "C" fn(context: *mut c_void, revision: u64);
+pub type MoonTermFfiLayoutChangedCallback = unsafe extern "C" fn(context: *mut c_void, revision: u64);
 
 /// A running layout watch; free it to stop.
-pub struct TermyFfiLayoutWatch {
+pub struct MoonTermFfiLayoutWatch {
     close: Box<dyn Fn() + Send + Sync>,
     /// Set when the watch is freed; the thread calls back no more after it.
     stopped: std::sync::Arc<std::sync::atomic::AtomicBool>,
@@ -735,15 +735,15 @@ pub struct TermyFfiLayoutWatch {
 /// then once with `u64::MAX`, unless the watch was freed meanwhile.
 fn spawn_layout_watch_thread(
     mut next: impl FnMut() -> Option<u64> + Send + 'static,
-    callback: TermyFfiLayoutChangedCallback,
-    context: TermyFfiUserData,
+    callback: MoonTermFfiLayoutChangedCallback,
+    context: MoonTermFfiUserData,
     stopped: std::sync::Arc<std::sync::atomic::AtomicBool>,
 ) -> std::io::Result<std::thread::JoinHandle<()>> {
     // The pointer crosses to the watch thread; the caller keeps it valid
     // until the watch is freed.
     let context = context as usize;
     std::thread::Builder::new()
-        .name("termy-layout-watch".into())
+        .name("moonterm-layout-watch".into())
         .spawn(move || {
             let live = || !stopped.load(std::sync::atomic::Ordering::Acquire);
             while let Some(revision) = next() {
@@ -761,18 +761,18 @@ fn spawn_layout_watch_thread(
 /// Calls `callback` with `context` whenever the shared layout changes, from
 /// a thread of its own, until the watch is freed.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_multiplexer_watch_layout(
-    multiplexer: *const TermyFfiMultiplexer,
-    callback: Option<TermyFfiLayoutChangedCallback>,
-    context: TermyFfiUserData,
-    out_watch: *mut *mut TermyFfiLayoutWatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_multiplexer_watch_layout(
+    multiplexer: *const MoonTermFfiMultiplexer,
+    callback: Option<MoonTermFfiLayoutChangedCallback>,
+    context: MoonTermFfiUserData,
+    out_watch: *mut *mut MoonTermFfiLayoutWatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         let Some(callback) = callback else {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         };
         if multiplexer.is_null() || out_watch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let mut watch = match unsafe { (*multiplexer).client.watch_layout() } {
             Ok(watch) => watch,
@@ -789,15 +789,15 @@ pub unsafe extern "C" fn termy_multiplexer_watch_layout(
             context,
             std::sync::Arc::clone(&stopped),
         ) else {
-            return TermyFfiStatus::WriteFailed;
+            return MoonTermFfiStatus::WriteFailed;
         };
-        let watch = TermyFfiLayoutWatch {
+        let watch = MoonTermFfiLayoutWatch {
             close: Box::new(close),
             stopped,
             thread: Some(thread),
         };
         unsafe { *out_watch = Box::into_raw(Box::new(watch)) };
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -806,12 +806,12 @@ pub unsafe extern "C" fn termy_multiplexer_watch_layout(
 /// allowed: the thread then ends once the callback returns, without calling
 /// back again.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_layout_watch_free(
-    watch: *mut TermyFfiLayoutWatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_layout_watch_free(
+    watch: *mut MoonTermFfiLayoutWatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if watch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let mut watch = unsafe { Box::from_raw(watch) };
         watch
@@ -823,7 +823,7 @@ pub unsafe extern "C" fn termy_layout_watch_free(
         {
             let _ = thread.join();
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -876,7 +876,7 @@ mod layout_tests {
         assert_eq!(stored_tab.active_pane, 1);
         assert_eq!(stored_tab.panes[1].zoom_steps, 2);
         assert_eq!(stored_tab.panes[0].width + stored_tab.panes[1].width, 120);
-        // The stored form decodes the way the host and `termy mux` read it.
+        // The stored form decodes the way the host and `moonterm mux` read it.
         let json = serde_json::to_string(&stored).unwrap();
         let parsed = StoredMultiplexer::parse(Some(&json)).expect("host accepts it");
         let back = AppLayout::from_stored(&parsed, 7);
@@ -894,7 +894,7 @@ mod layout_tests {
 
     /// What a test watch's callback saw, and the watch it frees itself.
     struct WatchProbe {
-        watch: std::sync::Mutex<*mut TermyFfiLayoutWatch>,
+        watch: std::sync::Mutex<*mut MoonTermFfiLayoutWatch>,
         calls: std::sync::Mutex<Vec<u64>>,
         done: std::sync::mpsc::Sender<()>,
     }
@@ -905,8 +905,8 @@ mod layout_tests {
         let watch = std::mem::replace(&mut *probe.watch.lock().unwrap(), ptr::null_mut());
         if !watch.is_null() {
             assert_eq!(
-                unsafe { termy_layout_watch_free(watch) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_layout_watch_free(watch) },
+                MoonTermFfiStatus::Ok
             );
             let _ = probe.done.send(());
         }
@@ -935,7 +935,7 @@ mod layout_tests {
             std::sync::Arc::clone(&stopped),
         )
         .unwrap();
-        let watch = Box::into_raw(Box::new(TermyFfiLayoutWatch {
+        let watch = Box::into_raw(Box::new(MoonTermFfiLayoutWatch {
             close: Box::new(|| {}),
             stopped,
             thread: Some(thread),

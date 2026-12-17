@@ -3,7 +3,7 @@ use super::{
     inline_input_keybindings,
 };
 use std::collections::HashSet;
-use termy_core::command_core::{CommandCapabilities, CommandId};
+use moonterm_core::command_core::{CommandCapabilities, CommandId};
 
 #[test]
 fn command_catalog_contains_unique_actions() {

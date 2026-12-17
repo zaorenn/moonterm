@@ -75,17 +75,17 @@ impl SettingsWindow {
             }
             EditableField::ThemeMode => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "manual" | "off" | "fixed" => termy_core::config_core::AppearanceMode::Manual,
-                    "system" | "auto" | "sync" => termy_core::config_core::AppearanceMode::System,
+                    "manual" | "off" | "fixed" => moonterm_core::config_core::AppearanceMode::Manual,
+                    "system" | "auto" | "sync" => moonterm_core::config_core::AppearanceMode::System,
                     _ => return Err("Theme mode must be manual or system".to_string()),
                 };
                 self.config.theme_mode = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::AppearanceMode::Manual => "manual",
-                    termy_core::config_core::AppearanceMode::System => "system",
+                    moonterm_core::config_core::AppearanceMode::Manual => "manual",
+                    moonterm_core::config_core::AppearanceMode::System => "system",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::ThemeMode,
+                    moonterm_core::config_core::RootSettingId::ThemeMode,
                     canonical,
                 )
             }
@@ -94,7 +94,7 @@ impl SettingsWindow {
                     return Err("Light theme cannot be empty".to_string());
                 }
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::ThemeLight,
+                    moonterm_core::config_core::RootSettingId::ThemeLight,
                     value,
                 )?;
                 self.config.theme_light = value.to_string();
@@ -104,19 +104,19 @@ impl SettingsWindow {
                 if value.is_empty() {
                     return Err("Dark theme cannot be empty".to_string());
                 }
-                config::set_root_setting(termy_core::config_core::RootSettingId::ThemeDark, value)?;
+                config::set_root_setting(moonterm_core::config_core::RootSettingId::ThemeDark, value)?;
                 self.config.theme_dark = value.to_string();
                 Ok(())
             }
             EditableField::AppIcon => {
-                let parsed = termy_core::config_core::AppIcon::from_str(value)
+                let parsed = moonterm_core::config_core::AppIcon::from_str(value)
                     .ok_or_else(|| "App icon must be default or old".to_string())?;
                 let canonical = match parsed {
-                    termy_core::config_core::AppIcon::TermyDefault => "default",
-                    termy_core::config_core::AppIcon::TermyOld => "old",
+                    moonterm_core::config_core::AppIcon::MoonTermDefault => "default",
+                    moonterm_core::config_core::AppIcon::MoonTermOld => "old",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::AppIcon,
+                    moonterm_core::config_core::RootSettingId::AppIcon,
                     canonical,
                 )?;
                 self.config.app_icon = parsed;
@@ -143,7 +143,7 @@ impl SettingsWindow {
                 )
                 .ok_or_else(|| "Font family is not installed".to_string())?;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::FontFamily,
+                    moonterm_core::config_core::RootSettingId::FontFamily,
                     &value,
                 )?;
                 self.config.font_family = value;
@@ -159,7 +159,7 @@ impl SettingsWindow {
                 )
                 .ok_or_else(|| "UI font family is not installed".to_string())?;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::UiFontFamily,
+                    moonterm_core::config_core::RootSettingId::UiFontFamily,
                     &value,
                 )?;
                 self.config.ui_font_family = value;
@@ -174,7 +174,7 @@ impl SettingsWindow {
                 }
                 self.config.font_size = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::FontSize,
+                    moonterm_core::config_core::RootSettingId::FontSize,
                     &format!("{parsed}"),
                 )
             }
@@ -185,18 +185,18 @@ impl SettingsWindow {
                 if !parsed.is_finite() {
                     return Err("Line height must be finite".to_string());
                 }
-                if !(termy_core::config_core::MIN_LINE_HEIGHT
-                    ..=termy_core::config_core::MAX_LINE_HEIGHT)
+                if !(moonterm_core::config_core::MIN_LINE_HEIGHT
+                    ..=moonterm_core::config_core::MAX_LINE_HEIGHT)
                     .contains(&parsed)
                 {
                     return Err(format!(
                         "Line height must be between {} and {}",
-                        termy_core::config_core::MIN_LINE_HEIGHT,
-                        termy_core::config_core::MAX_LINE_HEIGHT
+                        moonterm_core::config_core::MIN_LINE_HEIGHT,
+                        moonterm_core::config_core::MAX_LINE_HEIGHT
                     ));
                 }
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::LineHeight,
+                    moonterm_core::config_core::RootSettingId::LineHeight,
                     &format_line_height(parsed),
                 )?;
                 self.config.line_height = parsed;
@@ -211,7 +211,7 @@ impl SettingsWindow {
                 }
                 self.config.padding_x = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::PaddingX,
+                    moonterm_core::config_core::RootSettingId::PaddingX,
                     &format!("{parsed}"),
                 )
             }
@@ -224,7 +224,7 @@ impl SettingsWindow {
                 }
                 self.config.padding_y = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::PaddingY,
+                    moonterm_core::config_core::RootSettingId::PaddingY,
                     &format!("{parsed}"),
                 )
             }
@@ -240,19 +240,19 @@ impl SettingsWindow {
         match field {
             EditableField::WindowsShell => {
                 let parsed = match value.trim().to_ascii_lowercase().as_str() {
-                    "auto" | "automatic" => termy_core::config_core::WindowsShell::Auto,
+                    "auto" | "automatic" => moonterm_core::config_core::WindowsShell::Auto,
                     "cmd" | "command_prompt" | "commandprompt" => {
-                        termy_core::config_core::WindowsShell::Cmd
+                        moonterm_core::config_core::WindowsShell::Cmd
                     }
                     "powershell" | "power_shell" | "windows_powershell" | "ps" => {
-                        termy_core::config_core::WindowsShell::PowerShell
+                        moonterm_core::config_core::WindowsShell::PowerShell
                     }
                     "pwsh" | "powershell_core" | "powershellcore" | "powershell_7"
                     | "powershell-7" | "powershell7" | "power_shell_7" | "power_shell_core" => {
-                        termy_core::config_core::WindowsShell::PowerShellCore
+                        moonterm_core::config_core::WindowsShell::PowerShellCore
                     }
                     "git_bash" | "gitbash" | "git-bash" | "bash" => {
-                        termy_core::config_core::WindowsShell::GitBash
+                        moonterm_core::config_core::WindowsShell::GitBash
                     }
                     _ => {
                         return Err(
@@ -263,24 +263,24 @@ impl SettingsWindow {
                 };
                 self.config.windows_shell = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::WindowsShell::Auto => "auto",
-                    termy_core::config_core::WindowsShell::Cmd => "cmd",
-                    termy_core::config_core::WindowsShell::PowerShell => "powershell",
-                    termy_core::config_core::WindowsShell::PowerShellCore => "pwsh",
-                    termy_core::config_core::WindowsShell::GitBash => "git_bash",
+                    moonterm_core::config_core::WindowsShell::Auto => "auto",
+                    moonterm_core::config_core::WindowsShell::Cmd => "cmd",
+                    moonterm_core::config_core::WindowsShell::PowerShell => "powershell",
+                    moonterm_core::config_core::WindowsShell::PowerShellCore => "pwsh",
+                    moonterm_core::config_core::WindowsShell::GitBash => "git_bash",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::WindowsShell,
+                    moonterm_core::config_core::RootSettingId::WindowsShell,
                     canonical,
                 )
             }
             EditableField::Shell => {
                 if value.is_empty() {
                     self.config.shell = None;
-                    config::set_root_setting(termy_core::config_core::RootSettingId::Shell, "none")
+                    config::set_root_setting(moonterm_core::config_core::RootSettingId::Shell, "none")
                 } else {
                     self.config.shell = Some(value.to_string());
-                    config::set_root_setting(termy_core::config_core::RootSettingId::Shell, value)
+                    config::set_root_setting(moonterm_core::config_core::RootSettingId::Shell, value)
                 }
             }
             EditableField::Term => {
@@ -288,30 +288,30 @@ impl SettingsWindow {
                     return Err("TERM cannot be empty".to_string());
                 }
                 self.config.term = value.to_string();
-                config::set_root_setting(termy_core::config_core::RootSettingId::Term, value)
+                config::set_root_setting(moonterm_core::config_core::RootSettingId::Term, value)
             }
             EditableField::Colorterm => {
                 if value.is_empty() {
                     self.config.colorterm = None;
                     config::set_root_setting(
-                        termy_core::config_core::RootSettingId::Colorterm,
+                        moonterm_core::config_core::RootSettingId::Colorterm,
                         "none",
                     )
                 } else {
                     self.config.colorterm = Some(value.to_string());
                     config::set_root_setting(
-                        termy_core::config_core::RootSettingId::Colorterm,
+                        moonterm_core::config_core::RootSettingId::Colorterm,
                         value,
                     )
                 }
             }
             EditableField::TermProgram => {
                 let parsed = value
-                    .parse::<termy_core::config_core::TermProgram>()
-                    .map_err(|()| "TERM_PROGRAM must be ghostty or termy".to_string())?;
+                    .parse::<moonterm_core::config_core::TermProgram>()
+                    .map_err(|()| "TERM_PROGRAM must be ghostty or moonterm".to_string())?;
                 self.config.term_program = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TermProgram,
+                    moonterm_core::config_core::RootSettingId::TermProgram,
                     parsed.as_str(),
                 )
             }
@@ -320,19 +320,19 @@ impl SettingsWindow {
                     return Err("tmux binary cannot be empty".to_string());
                 }
                 self.config.tmux_binary = value.to_string();
-                config::set_root_setting(termy_core::config_core::RootSettingId::TmuxBinary, value)
+                config::set_root_setting(moonterm_core::config_core::RootSettingId::TmuxBinary, value)
             }
             EditableField::TmuxCommandPrefix => {
                 if value.is_empty() {
                     self.config.tmux_command_prefix = None;
                     config::set_root_setting(
-                        termy_core::config_core::RootSettingId::TmuxCommandPrefix,
+                        moonterm_core::config_core::RootSettingId::TmuxCommandPrefix,
                         "none",
                     )
                 } else {
                     self.config.tmux_command_prefix = Some(value.to_string());
                     config::set_root_setting(
-                        termy_core::config_core::RootSettingId::TmuxCommandPrefix,
+                        moonterm_core::config_core::RootSettingId::TmuxCommandPrefix,
                         value,
                     )
                 }
@@ -344,7 +344,7 @@ impl SettingsWindow {
                     .min(100_000);
                 self.config.scrollback_history = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::ScrollbackHistory,
+                    moonterm_core::config_core::RootSettingId::ScrollbackHistory,
                     &parsed.to_string(),
                 )
             }
@@ -355,7 +355,7 @@ impl SettingsWindow {
                     .min(100_000);
                 self.config.inactive_tab_scrollback = Some(parsed);
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::InactiveTabScrollback,
+                    moonterm_core::config_core::RootSettingId::InactiveTabScrollback,
                     &parsed.to_string(),
                 )
             }
@@ -369,32 +369,32 @@ impl SettingsWindow {
                 let parsed = parsed.clamp(0.1, 1000.0);
                 self.config.mouse_scroll_multiplier = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::MouseScrollMultiplier,
+                    moonterm_core::config_core::RootSettingId::MouseScrollMultiplier,
                     &parsed.to_string(),
                 )
             }
             EditableField::CursorStyle => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "line" | "bar" | "beam" | "ibeam" => termy_core::config_core::CursorStyle::Line,
-                    "block" | "box" => termy_core::config_core::CursorStyle::Block,
+                    "line" | "bar" | "beam" | "ibeam" => moonterm_core::config_core::CursorStyle::Line,
+                    "block" | "box" => moonterm_core::config_core::CursorStyle::Block,
                     _ => return Err("Cursor style must be line or block".to_string()),
                 };
                 self.config.cursor_style = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::CursorStyle::Line => "line",
-                    termy_core::config_core::CursorStyle::Block => "block",
+                    moonterm_core::config_core::CursorStyle::Line => "line",
+                    moonterm_core::config_core::CursorStyle::Block => "block",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::CursorStyle,
+                    moonterm_core::config_core::RootSettingId::CursorStyle,
                     canonical,
                 )
             }
             EditableField::ScrollbarVisibility => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "off" => termy_core::config_core::TerminalScrollbarVisibility::Off,
-                    "always" => termy_core::config_core::TerminalScrollbarVisibility::Always,
+                    "off" => moonterm_core::config_core::TerminalScrollbarVisibility::Off,
+                    "always" => moonterm_core::config_core::TerminalScrollbarVisibility::Always,
                     "on_scroll" | "onscroll" => {
-                        termy_core::config_core::TerminalScrollbarVisibility::OnScroll
+                        moonterm_core::config_core::TerminalScrollbarVisibility::OnScroll
                     }
                     _ => {
                         return Err(
@@ -404,22 +404,22 @@ impl SettingsWindow {
                 };
                 self.config.terminal_scrollbar_visibility = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::TerminalScrollbarVisibility::Off => "off",
-                    termy_core::config_core::TerminalScrollbarVisibility::Always => "always",
-                    termy_core::config_core::TerminalScrollbarVisibility::OnScroll => "on_scroll",
+                    moonterm_core::config_core::TerminalScrollbarVisibility::Off => "off",
+                    moonterm_core::config_core::TerminalScrollbarVisibility::Always => "always",
+                    moonterm_core::config_core::TerminalScrollbarVisibility::OnScroll => "on_scroll",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::ScrollbarVisibility,
+                    moonterm_core::config_core::RootSettingId::ScrollbarVisibility,
                     canonical,
                 )
             }
             EditableField::ScrollbarStyle => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "neutral" => termy_core::config_core::TerminalScrollbarStyle::Neutral,
+                    "neutral" => moonterm_core::config_core::TerminalScrollbarStyle::Neutral,
                     "muted_theme" | "mutedtheme" => {
-                        termy_core::config_core::TerminalScrollbarStyle::MutedTheme
+                        moonterm_core::config_core::TerminalScrollbarStyle::MutedTheme
                     }
-                    "theme" => termy_core::config_core::TerminalScrollbarStyle::Theme,
+                    "theme" => moonterm_core::config_core::TerminalScrollbarStyle::Theme,
                     _ => {
                         return Err(
                             "Scrollbar style must be neutral, muted_theme, or theme".to_string()
@@ -428,36 +428,36 @@ impl SettingsWindow {
                 };
                 self.config.terminal_scrollbar_style = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::TerminalScrollbarStyle::Neutral => "neutral",
-                    termy_core::config_core::TerminalScrollbarStyle::MutedTheme => "muted_theme",
-                    termy_core::config_core::TerminalScrollbarStyle::Theme => "theme",
+                    moonterm_core::config_core::TerminalScrollbarStyle::Neutral => "neutral",
+                    moonterm_core::config_core::TerminalScrollbarStyle::MutedTheme => "muted_theme",
+                    moonterm_core::config_core::TerminalScrollbarStyle::Theme => "theme",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::ScrollbarStyle,
+                    moonterm_core::config_core::RootSettingId::ScrollbarStyle,
                     canonical,
                 )
             }
             EditableField::ClipboardRead => {
                 let parsed = value
-                    .parse::<termy_core::config_core::ClipboardReadPolicy>()
+                    .parse::<moonterm_core::config_core::ClipboardReadPolicy>()
                     .map_err(|()| {
                         "Clipboard read access must be ask, allow, or deny".to_string()
                     })?;
                 self.config.clipboard_read = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::ClipboardRead,
+                    moonterm_core::config_core::RootSettingId::ClipboardRead,
                     parsed.as_str(),
                 )
             }
             EditableField::PaneFocusEffect => {
                 let parsed =
                     match value.to_ascii_lowercase().as_str() {
-                        "off" => termy_core::config_core::PaneFocusEffect::Off,
+                        "off" => moonterm_core::config_core::PaneFocusEffect::Off,
                         "soft_spotlight" | "softspotlight" | "soft-spotlight" => {
-                            termy_core::config_core::PaneFocusEffect::SoftSpotlight
+                            moonterm_core::config_core::PaneFocusEffect::SoftSpotlight
                         }
-                        "cinematic" => termy_core::config_core::PaneFocusEffect::Cinematic,
-                        "minimal" => termy_core::config_core::PaneFocusEffect::Minimal,
+                        "cinematic" => moonterm_core::config_core::PaneFocusEffect::Cinematic,
+                        "minimal" => moonterm_core::config_core::PaneFocusEffect::Minimal,
                         _ => return Err(
                             "Pane focus effect must be off, soft_spotlight, cinematic, or minimal"
                                 .to_string(),
@@ -465,13 +465,13 @@ impl SettingsWindow {
                     };
                 self.config.pane_focus_effect = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::PaneFocusEffect::Off => "off",
-                    termy_core::config_core::PaneFocusEffect::SoftSpotlight => "soft_spotlight",
-                    termy_core::config_core::PaneFocusEffect::Cinematic => "cinematic",
-                    termy_core::config_core::PaneFocusEffect::Minimal => "minimal",
+                    moonterm_core::config_core::PaneFocusEffect::Off => "off",
+                    moonterm_core::config_core::PaneFocusEffect::SoftSpotlight => "soft_spotlight",
+                    moonterm_core::config_core::PaneFocusEffect::Cinematic => "cinematic",
+                    moonterm_core::config_core::PaneFocusEffect::Minimal => "minimal",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::PaneFocusEffect,
+                    moonterm_core::config_core::RootSettingId::PaneFocusEffect,
                     canonical,
                 )
             }
@@ -495,7 +495,7 @@ impl SettingsWindow {
                 .clamp(0.0, 2.0);
                 self.config.pane_focus_strength = normalized;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::PaneFocusStrength,
+                    moonterm_core::config_core::RootSettingId::PaneFocusStrength,
                     &format!("{normalized:.3}"),
                 )
             }
@@ -515,7 +515,7 @@ impl SettingsWindow {
                 }
                 self.config.tab_title.fallback = value.to_string();
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabTitleFallback,
+                    moonterm_core::config_core::RootSettingId::TabTitleFallback,
                     value,
                 )
             }
@@ -536,16 +536,16 @@ impl SettingsWindow {
                     return Err("Title priority must contain valid sources".to_string());
                 }
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabTitlePriority,
+                    moonterm_core::config_core::RootSettingId::TabTitlePriority,
                     value,
                 )
             }
             EditableField::TabTitleMode => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "smart" => termy_core::config_core::TabTitleMode::Smart,
-                    "shell" => termy_core::config_core::TabTitleMode::Shell,
-                    "explicit" => termy_core::config_core::TabTitleMode::Explicit,
-                    "static" => termy_core::config_core::TabTitleMode::Static,
+                    "smart" => moonterm_core::config_core::TabTitleMode::Smart,
+                    "shell" => moonterm_core::config_core::TabTitleMode::Shell,
+                    "explicit" => moonterm_core::config_core::TabTitleMode::Explicit,
+                    "static" => moonterm_core::config_core::TabTitleMode::Static,
                     _ => {
                         return Err(
                             "Tab title mode must be smart, shell, explicit, or static".to_string()
@@ -554,13 +554,13 @@ impl SettingsWindow {
                 };
                 self.config.tab_title.mode = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::TabTitleMode::Smart => "smart",
-                    termy_core::config_core::TabTitleMode::Shell => "shell",
-                    termy_core::config_core::TabTitleMode::Explicit => "explicit",
-                    termy_core::config_core::TabTitleMode::Static => "static",
+                    moonterm_core::config_core::TabTitleMode::Smart => "smart",
+                    moonterm_core::config_core::TabTitleMode::Shell => "shell",
+                    moonterm_core::config_core::TabTitleMode::Explicit => "explicit",
+                    moonterm_core::config_core::TabTitleMode::Static => "static",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabTitleMode,
+                    moonterm_core::config_core::RootSettingId::TabTitleMode,
                     canonical,
                 )
             }
@@ -570,7 +570,7 @@ impl SettingsWindow {
                 }
                 self.config.tab_title.explicit_prefix = value.to_string();
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabTitleExplicitPrefix,
+                    moonterm_core::config_core::RootSettingId::TabTitleExplicitPrefix,
                     value,
                 )
             }
@@ -580,7 +580,7 @@ impl SettingsWindow {
                 }
                 self.config.tab_title.prompt_format = value.to_string();
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabTitlePromptFormat,
+                    moonterm_core::config_core::RootSettingId::TabTitlePromptFormat,
                     value,
                 )
             }
@@ -590,17 +590,17 @@ impl SettingsWindow {
                 }
                 self.config.tab_title.command_format = value.to_string();
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabTitleCommandFormat,
+                    moonterm_core::config_core::RootSettingId::TabTitleCommandFormat,
                     value,
                 )
             }
             EditableField::TabCloseVisibility => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
                     "active_hover" | "activehover" | "active+hover" => {
-                        termy_core::config_core::TabCloseVisibility::ActiveHover
+                        moonterm_core::config_core::TabCloseVisibility::ActiveHover
                     }
-                    "hover" => termy_core::config_core::TabCloseVisibility::Hover,
-                    "always" => termy_core::config_core::TabCloseVisibility::Always,
+                    "hover" => moonterm_core::config_core::TabCloseVisibility::Hover,
+                    "always" => moonterm_core::config_core::TabCloseVisibility::Always,
                     _ => {
                         return Err(
                             "Tab close visibility must be active_hover, hover, or always"
@@ -610,25 +610,25 @@ impl SettingsWindow {
                 };
                 self.config.tab_close_visibility = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::TabCloseVisibility::ActiveHover => "active_hover",
-                    termy_core::config_core::TabCloseVisibility::Hover => "hover",
-                    termy_core::config_core::TabCloseVisibility::Always => "always",
+                    moonterm_core::config_core::TabCloseVisibility::ActiveHover => "active_hover",
+                    moonterm_core::config_core::TabCloseVisibility::Hover => "hover",
+                    moonterm_core::config_core::TabCloseVisibility::Always => "always",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabCloseVisibility,
+                    moonterm_core::config_core::RootSettingId::TabCloseVisibility,
                     canonical,
                 )
             }
             EditableField::TabWidthMode => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "stable" => termy_core::config_core::TabWidthMode::Stable,
+                    "stable" => moonterm_core::config_core::TabWidthMode::Stable,
                     "active_grow" | "activegrow" | "active-grow" => {
-                        termy_core::config_core::TabWidthMode::ActiveGrow
+                        moonterm_core::config_core::TabWidthMode::ActiveGrow
                     }
                     "active_grow_sticky" | "activegrowsticky" | "active-grow-sticky" => {
-                        termy_core::config_core::TabWidthMode::ActiveGrowSticky
+                        moonterm_core::config_core::TabWidthMode::ActiveGrowSticky
                     }
-                    "uniform" | "fixed" | "equal" => termy_core::config_core::TabWidthMode::Uniform,
+                    "uniform" | "fixed" | "equal" => moonterm_core::config_core::TabWidthMode::Uniform,
                     _ => {
                         return Err(
                             "Tab width mode must be uniform, stable, active_grow, or active_grow_sticky"
@@ -638,49 +638,49 @@ impl SettingsWindow {
                 };
                 self.config.tab_width_mode = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::TabWidthMode::Stable => "stable",
-                    termy_core::config_core::TabWidthMode::ActiveGrow => "active_grow",
-                    termy_core::config_core::TabWidthMode::ActiveGrowSticky => "active_grow_sticky",
-                    termy_core::config_core::TabWidthMode::Uniform => "uniform",
+                    moonterm_core::config_core::TabWidthMode::Stable => "stable",
+                    moonterm_core::config_core::TabWidthMode::ActiveGrow => "active_grow",
+                    moonterm_core::config_core::TabWidthMode::ActiveGrowSticky => "active_grow_sticky",
+                    moonterm_core::config_core::TabWidthMode::Uniform => "uniform",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabWidthMode,
+                    moonterm_core::config_core::RootSettingId::TabWidthMode,
                     canonical,
                 )
             }
             EditableField::TabBarPosition => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "top" => termy_core::config_core::TabBarPosition::Top,
-                    "right" => termy_core::config_core::TabBarPosition::Right,
+                    "top" => moonterm_core::config_core::TabBarPosition::Top,
+                    "right" => moonterm_core::config_core::TabBarPosition::Right,
                     _ => {
                         return Err("Tab bar position must be top or right".to_string());
                     }
                 };
                 self.config.tab_bar_position = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::TabBarPosition::Top => "top",
-                    termy_core::config_core::TabBarPosition::Right => "right",
+                    moonterm_core::config_core::TabBarPosition::Top => "top",
+                    moonterm_core::config_core::TabBarPosition::Right => "right",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabBarPosition,
+                    moonterm_core::config_core::RootSettingId::TabBarPosition,
                     canonical,
                 )
             }
             EditableField::TabStyle => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "native" => termy_core::config_core::TabStyle::Native,
-                    "custom" => termy_core::config_core::TabStyle::Custom,
+                    "native" => moonterm_core::config_core::TabStyle::Native,
+                    "custom" => moonterm_core::config_core::TabStyle::Custom,
                     _ => {
                         return Err("Tab style must be native or custom".to_string());
                     }
                 };
                 self.config.tab_style = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::TabStyle::Native => "native",
-                    termy_core::config_core::TabStyle::Custom => "custom",
+                    moonterm_core::config_core::TabStyle::Native => "native",
+                    moonterm_core::config_core::TabStyle::Custom => "custom",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::TabStyle,
+                    moonterm_core::config_core::RootSettingId::TabStyle,
                     canonical,
                 )
             }
@@ -692,12 +692,12 @@ impl SettingsWindow {
                     return Err("Sidebar width must be greater than 0".to_string());
                 }
                 let width = parsed.clamp(
-                    termy_core::config_core::MIN_SIDEBAR_WIDTH,
-                    termy_core::config_core::MAX_SIDEBAR_WIDTH,
+                    moonterm_core::config_core::MIN_SIDEBAR_WIDTH,
+                    moonterm_core::config_core::MAX_SIDEBAR_WIDTH,
                 );
                 self.config.sidebar_width = width;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::SidebarWidth,
+                    moonterm_core::config_core::RootSettingId::SidebarWidth,
                     &width.to_string(),
                 )
             }
@@ -715,30 +715,30 @@ impl SettingsWindow {
                 if value.is_empty() {
                     self.config.working_dir = None;
                     config::set_root_setting(
-                        termy_core::config_core::RootSettingId::WorkingDir,
+                        moonterm_core::config_core::RootSettingId::WorkingDir,
                         "none",
                     )
                 } else {
                     self.config.working_dir = Some(value.to_string());
                     config::set_root_setting(
-                        termy_core::config_core::RootSettingId::WorkingDir,
+                        moonterm_core::config_core::RootSettingId::WorkingDir,
                         value,
                     )
                 }
             }
             EditableField::WorkingDirFallback => {
                 let parsed = match value.to_ascii_lowercase().as_str() {
-                    "home" | "user" => termy_core::config_core::WorkingDirFallback::Home,
-                    "process" | "cwd" => termy_core::config_core::WorkingDirFallback::Process,
+                    "home" | "user" => moonterm_core::config_core::WorkingDirFallback::Home,
+                    "process" | "cwd" => moonterm_core::config_core::WorkingDirFallback::Process,
                     _ => return Err("Working dir fallback must be home or process".to_string()),
                 };
                 self.config.working_dir_fallback = parsed;
                 let canonical = match parsed {
-                    termy_core::config_core::WorkingDirFallback::Home => "home",
-                    termy_core::config_core::WorkingDirFallback::Process => "process",
+                    moonterm_core::config_core::WorkingDirFallback::Home => "home",
+                    moonterm_core::config_core::WorkingDirFallback::Process => "process",
                 };
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::WorkingDirFallback,
+                    moonterm_core::config_core::RootSettingId::WorkingDirFallback,
                     canonical,
                 )
             }
@@ -751,7 +751,7 @@ impl SettingsWindow {
                 }
                 self.config.window_width = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::WindowWidth,
+                    moonterm_core::config_core::RootSettingId::WindowWidth,
                     &parsed.to_string(),
                 )
             }
@@ -764,7 +764,7 @@ impl SettingsWindow {
                 }
                 self.config.window_height = parsed;
                 config::set_root_setting(
-                    termy_core::config_core::RootSettingId::WindowHeight,
+                    moonterm_core::config_core::RootSettingId::WindowHeight,
                     &parsed.to_string(),
                 )
             }
@@ -774,14 +774,14 @@ impl SettingsWindow {
 
     pub(super) fn apply_color_field(
         &mut self,
-        id: termy_core::config_core::ColorSettingId,
+        id: moonterm_core::config_core::ColorSettingId,
         value: &str,
     ) -> Result<(), String> {
         if value.is_empty() {
             config::set_color_setting(id, None)?;
             self.set_custom_color_for_id(id, None);
         } else {
-            let Some(parsed) = termy_core::config_core::Rgb8::from_hex(value) else {
+            let Some(parsed) = moonterm_core::config_core::Rgb8::from_hex(value) else {
                 return Err("Color must be #RRGGBB".to_string());
             };
             let canonical = format!("#{:02x}{:02x}{:02x}", parsed.r, parsed.g, parsed.b);

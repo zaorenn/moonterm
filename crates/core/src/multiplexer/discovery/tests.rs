@@ -50,7 +50,7 @@ fn client_rejects_a_host_of_another_protocol_version() {
         panic!("a host of another version must be rejected before connecting");
     };
     assert!(is_version_mismatch(&error));
-    assert!(error.to_string().contains("termy mux shutdown"));
+    assert!(error.to_string().contains("moonterm mux shutdown"));
 }
 
 /// Finding 5: a leftover `endpoint.json` of any version, whose port now
@@ -94,7 +94,7 @@ fn connect_or_start_keeps_the_cause_when_a_live_host_is_unreachable() {
         serde_json::json!({ "version": 3, "port": 1, "token": "older", "mutual_auth": true }),
     );
     let _lock = hold_host_lock(&root);
-    let Err(error) = connect_or_start(&root, Path::new("/nonexistent/termy")) else {
+    let Err(error) = connect_or_start(&root, Path::new("/nonexistent/moonterm")) else {
         panic!("a live host of another version must not be replaced");
     };
     let message = format!("{error:#}");
@@ -103,9 +103,9 @@ fn connect_or_start_keeps_the_cause_when_a_live_host_is_unreachable() {
         "{message}"
     );
     assert!(message.contains("multiplexer protocol 3"), "{message}");
-    assert!(message.contains("termy mux shutdown"), "{message}");
+    assert!(message.contains("moonterm mux shutdown"), "{message}");
     // The cause is shown once, also by `{:#}` chains in the CLI.
-    assert_eq!(message.matches("termy mux shutdown").count(), 1);
+    assert_eq!(message.matches("moonterm mux shutdown").count(), 1);
     assert!(is_version_mismatch(&error));
     assert!(!root.join("host.log").exists(), "no host may be started");
 }
@@ -248,7 +248,7 @@ fn shutdown_host_rejects_an_older_impostor() {
     assert!(impostor.join().unwrap().is_empty());
 }
 
-const HUNG_HOST_ENV: &str = "TERMY_TEST_HUNG_SESSION_HOST";
+const HUNG_HOST_ENV: &str = "MOONTERM_TEST_HUNG_SESSION_HOST";
 
 /// Not a test by itself: `kill_host_stops_a_hung_host` runs this binary
 /// again with [`HUNG_HOST_ENV`] set, and this then acts as a current host
@@ -305,7 +305,7 @@ fn kill_host_stops_a_hung_host() {
     let started = Instant::now();
     let error = shutdown_host(temp.path()).unwrap_err();
     assert!(
-        format!("{error:#}").contains("termy mux shutdown --force"),
+        format!("{error:#}").contains("moonterm mux shutdown --force"),
         "{error:#}"
     );
     assert!(started.elapsed() < Duration::from_secs(15));
@@ -447,7 +447,7 @@ fn session_files_stay_in_the_checked_directory_when_its_path_is_swapped() {
 }
 
 /// Audit L4 on Windows: a session directory of this user that grants
-/// others access (one an older Termy created under `C:\`) is made
+/// others access (one an older MoonTerm created under `C:\`) is made
 /// private, a file someone left in it is not reused for the token, and a
 /// junction is refused.
 #[cfg(windows)]
@@ -500,8 +500,8 @@ fn host_starts_with_only_login_variables() {
         ("XDG_RUNTIME_DIR", "/run/user/1000"),
         ("XDG_ACTIVATION_TOKEN", "one-shot"),
         ("DISPLAY", ":0"),
-        ("TERMY_INSTANCE_HOME", "/tmp/instance"),
-        ("TERMY_MUX_PANE", "outer-pane"),
+        ("MOONTERM_INSTANCE_HOME", "/tmp/instance"),
+        ("MOONTERM_MUX_PANE", "outer-pane"),
         ("PATH", "/home/user/venv/bin"),
         ("VIRTUAL_ENV", "/home/user/venv"),
         ("GITHUB_TOKEN", "secret"),
@@ -521,12 +521,12 @@ fn host_starts_with_only_login_variables() {
             "LC_ALL",
             "XDG_RUNTIME_DIR",
             "DISPLAY",
-            "TERMY_INSTANCE_HOME",
+            "MOONTERM_INSTANCE_HOME",
             "PATH"
         ]
     );
     #[cfg(windows)]
-    assert_eq!(names, ["TERMY_INSTANCE_HOME", "PATH"]);
+    assert_eq!(names, ["MOONTERM_INSTANCE_HOME", "PATH"]);
     let path = &environment.last().unwrap().1;
     assert!(
         !path.to_string_lossy().contains("venv"),

@@ -6,12 +6,12 @@ This directory owns local and CI packaging entrypoints plus repository maintenan
 
 - `build-dmg.sh`: builds the macOS DMG into `dist/`.
 - `build-dmg-signed.sh`: signed-DMG wrapper around `build-dmg.sh`.
-- `macos/termy.entitlements`: default macOS Hardened Runtime entitlements plist used by `build-dmg.sh`.
+- `macos/moonterm.entitlements`: default macOS Hardened Runtime entitlements plist used by `build-dmg.sh`.
 - `setup-macos-signing.sh`: imports GitHub Actions Developer ID and notarization credentials into an ephemeral keychain.
 - `build-setup.ps1`: builds the Windows installer into `target/dist/`.
 - `build-linux.sh`: builds Linux tarballs and AppImages into `target/dist/`.
-- `installer/termy.iss`: Inno Setup definition for the Windows installer.
-- `file-manager/`: Explorer/Finder/Nautilus/Nemo/KDE "Open new Termy tab here" payloads copied into release packages.
+- `installer/moonterm.iss`: Inno Setup definition for the Windows installer.
+- `file-manager/`: Explorer/Finder/Nautilus/Nemo/KDE "Open new MoonTerm tab here" payloads copied into release packages.
 - `install-linux.sh`: user-facing Linux install helper.
 
 See `docs/architecture/release-packaging.md` for artifact names and release workflow ownership.
@@ -25,7 +25,7 @@ See `docs/architecture/release-packaging.md` for artifact names and release work
 
 ## Benchmarks
 
-- `benchmark-terminal-facades.py`: paired baseline/candidate libtermy throughput for PRs.
-- `vt-library-bench/vt_library_bench.c` + `benchmark-vt-libraries.py`: one C harness compiled against libtermy and libghostty-vt, compared with alternating paired runs. Run it from the `libtermy vs libghostty-vt` GitHub Actions workflow (Actions → Run workflow); it builds Ghostty with Zig on hosted Linux and macOS runners. `vt-library-bench/run-local.sh [MiB] [pairs] [--frame]` runs the same comparison on this machine (needs Zig 0.16.0).
+- `benchmark-terminal-facades.py`: paired baseline/candidate libmoonterm throughput for PRs.
+- `vt-library-bench/vt_library_bench.c` + `benchmark-vt-libraries.py`: one C harness compiled against libmoonterm and libghostty-vt, compared with alternating paired runs. Run it from the `libmoonterm vs libghostty-vt` GitHub Actions workflow (Actions → Run workflow); it builds Ghostty with Zig on hosted Linux and macOS runners. `vt-library-bench/run-local.sh [MiB] [pairs] [--frame]` runs the same comparison on this machine (needs Zig 0.16.0).
 
 Keep platform packaging entrypoints here unless the architecture docs and release workflow move with them.

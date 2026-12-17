@@ -2,7 +2,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 fn prettify(xdg_config_home: &Path) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_termy-cli"))
+    Command::new(env!("CARGO_BIN_EXE_moonterm-cli"))
         .arg("-prettify-config")
         .env("XDG_CONFIG_HOME", xdg_config_home)
         .env("APPDATA", xdg_config_home)
@@ -11,8 +11,8 @@ fn prettify(xdg_config_home: &Path) -> Output {
 }
 
 fn config_file(xdg_config_home: &Path) -> std::path::PathBuf {
-    // Both XDG_CONFIG_HOME and APPDATA resolve to <dir>/termy/config.txt.
-    let dir = xdg_config_home.join("termy");
+    // Both XDG_CONFIG_HOME and APPDATA resolve to <dir>/moonterm/config.txt.
+    let dir = xdg_config_home.join("moonterm");
     std::fs::create_dir_all(&dir).unwrap();
     dir.join("config.txt")
 }
@@ -56,7 +56,7 @@ fn prettify_keeps_config_symlink() {
     let config = config_file(temp.path());
     let dotfiles = temp.path().join("dotfiles");
     std::fs::create_dir_all(&dotfiles).unwrap();
-    let target = dotfiles.join("termy.txt");
+    let target = dotfiles.join("moonterm.txt");
     std::fs::write(&target, "font_size = 14\ntheme = nord\n").unwrap();
     std::os::unix::fs::symlink(&target, &config).unwrap();
 

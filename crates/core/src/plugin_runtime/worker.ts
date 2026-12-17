@@ -1,4 +1,4 @@
-// One isolated Bun Worker per loaded Termy plugin.
+// One isolated Bun Worker per loaded MoonTerm plugin.
 import { createHash } from "node:crypto";
 import {
   mkdir,
@@ -140,33 +140,33 @@ type PluginDefinition = {
   settings?: Record<string, PluginSettingDefinition>;
 };
 
-type TermyUiComponent = (props: Record<string, unknown>) => unknown;
-type TermyUiRuntime = {
+type MoonTermUiComponent = (props: Record<string, unknown>) => unknown;
+type MoonTermUiRuntime = {
   createElement: (
-    component: TermyUiComponent | symbol,
+    component: MoonTermUiComponent | symbol,
     props: Record<string, unknown> | null,
     ...children: unknown[]
   ) => unknown;
   Fragment: symbol;
-  Column: TermyUiComponent;
-  Row: TermyUiComponent;
-  Text: TermyUiComponent;
-  TextInput: TermyUiComponent;
-  TextArea: TermyUiComponent;
-  Select: TermyUiComponent;
-  List: TermyUiComponent;
-  ListItem: TermyUiComponent;
-  EmptyState: TermyUiComponent;
-  Progress: TermyUiComponent;
-  Button: TermyUiComponent;
-  Checkbox: TermyUiComponent;
-  Divider: TermyUiComponent;
-  Spacer: TermyUiComponent;
+  Column: MoonTermUiComponent;
+  Row: MoonTermUiComponent;
+  Text: MoonTermUiComponent;
+  TextInput: MoonTermUiComponent;
+  TextArea: MoonTermUiComponent;
+  Select: MoonTermUiComponent;
+  List: MoonTermUiComponent;
+  ListItem: MoonTermUiComponent;
+  EmptyState: MoonTermUiComponent;
+  Progress: MoonTermUiComponent;
+  Button: MoonTermUiComponent;
+  Checkbox: MoonTermUiComponent;
+  Divider: MoonTermUiComponent;
+  Spacer: MoonTermUiComponent;
 };
 
 declare global {
   var definePlugin: <T extends PluginDefinition>(plugin: T) => T;
-  var TermyUI: TermyUiRuntime;
+  var MoonTermUI: MoonTermUiRuntime;
 }
 
 const MAX_PLUGIN_TREE_BYTES = 16 * 1024 * 1024;
@@ -192,7 +192,7 @@ let pluginCapabilities = new Set<PluginCapability>();
 let queue = Promise.resolve();
 const activeControllers = new Map<number, AbortController>();
 
-// Keep ordinary plugin output on Termy's diagnostic stream.
+// Keep ordinary plugin output on MoonTerm's diagnostic stream.
 process.stdout.write = process.stderr.write.bind(process.stderr) as typeof process.stdout.write;
 
 function errorMessage(error: unknown): string {
@@ -236,9 +236,9 @@ function textLength(value: string): number {
 
 for (const level of ["log", "info", "warn", "error"] as const) {
   console[level] = (...values: unknown[]) => {
-    const pluginId = process.env.TERMY_PLUGIN_ID || "unknown";
+    const pluginId = process.env.MOONTERM_PLUGIN_ID || "unknown";
     process.stderr.write(
-      `[termy plugin ${pluginId}] ${values.map(logValue).join(" ")}\n`,
+      `[moonterm plugin ${pluginId}] ${values.map(logValue).join(" ")}\n`,
     );
   };
 }
@@ -331,13 +331,13 @@ function uiContainer(type: "column" | "row", props: Record<string, unknown>): un
   };
 }
 
-const Fragment = Symbol("TermyUI.Fragment");
-const TermyUiRuntime: TermyUiRuntime = Object.freeze({
+const Fragment = Symbol("MoonTermUI.Fragment");
+const MoonTermUiRuntime: MoonTermUiRuntime = Object.freeze({
   createElement(component, props, ...children) {
     const nextProps = { ...(props || {}), children };
     if (component === Fragment) return flattenUiChildren(children);
     if (typeof component !== "function") {
-      throw new Error("Termy UI only supports TermyUI components");
+      throw new Error("MoonTerm UI only supports MoonTermUI components");
     }
     return component(nextProps);
   },
@@ -468,7 +468,7 @@ const TermyUiRuntime: TermyUiRuntime = Object.freeze({
     return { type: "spacer", size: props.size ?? "medium" };
   },
 });
-globalThis.TermyUI = TermyUiRuntime;
+globalThis.MoonTermUI = MoonTermUiRuntime;
 
 const UI_GAPS = ["none", "small", "medium", "large"] as const;
 const UI_ALIGNMENTS = ["start", "center", "end", "stretch"] as const;
@@ -541,33 +541,33 @@ function normalizeViewDocument(value: unknown): Record<string, unknown>[] {
   const normalizeChildren = (candidate: unknown, depth: number): Record<string, unknown>[] => {
     const children = flattenUiChildren(candidate);
     if (children.length > MAX_VIEW_CHILDREN) {
-      throw new Error(`Termy UI nodes may have at most ${MAX_VIEW_CHILDREN} children`);
+      throw new Error(`MoonTerm UI nodes may have at most ${MAX_VIEW_CHILDREN} children`);
     }
     return children.map((child) => normalizeNode(child, depth));
   };
 
   const controlId = (candidate: unknown, label: string): string => {
     assertId(candidate, label);
-    if (controlIds.has(candidate)) throw new Error(`Duplicate Termy UI control ID ${candidate}`);
+    if (controlIds.has(candidate)) throw new Error(`Duplicate MoonTerm UI control ID ${candidate}`);
     controlIds.add(candidate);
     return candidate;
   };
 
   const normalizeNode = (candidate: unknown, depth: number): Record<string, unknown> => {
     if (depth > MAX_VIEW_DEPTH) {
-      throw new Error(`Termy UI exceeds the maximum depth of ${MAX_VIEW_DEPTH}`);
+      throw new Error(`MoonTerm UI exceeds the maximum depth of ${MAX_VIEW_DEPTH}`);
     }
     count += 1;
     if (count > MAX_VIEW_NODES) {
-      throw new Error(`Termy UI exceeds the maximum of ${MAX_VIEW_NODES} nodes`);
+      throw new Error(`MoonTerm UI exceeds the maximum of ${MAX_VIEW_NODES} nodes`);
     }
     if (typeof candidate === "string" || typeof candidate === "number") {
       const text = String(candidate);
-      assertText(text, "Termy UI text", 4_096);
+      assertText(text, "MoonTerm UI text", 4_096);
       return { type: "text", text, variant: "body", tone: "default" };
     }
     if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
-      throw new Error("Termy UI render returned an unsupported child");
+      throw new Error("MoonTerm UI render returned an unsupported child");
     }
     const node = candidate as Record<string, unknown>;
     if (node.type === "column" || node.type === "row") {
@@ -581,7 +581,7 @@ function normalizeViewDocument(value: unknown): Record<string, unknown>[] {
     }
     if (node.type === "text") {
       nodeKeys(node, ["text", "variant", "tone"], "Text");
-      assertText(node.text, "Termy UI text", 4_096);
+      assertText(node.text, "MoonTerm UI text", 4_096);
       return {
         type: "text",
         text: node.text,
@@ -598,7 +598,7 @@ function normalizeViewDocument(value: unknown): Record<string, unknown>[] {
       const id = controlId(node.id, "TextInput ID");
       valueCount += 1;
       if (valueCount > MAX_VIEW_VALUES) {
-        throw new Error(`Termy UI may contain at most ${MAX_VIEW_VALUES} value controls`);
+        throw new Error(`MoonTerm UI may contain at most ${MAX_VIEW_VALUES} value controls`);
       }
       const maxLength = node.maxLength === undefined ? 1_024 : Number(node.maxLength);
       if (!Number.isInteger(maxLength) || maxLength < 1 || maxLength > 4_096) {
@@ -626,7 +626,7 @@ function normalizeViewDocument(value: unknown): Record<string, unknown>[] {
       const id = controlId(node.id, "TextArea ID");
       valueCount += 1;
       if (valueCount > MAX_VIEW_VALUES) {
-        throw new Error(`Termy UI may contain at most ${MAX_VIEW_VALUES} value controls`);
+        throw new Error(`MoonTerm UI may contain at most ${MAX_VIEW_VALUES} value controls`);
       }
       const maxLength = node.maxLength === undefined ? 1_024 : Number(node.maxLength);
       if (!Number.isInteger(maxLength) || maxLength < 1 || maxLength > 4_096) {
@@ -659,7 +659,7 @@ function normalizeViewDocument(value: unknown): Record<string, unknown>[] {
       const id = controlId(node.id, "Select ID");
       valueCount += 1;
       if (valueCount > MAX_VIEW_VALUES) {
-        throw new Error(`Termy UI may contain at most ${MAX_VIEW_VALUES} value controls`);
+        throw new Error(`MoonTerm UI may contain at most ${MAX_VIEW_VALUES} value controls`);
       }
       const options = normalizeSelectOptions(node.options, `Select ${id}`);
       const value = optionalString(node.value, `Select ${id} value`, 1_024) ?? "";
@@ -690,7 +690,7 @@ function normalizeViewDocument(value: unknown): Record<string, unknown>[] {
       const id = controlId(node.id, "List ID");
       valueCount += 1;
       if (valueCount > MAX_VIEW_VALUES) {
-        throw new Error(`Termy UI may contain at most ${MAX_VIEW_VALUES} value controls`);
+        throw new Error(`MoonTerm UI may contain at most ${MAX_VIEW_VALUES} value controls`);
       }
       if (node.action !== undefined) assertId(node.action, `List ${id} action`);
       const children = normalizeChildren(node.children, depth + 1);
@@ -795,7 +795,7 @@ function normalizeViewDocument(value: unknown): Record<string, unknown>[] {
       }
       valueCount += 1;
       if (valueCount > MAX_VIEW_VALUES) {
-        throw new Error(`Termy UI may contain at most ${MAX_VIEW_VALUES} value controls`);
+        throw new Error(`MoonTerm UI may contain at most ${MAX_VIEW_VALUES} value controls`);
       }
       return {
         ...common,
@@ -813,7 +813,7 @@ function normalizeViewDocument(value: unknown): Record<string, unknown>[] {
         size: enumValue(node.size, UI_GAPS, "Spacer size", "medium"),
       };
     }
-    throw new Error(`Unsupported Termy UI node ${String(node.type)}`);
+    throw new Error(`Unsupported MoonTerm UI node ${String(node.type)}`);
   };
 
   return normalizeChildren(value, 1);
@@ -833,8 +833,8 @@ async function capturePlugin(source: PluginSource): Promise<CapturedFile[]> {
       if (
         entry.name === ".git" ||
         entry.name === "node_modules" ||
-        entry.name === ".termy-disabled" ||
-        entry.name === ".termy-source.json"
+        entry.name === ".moonterm-disabled" ||
+        entry.name === ".moonterm-source.json"
       ) {
         continue;
       }
@@ -872,7 +872,7 @@ async function capturePlugin(source: PluginSource): Promise<CapturedFile[]> {
   // Matches the host's key: each file contributes its own digest, which the
   // host caches for unchanged files.
   const hash = createHash("sha256");
-  hash.update("termy-plugin-bundle-v3\0");
+  hash.update("moonterm-plugin-bundle-v3\0");
   for (const file of files) {
     hash.update(file.relativePath);
     hash.update(new Uint8Array([0]));
@@ -1014,12 +1014,12 @@ async function bundlePlugin(
           sourcemap: "inline",
           jsx: {
             runtime: "classic",
-            factory: "TermyUI.createElement",
-            fragment: "TermyUI.Fragment",
+            factory: "MoonTermUI.createElement",
+            fragment: "MoonTermUI.Fragment",
           },
           plugins: [
             {
-              name: "termy-plugin-import-boundary",
+              name: "moonterm-plugin-import-boundary",
               setup(builder) {
                 builder.onResolve({ filter: /.*/ }, (args) => {
                   if (args.kind === "entry-point") return;
@@ -1674,9 +1674,9 @@ function normalizeAction(value: unknown): Record<string, unknown> {
       focus: booleanValue(action.focus, "terminal.open focus", true),
     };
   }
-  if (action.type === "termy.command") {
-    actionKeys(action, ["command"], "termy.command");
-    assertText(action.command, "Termy command", 128);
+  if (action.type === "moonterm.command") {
+    actionKeys(action, ["command"], "moonterm.command");
+    assertText(action.command, "MoonTerm command", 128);
     return { type: action.type, command: action.command };
   }
   if (action.type === "clipboard.write") {
@@ -2161,7 +2161,7 @@ async function handle(
       String(message.pluginDataRoot || ""),
       String(message.pluginCacheRoot || ""),
     );
-    const moduleUrl = `${pathToFileURL(source.path).href}?termy=${source.cacheKey}`;
+    const moduleUrl = `${pathToFileURL(source.path).href}?moonterm=${source.cacheKey}`;
     let loaded: Record<string, unknown>;
     try {
       loaded = await import(moduleUrl);
@@ -2302,7 +2302,7 @@ self.onmessage = (event: MessageEvent<Record<string, unknown>>) => {
       postMessage({ id: message.id, ok: true, result });
     } catch (error) {
       process.stderr.write(
-        `[termy plugin ${process.env.TERMY_PLUGIN_ID || "unknown"}] ${errorMessage(error)}\n`,
+        `[moonterm plugin ${process.env.MOONTERM_PLUGIN_ID || "unknown"}] ${errorMessage(error)}\n`,
       );
       postMessage({ id: message.id, ok: false, error: errorMessage(error) });
     } finally {

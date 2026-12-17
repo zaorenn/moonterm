@@ -89,13 +89,13 @@ impl TerminalView {
         widths
     }
 
-    pub(super) fn termy_branding_reserved_width(
+    pub(super) fn moonterm_branding_reserved_width(
         &mut self,
         window: &Window,
         font_family: &SharedString,
         font_family_key: &str,
     ) -> f32 {
-        if !cfg!(target_os = "macos") || !self.show_termy_in_titlebar {
+        if !cfg!(target_os = "macos") || !self.show_moonterm_in_titlebar {
             return 0.0;
         }
 
@@ -103,13 +103,13 @@ impl TerminalView {
             window,
             font_family,
             font_family_key,
-            TOP_STRIP_TERMY_BRANDING_TEXT,
-            TOP_STRIP_TERMY_BRANDING_FONT_SIZE,
+            TOP_STRIP_MOONTERM_BRANDING_TEXT,
+            TOP_STRIP_MOONTERM_BRANDING_FONT_SIZE,
         );
         if text_width <= f32::EPSILON {
             return 0.0;
         }
 
-        text_width + (TOP_STRIP_TERMY_BRANDING_SIDE_PADDING * 2.0)
+        text_width + (TOP_STRIP_MOONTERM_BRANDING_SIDE_PADDING * 2.0)
     }
 }

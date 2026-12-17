@@ -8,17 +8,17 @@ use build_winui_artifacts::artifact_dir;
 #[test]
 fn stages_to_the_profile_directory_with_both_cargo_layouts() {
     for (out_dir, expected) in [
-        ("target/debug/build/termy-123/out", "target/debug"),
+        ("target/debug/build/moonterm-123/out", "target/debug"),
         (
-            "target/x86_64-pc-windows-msvc/release/build/termy/123/out",
+            "target/x86_64-pc-windows-msvc/release/build/moonterm/123/out",
             "target/x86_64-pc-windows-msvc/release",
         ),
         (
-            "custom target/aarch64-pc-windows-msvc/packaging/build/termy/123/out",
+            "custom target/aarch64-pc-windows-msvc/packaging/build/moonterm/123/out",
             "custom target/aarch64-pc-windows-msvc/packaging",
         ),
         (
-            "build/custom target/build/build/termy/123/out",
+            "build/custom target/build/build/moonterm/123/out",
             "build/custom target/build",
         ),
     ] {

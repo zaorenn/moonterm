@@ -758,20 +758,20 @@ impl Drop for WakeReservation {
 }
 
 fn pty_closed_error() -> io::Error {
-    io::Error::new(ErrorKind::BrokenPipe, "Termy native PTY is closed")
+    io::Error::new(ErrorKind::BrokenPipe, "MoonTerm native PTY is closed")
 }
 
 fn writer_full_error() -> io::Error {
     io::Error::new(
         ErrorKind::WouldBlock,
-        "Termy native PTY write queue reached its 8 MiB or 4096-entry limit",
+        "MoonTerm native PTY write queue reached its 8 MiB or 4096-entry limit",
     )
 }
 
 fn protocol_reply_full_error() -> io::Error {
     io::Error::new(
         ErrorKind::WouldBlock,
-        "Termy native PTY protocol-reply queue reached its 2 MiB or 256-entry limit",
+        "MoonTerm native PTY protocol-reply queue reached its 2 MiB or 256-entry limit",
     )
 }
 
@@ -1034,7 +1034,7 @@ impl Transport {
         let reader_gate = gate.clone();
         let reader_writer = writer.clone();
         let reader_thread = thread::Builder::new()
-            .name("termy-native-conpty-reader".to_string())
+            .name("moonterm-native-conpty-reader".to_string())
             .spawn(move || match reader_gate.wait() {
                 StartState::Running => run_reader(
                     output_reader,
@@ -1059,7 +1059,7 @@ impl Transport {
         let writer_control = control;
         let writer_protocol_replies = writer.protocol_replies.clone();
         let writer_thread = thread::Builder::new()
-            .name("termy-native-conpty-writer".to_string())
+            .name("moonterm-native-conpty-writer".to_string())
             .spawn(move || {
                 if writer_gate.wait() == StartState::Running {
                     run_writer(
@@ -1085,7 +1085,7 @@ impl Transport {
         let control_state = state;
         let control_resources = resources.clone();
         let control_thread = thread::Builder::new()
-            .name("termy-native-conpty-control".to_string())
+            .name("moonterm-native-conpty-control".to_string())
             .spawn(move || {
                 if control_gate.wait() != StartState::Running {
                     return;

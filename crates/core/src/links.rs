@@ -1110,7 +1110,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .expect("system time before unix epoch")
             .as_nanos();
-        std::env::temp_dir().join(format!("termy-links-{nonce}-{file_name}"))
+        std::env::temp_dir().join(format!("moonterm-links-{nonce}-{file_name}"))
     }
 
     #[test]

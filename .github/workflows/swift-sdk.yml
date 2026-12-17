@@ -1,7 +1,7 @@
 name: Swift SDK
 
-# Builds libtermy and runs the Swift SDK tests against it. The SDK compiles
-# against crates/core/include/termy.h directly, so ABI changes run this too.
+# Builds libmoonterm and runs the Swift SDK tests against it. The SDK compiles
+# against crates/core/include/moonterm.h directly, so ABI changes run this too.
 on:
   pull_request:
     paths:
@@ -40,14 +40,14 @@ jobs:
       - name: Swift version
         run: swift --version
 
-      - name: Build libtermy
-        run: sdk/swift/scripts/build-libtermy.sh debug
+      - name: Build libmoonterm
+        run: sdk/swift/scripts/build-libmoonterm.sh debug
 
       - name: Test
         run: swift test --package-path sdk/swift
 
       - name: Build examples
-        run: swift build --package-path sdk/swift --product TermyDemo && swift build --package-path sdk/swift --product TermyHeadless
+        run: swift build --package-path sdk/swift --product MoonTermDemo && swift build --package-path sdk/swift --product MoonTermHeadless
 
       - name: Run headless example
-        run: swift run --package-path sdk/swift TermyHeadless
+        run: swift run --package-path sdk/swift MoonTermHeadless

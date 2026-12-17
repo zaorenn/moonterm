@@ -35,7 +35,7 @@ use std::{
     },
 };
 
-const DELEGATE_STATE_IVAR: &str = "termyNativeSearchState";
+const DELEGATE_STATE_IVAR: &str = "moontermNativeSearchState";
 static DELEGATE_CLASS: OnceLock<usize> = OnceLock::new();
 
 const PANEL_WIDTH: f64 = 460.0;
@@ -91,7 +91,7 @@ pub(crate) struct NativeSearchBar {
 
 impl NativeSearchBar {
     /// Build the (hidden) bar for the window's GPUI view. Returns `None` when
-    /// the window has no AppKit view; the caller keeps Termy's own bar then.
+    /// the window has no AppKit view; the caller keeps MoonTerm's own bar then.
     pub(crate) fn new(window: &Window) -> Option<(Self, Receiver<NativeSearchEvent>)> {
         let handle = HasWindowHandle::window_handle(window).ok()?;
         let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
@@ -567,7 +567,7 @@ struct DelegateState {
 fn delegate_class() -> *const Class {
     DELEGATE_CLASS
         .get_or_init(|| {
-            let mut decl = ClassDecl::new("TermyNativeSearchBarDelegate", class!(NSObject))
+            let mut decl = ClassDecl::new("MoonTermNativeSearchBarDelegate", class!(NSObject))
                 .expect("search bar delegate class should register once");
             decl.add_ivar::<*mut c_void>(DELEGATE_STATE_IVAR);
 

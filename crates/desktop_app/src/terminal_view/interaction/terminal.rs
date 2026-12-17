@@ -99,7 +99,7 @@ impl TerminalView {
     }
 
     /// The resize pass is skipped while nothing local changed. A session-host
-    /// pane can still change size under it when another client (`termy mux
+    /// pane can still change size under it when another client (`moonterm mux
     /// resize`, a second window) resizes it; then the pass runs so this view
     /// re-asserts the size it draws (see `HostSizeClaim` for the limits).
     fn can_skip_terminal_resize_sync(
@@ -764,7 +764,7 @@ mod tests {
         let view = grid(120, 40);
         let mut claim = HostSizeClaim::new(view);
         assert!(!claim.needs_resize(view, false, false, now));
-        // `termy mux resize` made it 40x10; the view never resized it itself.
+        // `moonterm mux resize` made it 40x10; the view never resized it itself.
         assert!(claim.wants_reassert(true));
         assert!(claim.needs_resize(view, true, true, now));
         claim.applied(view, true, now);

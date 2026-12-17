@@ -1,6 +1,6 @@
 use gpui_kit::{App, ImageSource, RenderImage};
 use std::{collections::HashMap, rc::Rc, sync::Arc};
-use termy_core::KittyGraphicsRenderPlacement;
+use moonterm_core::KittyGraphicsRenderPlacement;
 
 struct Texture {
     source: ImageSource,

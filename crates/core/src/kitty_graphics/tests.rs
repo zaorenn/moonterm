@@ -828,7 +828,7 @@ fn shared_memory_is_unlinked_only_after_a_successful_upload() {
         }
     }
 
-    let name = format!("/termy-kitty-upload-{}", std::process::id());
+    let name = format!("/moonterm-kitty-upload-{}", std::process::id());
     let c_name = std::ffi::CString::new(name.as_str()).unwrap();
     let exists = || {
         // SAFETY: Read-only open of a NUL-terminated name without creation.
@@ -861,7 +861,7 @@ fn shared_memory_is_unlinked_only_after_a_successful_upload() {
     for (controls, shm_name) in [
         (",f=32,s=2,v=1", name.as_str()),
         (",f=32,s=1,v=1,O=8", name.as_str()),
-        (",f=32,s=1,v=1", "/termy-kitty-upload-missing"),
+        (",f=32,s=1,v=1", "/moonterm-kitty-upload-missing"),
     ] {
         let result = local_upload('s', controls, shm_name.as_bytes());
         assert_eq!(reply(&result), LOCAL_MEDIUM_REPLY, "{controls} {shm_name}");
@@ -875,7 +875,7 @@ fn shared_memory_is_unlinked_only_after_a_successful_upload() {
 #[cfg(target_os = "linux")]
 #[test]
 fn shared_memory_fifo_is_refused_without_blocking() {
-    let name = format!("termy-kitty-fifo-{}", std::process::id());
+    let name = format!("moonterm-kitty-fifo-{}", std::process::id());
     let path = std::path::Path::new("/dev/shm").join(&name);
     let Ok(c_path) = std::ffi::CString::new(path.to_str().unwrap()) else {
         return;

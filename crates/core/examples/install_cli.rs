@@ -12,7 +12,7 @@ fn main() {
         "usage: install_cli SOURCE HOME [SHELL]"
     );
 
-    let result = termy_core::cli_install_core::install_cli_from_source_for_home(
+    let result = moonterm_core::cli_install_core::install_cli_from_source_for_home(
         &source,
         &home,
         shell.as_deref(),

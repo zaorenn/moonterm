@@ -7,13 +7,13 @@ Where tests live and which command to run for a given change.
 | Layer | What | Where | Command |
 |-------|------|-------|---------|
 | **Unit** | Pure logic, parsers, catalogs | `config_core`, `command_core`, `search`, `core`, inline `#[test]` | `cargo test -p <crate>` |
-| **Integration** | Tmux client, grid, FFI | `terminal_ui/tests/`, `ffi` | `cargo test -p termy` |
+| **Integration** | Tmux client, grid, FFI | `terminal_ui/tests/`, `ffi` | `cargo test -p moonterm` |
 | **App** | GPUI terminal view, settings, commands | `desktop_app` | `just test` |
 | **Manual** | Visual chrome, GPU paint | — | Run app; see [development.md](../development.md) render metrics |
 
 ## macOS titlebar dragging (#391)
 
-Run the built app and drag both the Termy branding and empty titlebar space,
+Run the built app and drag both the MoonTerm branding and empty titlebar space,
 with a single tab (auto-hidden tab strip) and with multiple visible tabs. The
 window should follow the pointer. Repeat a drag after releasing the mouse;
 AppKit can consume mouse-up during native window movement. Also verify that
@@ -21,13 +21,13 @@ double-click still performs the system titlebar action, tabs can be selected
 and reordered, the new-tab button works, and terminal text selection does not
 move the window.
 
-Termy retains its native drag bridge across the GPUI Kit migration and calls
+MoonTerm retains its native drag bridge across the GPUI Kit migration and calls
 AppKit's `performWindowDragWithEvent:` from the hit-tested mouse-down handler;
 state-machine tests alone cannot verify this native handoff.
 
 ## Linux close confirmation (#390)
 
-`cargo test -p termy --bin termy linux_prompt::tests` dispatches keyboard and
+`cargo test -p moonterm --bin moonterm linux_prompt::tests` dispatches keyboard and
 mouse input through GPUI's rendered prompt, checks that the terminal underneath
 receives neither, and verifies focus restoration after cancellation. The quit
 interaction tests also exercise cancellation, repeated close requests, and
@@ -41,12 +41,12 @@ Repeating the close request must not bypass confirmation.
 
 ## Linux X11 startup and titlebars
 
-On an X11 or XWayland desktop, launch `termy` from a terminal, open a second
+On an X11 or XWayland desktop, launch `moonterm` from a terminal, open a second
 window, and open Settings. All windows should open with system-managed titlebars
-without a panic. Repeat with `TERMY_LINUX_BACKEND=wayland` on a Wayland desktop.
+without a panic. Repeat with `MOONTERM_LINUX_BACKEND=wayland` on a Wayland desktop.
 
 The former GPUI 0.2.2 backend panicked when querying X11 raw window handles.
-The Kit snapshot implements those handles, but Termy continues to leave
+The Kit snapshot implements those handles, but MoonTerm continues to leave
 titlebar theming to the window manager and does not set `_GTK_THEME_VARIANT`.
 GPUI test windows do not exercise this native backend, so unit tests alone
 cannot validate Linux startup.
@@ -59,7 +59,7 @@ new tab, and checks its actual directory. The tmux case also leaves stale prompt
 metadata in place and verifies explicit directory overrides.
 
 ```sh
-cargo test -p termy --bin termy working_dir_tests -- --include-ignored --nocapture
+cargo test -p moonterm --bin moonterm working_dir_tests -- --include-ignored --nocapture
 ```
 
 The tmux case requires tmux >= 3.3 and runs in `just test-tmux-integration`. For a manual check, change into a project,
@@ -73,8 +73,8 @@ output scrolls, the viewport moves through history, and Unicode placeholders
 are moved or erased. Run the shared engine and transport regressions:
 
 ```sh
-cargo test -p termy_core --test remote_graphics
-cargo test -p termy_core --test ipc kitty_images_follow_pty_scrolling
+cargo test -p moonterm_core --test remote_graphics
+cargo test -p moonterm_core --test ipc kitty_images_follow_pty_scrolling
 ```
 
 The IPC test uses an isolated session host and a real PTY. It checks that images
@@ -91,9 +91,9 @@ graphics protocol. Otherwise a delayed user scroll looks like incoming output
 and shifts the selection anchor.
 
 ```sh
-cargo test -p termy_core --test remote_selection
-cargo test -p termy_core --test ipc scrolling_reply_updates_viewport
-cargo test -p termy --bin termy multiplexer_text_selection_survives_scrolling_and_output
+cargo test -p moonterm_core --test remote_selection
+cargo test -p moonterm_core --test ipc scrolling_reply_updates_viewport
+cargo test -p moonterm --bin moonterm multiplexer_text_selection_survives_scrolling_and_output
 ```
 
 The desktop regression drives mouse down, dragging, wheel scrolling, and release
@@ -114,8 +114,8 @@ Every `#[ignore]` must reference a tracking issue in a comment.
 Use the **smallest** pass that proves your change:
 
 ```sh
-cargo check -p termy              # UI-only tweak
-cargo test -p termy_core   # config schema/parser
+cargo check -p moonterm              # UI-only tweak
+cargo test -p moonterm_core   # config schema/parser
 just check-boundaries             # deps, generated docs, commands
 just test-workspace               # broad Rust change (target: matches CI E0.1)
 just validate                     # full local gate (once E0 lands)
@@ -140,7 +140,7 @@ Keyboard shortcuts now begin with one **Switch tabs** entry (`cycle_tabs`,
 and numbered bindings without changing their configuration. Search for
 “tab switch” to find the section.
 
-Run `cargo test -p termy --bin termy settings_view` for rendered expansion,
+Run `cargo test -p moonterm --bin moonterm settings_view` for rendered expansion,
 capture/cancel, control dimensions, and binding round-trip checks. For a visual
 check, compare General, Keyboard shortcuts, and plugin settings at the minimum
 window size; controls and row actions should align. Verify recording, clearing,

@@ -1,0 +1,6 @@
+MoonTerm, the terminal of the FoolMoon apps, is made from Termy (https://github.com/lassejlv/termy, commit b9baabd),
+MIT, Copyright (c) 2026 Lasse Vestergaard. Its licence is kept whole in LICENSE. What changed is in this repository's history from
+commit d26aff9 (the original as it was); scripts/rebrand.mjs made the renaming.
+
+Left out of MoonTerm: the original's iOS and macOS (Swift) apps, its web packages, SDK, WASM and FFI crates, its site and store
+packaging. Third-party crates keep their own licences (cargo metadata lists them).

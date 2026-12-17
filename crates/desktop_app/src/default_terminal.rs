@@ -7,7 +7,7 @@ use core_foundation::{
     url::{CFURL, CFURLRef},
 };
 
-const BUNDLE_ID: &str = "com.lassevestergaard.termy";
+const BUNDLE_ID: &str = "com.lassevestergaard.moonterm";
 const SHELL_ROLE: u32 = 1 << 3;
 
 // Launch Services exposes the Shell role explicitly, unlike NSWorkspace's
@@ -44,11 +44,11 @@ fn application_bundle_url() -> Result<CFURL, String> {
         .find(CFString::new("CFBundleIdentifier"))
         .and_then(|value| value.downcast::<CFString>());
     if identifier.as_ref().map(ToString::to_string).as_deref() != Some(BUNDLE_ID) {
-        return Err("Open the installed Termy.app to set it as your default terminal.".into());
+        return Err("Open the installed MoonTerm.app to set it as your default terminal.".into());
     }
     bundle
         .bundle_url()
-        .ok_or_else(|| "Could not locate the Termy app bundle.".into())
+        .ok_or_else(|| "Could not locate the MoonTerm app bundle.".into())
 }
 
 pub(crate) fn set_default() -> Result<(), String> {
@@ -57,7 +57,7 @@ pub(crate) fn set_default() -> Result<(), String> {
     let status = unsafe { LSRegisterURL(url.as_concrete_TypeRef(), 1) };
     if status != 0 {
         return Err(format!(
-            "Could not register Termy with macOS (error {status})."
+            "Could not register MoonTerm with macOS (error {status})."
         ));
     }
     let content_type = CFString::new("public.unix-executable");
@@ -88,6 +88,6 @@ mod tests {
         // This test binary is not an app bundle. Exercise the guard without
         // registering an application or changing the user's system preference.
         let error = super::application_bundle_url().unwrap_err();
-        assert!(error.contains("Open the installed Termy.app"));
+        assert!(error.contains("Open the installed MoonTerm.app"));
     }
 }

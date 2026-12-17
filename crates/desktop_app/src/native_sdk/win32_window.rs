@@ -1,4 +1,4 @@
-//! Win32 glue for Termy's GPUI windows.
+//! Win32 glue for MoonTerm's GPUI windows.
 //!
 //! GPUI does not hand out a window's HWND (and `raw-window-handle` is not a
 //! Windows dependency here), so every window registers its handle once while
@@ -69,7 +69,7 @@ fn wide(s: &str) -> Vec<u16> {
 /// and nothing repaints in between, so the marker is never visible.
 pub fn register_window(window: &mut Window, title: &str) {
     let window_id = window.window_handle().window_id().as_u64();
-    let marker = format!("termy-window-probe-{}-{window_id}", std::process::id());
+    let marker = format!("moonterm-window-probe-{}-{window_id}", std::process::id());
     window.set_window_title(&marker);
     let marker = wide(&marker);
     let found = unsafe { FindWindowW(PCWSTR::null(), PCWSTR(marker.as_ptr())) };
@@ -113,7 +113,7 @@ fn foreground_window_of_current_process() -> Option<HWND> {
     belongs_to_current_process(hwnd).then_some(hwnd)
 }
 
-/// Owner for modal dialogs: the foreground Termy window, else the most
+/// Owner for modal dialogs: the foreground MoonTerm window, else the most
 /// recently opened visible one. `None` before any window exists.
 pub fn dialog_owner() -> Option<HWND> {
     foreground_window_of_current_process().or_else(|| {

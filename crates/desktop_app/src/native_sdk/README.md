@@ -1,17 +1,17 @@
-# termy::native_sdk
+# moonterm::native_sdk
 
 Narrow native OS integration layer.
 
 ## Owner
 
-This module owns reusable platform-specific primitives that are cleaner outside the desktop app crate, such as macOS AppKit/Foundation helpers, Windows shell integration helpers, file-manager "Open new Termy tab here" registration, and cross-platform MIME-aware clipboard access used by the Kitty clipboard protocol.
+This module owns reusable platform-specific primitives that are cleaner outside the desktop app crate, such as macOS AppKit/Foundation helpers, Windows shell integration helpers, file-manager "Open new MoonTerm tab here" registration, and cross-platform MIME-aware clipboard access used by the Kitty clipboard protocol.
 
-Keep product workflows in `crates/desktop_app/`; keep cross-platform terminal behavior in `termy_core`.
+Keep product workflows in `crates/desktop_app/`; keep cross-platform terminal behavior in `moonterm_core`.
 
 ## Validation
 
 ```sh
-cargo test -p termy
+cargo test -p moonterm
 ```
 
 ## Boundaries

@@ -37,7 +37,7 @@ fn next_plugin_api_round_trips_pickers_progress_cancellation_params_and_native_n
         return;
     }
     let temp = TempDir::new().expect("temp dir");
-    let config_path = temp.path().join("termy.toml");
+    let config_path = temp.path().join("moonterm.toml");
     let plugins = temp.path().join("plugins");
     let plugin_dir = write_plugin(
         &plugins,
@@ -124,22 +124,22 @@ export default definePlugin({
     details: {
       title: "Details",
       render({ params }) {
-        return TermyUI.createElement(
-          TermyUI.Column,
+        return MoonTermUI.createElement(
+          MoonTermUI.Column,
           { gap: "small" },
-          TermyUI.createElement(TermyUI.Progress, { label: String(params.item), value: 50 }),
-          TermyUI.createElement(TermyUI.Select, {
+          MoonTermUI.createElement(MoonTermUI.Progress, { label: String(params.item), value: 50 }),
+          MoonTermUI.createElement(MoonTermUI.Select, {
             id: "kind",
             options: [{ value: "a", label: "A" }],
             value: "a",
           }),
-          TermyUI.createElement(
-            TermyUI.List,
+          MoonTermUI.createElement(
+            MoonTermUI.List,
             { id: "items", selectedId: "one" },
-            TermyUI.createElement(TermyUI.ListItem, { id: "one", title: "One" }),
+            MoonTermUI.createElement(MoonTermUI.ListItem, { id: "one", title: "One" }),
           ),
-          TermyUI.createElement(TermyUI.TextArea, { id: "notes", rows: 3, value: "hello" }),
-          TermyUI.createElement(TermyUI.EmptyState, { title: "Nothing else" }),
+          MoonTermUI.createElement(MoonTermUI.TextArea, { id: "notes", rows: 3, value: "hello" }),
+          MoonTermUI.createElement(MoonTermUI.EmptyState, { title: "Nothing else" }),
         );
       },
     },
@@ -344,7 +344,7 @@ fn windows_bun_lookup_skips_shell_shims_and_prefers_the_packaged_exe() {
 #[cfg(unix)]
 #[test]
 fn plugin_host_environment_restores_gui_missing_path_entries() {
-    const CHILD_MARKER: &str = "TERMY_PLUGIN_PATH_TEST_CHILD";
+    const CHILD_MARKER: &str = "MOONTERM_PLUGIN_PATH_TEST_CHILD";
 
     if std::env::var_os(CHILD_MARKER).is_none() {
         let Some(bun) = resolve_bun_binary().expect("resolve Bun") else {
@@ -359,7 +359,7 @@ fn plugin_host_environment_restores_gui_missing_path_entries() {
             .arg("plugin_runtime::tests::plugin_host_environment_restores_gui_missing_path_entries")
             .arg("--nocapture")
             .env(CHILD_MARKER, "1")
-            .env("TERMY_BUN_PATH", bun)
+            .env("MOONTERM_BUN_PATH", bun)
             .env("PATH", empty_path.path())
             .output()
             .expect("run isolated plugin PATH test");
@@ -555,8 +555,8 @@ fn tsx_views_render_and_round_trip_actions() {
         plugin_dir.join("plugin.tsx"),
         r#"
 /** @jsxRuntime classic */
-/** @jsx TermyUI.createElement */
-/** @jsxFrag TermyUI.Fragment */
+/** @jsx MoonTermUI.createElement */
+/** @jsxFrag MoonTermUI.Fragment */
 
 type Todo = { id: string; title: string; done: boolean };
 
@@ -583,32 +583,32 @@ export default definePlugin({
       async render({ context }) {
         const todos = (await context.storage.get<Todo[]>("todos")) ?? [];
         return (
-          <TermyUI.Column gap="medium">
-            <TermyUI.Text variant="heading">Todos</TermyUI.Text>
-            <TermyUI.Row gap="small" align="center">
-              <TermyUI.TextInput
+          <MoonTermUI.Column gap="medium">
+            <MoonTermUI.Text variant="heading">Todos</MoonTermUI.Text>
+            <MoonTermUI.Row gap="small" align="center">
+              <MoonTermUI.TextInput
                 id="title"
                 placeholder="Add a task…"
                 submit="add"
               />
-              <TermyUI.Button id="add-button" action="add" variant="primary">
+              <MoonTermUI.Button id="add-button" action="add" variant="primary">
                 Add
-              </TermyUI.Button>
-            </TermyUI.Row>
-            <TermyUI.Divider />
+              </MoonTermUI.Button>
+            </MoonTermUI.Row>
+            <MoonTermUI.Divider />
             {todos.length === 0 ? (
-              <TermyUI.Text tone="muted">No tasks yet</TermyUI.Text>
+              <MoonTermUI.Text tone="muted">No tasks yet</MoonTermUI.Text>
             ) : todos.map((todo) => (
-              <TermyUI.Checkbox
+              <MoonTermUI.Checkbox
                 id={`todo-${todo.id}`}
                 action="toggle"
                 payload={todo.id}
                 checked={todo.done}
               >
                 {todo.title}
-              </TermyUI.Checkbox>
+              </MoonTermUI.Checkbox>
             ))}
-          </TermyUI.Column>
+          </MoonTermUI.Column>
         );
       },
       async onAction({ action, values, context }) {
@@ -632,17 +632,17 @@ export default definePlugin({
     emoji: {
       title: "Emoji",
       render() {
-        return <TermyUI.TextInput id="emoji" value="😀" maxLength={1} />;
+        return <MoonTermUI.TextInput id="emoji" value="😀" maxLength={1} />;
       },
     },
     "invalid-children": {
       title: "Invalid children",
       render() {
-        return <TermyUI.TextInput id="invalid">Nope</TermyUI.TextInput>;
+        return <MoonTermUI.TextInput id="invalid">Nope</MoonTermUI.TextInput>;
       },
     },
   },
-} satisfies TermyPlugin);
+} satisfies MoonTermPlugin);
 "#,
     )
     .expect("write TSX plugin");
@@ -871,8 +871,8 @@ export default definePlugin({
         .expect_err("opening native UI must require its capability");
     assert!(error.contains("Opening plugin views requires capability `native-ui` in plugin.json"));
 
-    assert!(!plugins.join(".termy-data/undeclared").exists());
-    assert!(!plugins.join(".termy-cache/data/undeclared").exists());
+    assert!(!plugins.join(".moonterm-data/undeclared").exists());
+    assert!(!plugins.join(".moonterm-cache/data/undeclared").exists());
 }
 
 #[test]
@@ -1169,7 +1169,7 @@ fn manifest_capabilities_are_explicit_and_validated() {
 #[test]
 fn plugin_manifest_schema_tracks_runtime_capabilities() {
     let schema: Value = serde_json::from_str(include_str!(
-        "../../../../website/public/schemas/plugin.schema.json"
+        "../../../../assets/schemas/plugin.schema.json"
     ))
     .expect("plugin manifest schema must be valid JSON");
     let schema_capabilities = schema["properties"]["capabilities"]["items"]["enum"]
@@ -1218,8 +1218,8 @@ fn local_plugin_management_installs_toggles_and_uninstalls() {
     assert_eq!(installed.version.as_deref(), Some("1.2.3"));
     assert!(installed.enabled);
     assert!(installed.path.join("plugin.ts").is_file());
-    let managed_data = config_dir.join("plugins/.termy-data/managed");
-    let managed_cache = config_dir.join("plugins/.termy-cache/data/managed");
+    let managed_data = config_dir.join("plugins/.moonterm-data/managed");
+    let managed_cache = config_dir.join("plugins/.moonterm-cache/data/managed");
     fs::create_dir_all(&managed_data).expect("create managed plugin data");
     fs::create_dir_all(&managed_cache).expect("create managed plugin cache");
     fs::write(managed_data.join("storage.json"), "{}").expect("write plugin storage");
@@ -1300,7 +1300,7 @@ fn github_plugin_management_tracks_source_and_updates_atomically() {
         "export const revision = 1; export default definePlugin({ commands: [] });",
     );
     let first_metadata = PluginSourceMetadata {
-        repository_url: "https://github.com/termy-org/plugins".to_string(),
+        repository_url: "https://github.com/moonterm-org/plugins".to_string(),
         requested_ref: Some("main".to_string()),
         revision: "1111111111111111111111111111111111111111".to_string(),
         subdirectory: "github-plugin".to_string(),
@@ -1734,7 +1734,7 @@ fn invalid_disabled_marker_is_reported_and_not_loaded() {
         inventory.plugins[0]
             .error
             .as_deref()
-            .is_some_and(|error| error.contains("invalid .termy-disabled marker"))
+            .is_some_and(|error| error.contains("invalid .moonterm-disabled marker"))
     );
     let discovered = discover_plugins(&plugins).expect("discover plugins");
     assert!(
@@ -1742,7 +1742,7 @@ fn invalid_disabled_marker_is_reported_and_not_loaded() {
         "invalid marker must block loading"
     );
     assert_eq!(discovered.errors.len(), 1);
-    assert!(discovered.errors[0].contains("invalid .termy-disabled marker"));
+    assert!(discovered.errors[0].contains("invalid .moonterm-disabled marker"));
 }
 
 #[cfg(unix)]
@@ -1864,7 +1864,7 @@ fn discovery_skips_only_the_broken_plugins() {
     assert_eq!(errors.len(), 5, "errors: {errors:?}");
     for expected in [
         "Invalid plugin directory ID `Bad_Name`",
-        "invalid .termy-disabled marker",
+        "invalid .moonterm-disabled marker",
         "unsupported file or symlink",
         "cannot be a symlink",
         "16 MiB source-tree limit",
@@ -2082,7 +2082,7 @@ fn refresh_loads_plugins_whose_qualified_ids_collide() {
   views: {{
     "{view_id}": {{
       title: "Panel",
-      render() {{ return TermyUI.createElement(TermyUI.EmptyState, {{ title: "{plugin_id}" }}); }},
+      render() {{ return MoonTermUI.createElement(MoonTermUI.EmptyState, {{ title: "{plugin_id}" }}); }},
     }},
   }},
 }});"#
@@ -2217,7 +2217,7 @@ fn managed_sdk_files_are_stable() {
     ensure_managed_files(&plugins).expect("write managed files");
     ensure_managed_files(&plugins).expect("rewrite managed files");
     assert_eq!(
-        fs::read_to_string(plugins.join("termy.d.ts")).expect("read declarations"),
+        fs::read_to_string(plugins.join("moonterm.d.ts")).expect("read declarations"),
         TYPE_DECLARATIONS
     );
     assert_eq!(
@@ -2231,7 +2231,7 @@ fn managed_sdk_files_are_stable() {
     assert!(
         managed_runtime_dir(&plugins)
             .file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with(".termy-runtime-"))
+            .is_some_and(|name| name.to_string_lossy().starts_with(".moonterm-runtime-"))
     );
 }
 
@@ -2615,7 +2615,7 @@ export default definePlugin({
     );
     assert!(
         plugins
-            .join(".termy-cache/bundles/hello")
+            .join(".moonterm-cache/bundles/hello")
             .join(format!("{cache_key}.mjs"))
             .is_file(),
         "plugin bundle should be cached by content hash"
@@ -2659,7 +2659,7 @@ export default definePlugin({
     runtime
         .set_plugin_setting("hello", "token", Value::String("super-secret".to_string()))
         .expect("set secret setting");
-    let settings_file = fs::read_to_string(plugins.join(".termy-data/hello/settings.json"))
+    let settings_file = fs::read_to_string(plugins.join(".moonterm-data/hello/settings.json"))
         .expect("read settings file");
     assert!(!settings_file.contains("super-secret"));
     let actions = runtime
@@ -2777,7 +2777,7 @@ export default definePlugin({
             "hello",
             "greet",
             &revision,
-            BTreeMap::from([("name".to_string(), Value::String("Termy".to_string()))]),
+            BTreeMap::from([("name".to_string(), Value::String("MoonTerm".to_string()))]),
             context,
         )
         .expect("invoke plugin");
@@ -2785,7 +2785,7 @@ export default definePlugin({
         actions,
         vec![PluginAction::Toast {
             level: PluginToastLevel::Success,
-            message: "1: Hello Termy".to_string(),
+            message: "1: Hello MoonTerm".to_string(),
         }]
     );
 
@@ -2864,12 +2864,12 @@ export default definePlugin({
         }]
     );
     assert_eq!(
-        fs::read_to_string(plugins.join(".termy-data/hello/files/count.txt"))
+        fs::read_to_string(plugins.join(".moonterm-data/hello/files/count.txt"))
             .expect("read plugin data file"),
         "2"
     );
     assert_eq!(
-        fs::read_to_string(plugins.join(".termy-cache/data/hello/marker.txt"))
+        fs::read_to_string(plugins.join(".moonterm-cache/data/hello/marker.txt"))
             .expect("read plugin cache file"),
         "cached"
     );
@@ -2925,7 +2925,7 @@ export default definePlugin({
     assert!(refresh.changed, "clearing a non-empty catalog is a change");
     assert!(refresh.errors.is_empty());
     assert!(runtime.commands().is_empty());
-    assert!(!plugins.join(".termy-cache/bundles").exists());
+    assert!(!plugins.join(".moonterm-cache/bundles").exists());
 }
 
 #[test]
@@ -3228,7 +3228,7 @@ fn plugin_load_removes_abandoned_build_artifacts() {
         "Clean",
         "export default definePlugin({ commands: [] });",
     );
-    let bundle_dir = plugins.join(".termy-cache/bundles/clean");
+    let bundle_dir = plugins.join(".moonterm-cache/bundles/clean");
     let capture = bundle_dir.join(".capture-abandoned");
     let temporary = bundle_dir.join("abandoned.mjs.1.tmp");
     fs::create_dir_all(&capture).expect("create abandoned capture");

@@ -36,5 +36,5 @@ jobs:
         run: nix build --no-update-lock-file -L '.#packages.${{ matrix.system }}.default'
       - name: Smoke-test installed binaries
         run: |
-          result/bin/termy --version
-          result/bin/termy-cli --version
+          result/bin/moonterm --version
+          result/bin/moonterm-cli --version

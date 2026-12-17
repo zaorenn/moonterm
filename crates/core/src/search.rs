@@ -1,10 +1,10 @@
-use crate::frame::TermyFrame;
+use crate::frame::MoonTermFrame;
 use crate::search_engine::{SearchConfig, SearchEngine, SearchLineMapping, SearchMode};
 use std::sync::Arc;
 use unicode_width::UnicodeWidthChar;
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
-pub struct TermySearchMatch {
+pub struct MoonTermSearchMatch {
     pub row: usize,
     pub start_col: usize,
     /// Inclusive end column for Swift/FFI consumers.
@@ -13,10 +13,10 @@ pub struct TermySearchMatch {
 }
 
 /// Allocation-efficient search result whose line text is shared by matches on
-/// the same row. Use this for large result sets; [`TermySearchMatch`] remains
+/// the same row. Use this for large result sets; [`MoonTermSearchMatch`] remains
 /// available for callers that require independently owned strings.
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub struct TermySharedSearchMatch {
+pub struct MoonTermSharedSearchMatch {
     pub row: usize,
     pub start_col: usize,
     /// Inclusive end column for Swift/FFI consumers.
@@ -26,8 +26,8 @@ pub struct TermySharedSearchMatch {
     pub line: Arc<String>,
 }
 
-impl From<TermySharedSearchMatch> for TermySearchMatch {
-    fn from(search_match: TermySharedSearchMatch) -> Self {
+impl From<MoonTermSharedSearchMatch> for MoonTermSearchMatch {
+    fn from(search_match: MoonTermSharedSearchMatch) -> Self {
         Self {
             row: search_match.row,
             start_col: search_match.start_col,
@@ -38,23 +38,23 @@ impl From<TermySharedSearchMatch> for TermySearchMatch {
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermySearchOptions {
+pub struct MoonTermSearchOptions {
     pub case_sensitive: bool,
     pub regex: bool,
 }
 
-pub fn search_frame(frame: &TermyFrame, query: &str) -> Vec<TermySearchMatch> {
-    search_frame_shared_with_options(frame, query, TermySearchOptions::default())
+pub fn search_frame(frame: &MoonTermFrame, query: &str) -> Vec<MoonTermSearchMatch> {
+    search_frame_shared_with_options(frame, query, MoonTermSearchOptions::default())
         .into_iter()
         .map(Into::into)
         .collect()
 }
 
 fn search_frame_shared_with_options(
-    frame: &TermyFrame,
+    frame: &MoonTermFrame,
     query: &str,
-    options: TermySearchOptions,
-) -> Vec<TermySharedSearchMatch> {
+    options: MoonTermSearchOptions,
+) -> Vec<MoonTermSharedSearchMatch> {
     if query.is_empty() || frame.cols == 0 {
         return Vec::new();
     }
@@ -74,8 +74,8 @@ fn search_frame_shared_with_options(
 pub(crate) fn search_lines_shared(
     lines: impl IntoIterator<Item = (usize, String, SearchLineMapping)>,
     query: &str,
-    options: TermySearchOptions,
-) -> Vec<TermySharedSearchMatch> {
+    options: MoonTermSearchOptions,
+) -> Vec<MoonTermSharedSearchMatch> {
     if query.is_empty() {
         return Vec::new();
     }
@@ -104,7 +104,7 @@ pub(crate) fn search_lines_shared(
             if search_match.end_col <= search_match.start_col {
                 continue;
             }
-            matches.push(TermySharedSearchMatch {
+            matches.push(MoonTermSharedSearchMatch {
                 row,
                 start_col: search_match.start_col,
                 end_col: search_match.end_col.saturating_sub(1),
@@ -116,7 +116,7 @@ pub(crate) fn search_lines_shared(
     matches
 }
 
-fn line_text(frame: &TermyFrame, row: usize, cols: usize) -> (String, SearchLineMapping) {
+fn line_text(frame: &MoonTermFrame, row: usize, cols: usize) -> (String, SearchLineMapping) {
     let start = row.saturating_mul(cols);
     let end = start.saturating_add(cols);
     if end > frame.cells.len() {
@@ -144,7 +144,7 @@ fn line_text(frame: &TermyFrame, row: usize, cols: usize) -> (String, SearchLine
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::frame::{TermyCell, TermyColor};
+    use crate::frame::{MoonTermCell, MoonTermColor};
 
     #[test]
     fn searches_visible_frame_rows_case_insensitively() {
@@ -155,13 +155,13 @@ mod tests {
         assert_eq!(
             matches,
             vec![
-                TermySearchMatch {
+                MoonTermSearchMatch {
                     row: 0,
                     start_col: 0,
                     end_col: 4,
                     line: "hello".to_string(),
                 },
-                TermySearchMatch {
+                MoonTermSearchMatch {
                     row: 1,
                     start_col: 6,
                     end_col: 10,
@@ -176,7 +176,7 @@ mod tests {
         let frame = frame_from_rows(20, &["needle needle", "needle"]);
 
         let matches =
-            search_frame_shared_with_options(&frame, "needle", TermySearchOptions::default());
+            search_frame_shared_with_options(&frame, "needle", MoonTermSearchOptions::default());
 
         assert_eq!(matches.len(), 3);
         assert!(Arc::ptr_eq(&matches[0].line, &matches[1].line));
@@ -195,7 +195,7 @@ mod tests {
         let matches = search_with_options(
             &frame,
             "HELLO",
-            TermySearchOptions {
+            MoonTermSearchOptions {
                 case_sensitive: true,
                 regex: false,
             },
@@ -203,7 +203,7 @@ mod tests {
 
         assert_eq!(
             matches,
-            vec![TermySearchMatch {
+            vec![MoonTermSearchMatch {
                 row: 0,
                 start_col: 6,
                 end_col: 10,
@@ -219,7 +219,7 @@ mod tests {
         let matches = search_with_options(
             &frame,
             r"\d+",
-            TermySearchOptions {
+            MoonTermSearchOptions {
                 case_sensitive: false,
                 regex: true,
             },
@@ -227,7 +227,7 @@ mod tests {
 
         assert_eq!(
             matches,
-            vec![TermySearchMatch {
+            vec![MoonTermSearchMatch {
                 row: 0,
                 start_col: 4,
                 end_col: 6,
@@ -243,7 +243,7 @@ mod tests {
         let matches = search_with_options(
             &frame,
             "[",
-            TermySearchOptions {
+            MoonTermSearchOptions {
                 case_sensitive: false,
                 regex: true,
             },
@@ -253,18 +253,18 @@ mod tests {
     }
 
     fn search_with_options(
-        frame: &TermyFrame,
+        frame: &MoonTermFrame,
         query: &str,
-        options: TermySearchOptions,
-    ) -> Vec<TermySearchMatch> {
+        options: MoonTermSearchOptions,
+    ) -> Vec<MoonTermSearchMatch> {
         search_frame_shared_with_options(frame, query, options)
             .into_iter()
             .map(Into::into)
             .collect()
     }
 
-    fn frame_from_rows(cols: u16, rows: &[&str]) -> TermyFrame {
-        let color = TermyColor {
+    fn frame_from_rows(cols: u16, rows: &[&str]) -> MoonTermFrame {
+        let color = MoonTermColor {
             r: 255,
             g: 255,
             b: 255,
@@ -275,10 +275,10 @@ mod tests {
             let mut chars = text.chars();
             for _ in 0..usize::from(cols) {
                 let char = chars.next().unwrap_or(' ');
-                cells.push(TermyCell {
+                cells.push(MoonTermCell {
                     char,
                     fg: color,
-                    bg: TermyColor::default(),
+                    bg: MoonTermColor::default(),
                     uses_terminal_default_bg: true,
                     bold: false,
                     italic: false,
@@ -291,7 +291,7 @@ mod tests {
             }
         }
 
-        TermyFrame {
+        MoonTermFrame {
             cols,
             rows: rows.len() as u16,
             cells,

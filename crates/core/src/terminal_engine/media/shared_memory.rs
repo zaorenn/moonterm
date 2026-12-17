@@ -180,7 +180,7 @@ mod platform {
 
         #[test]
         fn kitty_shared_memory_reads_an_unaligned_range_and_leaves_unlinking_to_the_caller() {
-            let name = CString::new(format!("/termy-kitty-{}", std::process::id())).unwrap();
+            let name = CString::new(format!("/moonterm-kitty-{}", std::process::id())).unwrap();
             // SAFETY: A unique name, read/write + create/exclusive flags and mode 0600.
             let fd = unsafe {
                 libc::shm_open(

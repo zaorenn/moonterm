@@ -9,7 +9,7 @@ use std::{
     sync::{Arc, LazyLock},
     time::Instant,
 };
-use termy_core::{
+use moonterm_core::{
     TerminalCursorStyle, TerminalGlyphMetrics, TerminalGlyphNeighbors, TerminalGlyphPlan,
     TerminalGlyphRect, TerminalGlyphRectSnap, TerminalGlyphRenderKind, TerminalGlyphStrokeKind,
     TerminalViewportScroll, TerminalViewportScrollDirection, add_span_grid_paint_us,
@@ -667,7 +667,7 @@ fn paint_terminal_glyph_strokes(
         return;
     };
     let cell_width: f32 = cell_bounds.size.width.into();
-    let resolve_point = |value: termy_core::TerminalGlyphPoint| {
+    let resolve_point = |value: moonterm_core::TerminalGlyphPoint| {
         point(
             cell_bounds.origin.x + cell_bounds.size.width * value.x,
             cell_bounds.origin.y + cell_bounds.size.height * value.y,
@@ -2250,7 +2250,7 @@ mod tests {
 
     fn resolve_glyph_point(
         bounds: Bounds<Pixels>,
-        value: termy_core::TerminalGlyphPoint,
+        value: moonterm_core::TerminalGlyphPoint,
     ) -> gpui_kit::Point<Pixels> {
         point(
             bounds.origin.x + bounds.size.width * value.x,

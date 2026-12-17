@@ -168,7 +168,7 @@ fn fit_bounds_to_display(window: Bounds<Pixels>, display: Bounds<Pixels>) -> Bou
 }
 
 fn window_state_path() -> Option<PathBuf> {
-    let config_path = termy_core::config_core::config_path()?;
+    let config_path = moonterm_core::config_core::config_path()?;
     Some(config_path.parent()?.join(WINDOW_STATE_FILE))
 }
 

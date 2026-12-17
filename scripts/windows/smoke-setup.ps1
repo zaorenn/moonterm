@@ -11,21 +11,21 @@ $cpu = if ($Arch -eq "arm64") { 12 } else { 9 }
 if ($processor -ne $cpu) {
     throw "This smoke test requires a native $Arch Windows host"
 }
-$setup = Get-Item (Join-Path $ArtifactDir "Termy-*-windows-$Arch-Setup.exe")
-if ($setup.Name -notmatch "^Termy-(?<version>[0-9A-Za-z.-]+)-windows-$Arch-Setup\.exe$") {
+$setup = Get-Item (Join-Path $ArtifactDir "MoonTerm-*-windows-$Arch-Setup.exe")
+if ($setup.Name -notmatch "^MoonTerm-(?<version>[0-9A-Za-z.-]+)-windows-$Arch-Setup\.exe$") {
     throw "Unexpected Setup name: $($setup.Name)"
 }
 $version = $Matches.version
 $hashes = Get-Content -LiteralPath (Join-Path $ArtifactDir "conpty-$Arch.json") -Raw | ConvertFrom-Json
-$root = Join-Path $env:RUNNER_TEMP "termy-smoke"
+$root = Join-Path $env:RUNNER_TEMP "moonterm-smoke"
 $install = Join-Path $root "installed"
-$exe = Join-Path $install "termy.exe"
-$cli = Join-Path $install "termy-cli.exe"
+$exe = Join-Path $install "moonterm.exe"
+$cli = Join-Path $install "moonterm-cli.exe"
 $env:APPDATA = Join-Path $root "appdata"
 $env:LOCALAPPDATA = Join-Path $root "localappdata"
-$env:TERMY_INSTANCE_HOME = Join-Path $root "instance"
-$config = Join-Path $env:APPDATA "termy"
-New-Item -ItemType Directory -Path $config, $env:LOCALAPPDATA, $env:TERMY_INSTANCE_HOME | Out-Null
+$env:MOONTERM_INSTANCE_HOME = Join-Path $root "instance"
+$config = Join-Path $env:APPDATA "moonterm"
+New-Item -ItemType Directory -Path $config, $env:LOCALAPPDATA, $env:MOONTERM_INSTANCE_HOME | Out-Null
 Set-Content -LiteralPath (Join-Path $config "config.txt") -Value "auto_update = false"
 
 function Invoke-Installer($File, $Arguments) {
@@ -41,7 +41,7 @@ function Invoke-Installer($File, $Arguments) {
 
 function Stop-InstalledProcesses {
     $paths = @($exe, $cli, (Join-Path $install "OpenConsole.exe"))
-    Get-Process termy, termy-cli, OpenConsole -ErrorAction SilentlyContinue |
+    Get-Process moonterm, moonterm-cli, OpenConsole -ErrorAction SilentlyContinue |
         Where-Object { $_.Path -in $paths } |
         Stop-Process -Force -ErrorAction SilentlyContinue
 }
@@ -84,9 +84,9 @@ try {
         if ($app.HasExited -or $app.MainWindowHandle -ne 0) { break }
     }
     if ($app.HasExited -or $app.MainWindowHandle -eq 0) {
-        throw "Installed Termy did not open a window on native $Arch Windows"
+        throw "Installed MoonTerm did not open a window on native $Arch Windows"
     }
-    Write-Host "Installed Termy opened a window on native $Arch Windows"
+    Write-Host "Installed MoonTerm opened a window on native $Arch Windows"
     & python (Join-Path $PSScriptRoot "../installer/smoke-packaged-pty.py") $cli $version
     if ($LASTEXITCODE -ne 0) { throw "Packaged PTY smoke failed" }
 } catch {
@@ -98,6 +98,6 @@ try {
     if (Test-Path -LiteralPath $uninstaller) {
         Invoke-Installer $uninstaller $flags
     }
-    if (Test-Path -LiteralPath $exe) { throw "Uninstall did not remove termy.exe" }
+    if (Test-Path -LiteralPath $exe) { throw "Uninstall did not remove moonterm.exe" }
 }
-Write-Host "Uninstalled Termy from the disposable preflight directory"
+Write-Host "Uninstalled MoonTerm from the disposable preflight directory"

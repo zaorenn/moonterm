@@ -177,7 +177,7 @@ impl TerminalView {
         true
     }
 
-    /// Moves tab `tab_id` into the Termy window under the pointer, or into a
+    /// Moves tab `tab_id` into the MoonTerm window under the pointer, or into a
     /// new window, for a drag the tab strip ran itself (the WinUI strip).
     #[cfg(target_os = "windows")]
     pub(crate) fn move_tab_out_of_window(&mut self, tab_id: TabId, cx: &mut Context<Self>) {
@@ -525,7 +525,7 @@ mod tests {
                     tmux_enabled: false,
                     native_tab_persistence: false,
                     sidebar_enabled: false,
-                    // Cross-window tab drags belong to Termy's own tab strip.
+                    // Cross-window tab drags belong to MoonTerm's own tab strip.
                     tab_style: crate::config::TabStyle::Custom,
                     ..AppConfig::default()
                 };

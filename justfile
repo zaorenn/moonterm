@@ -7,40 +7,40 @@ set shell := ["bash", "-cu"]
 set windows-shell := ["sh", "-cu"]
 
 # Per-checkout instance home, so `just run`/`just dev` never attach to an
-# installed Termy. Computed by just rather than in a shell `${VAR:-...}`
+# installed MoonTerm. Computed by just rather than in a shell `${VAR:-...}`
 # default, whose braces broke on literal `{{ }}` text.
-dev_instance_home := env("TERMY_INSTANCE_HOME", justfile_directory() / "target" / "termy-dev-instance")
+dev_instance_home := env("MOONTERM_INSTANCE_HOME", justfile_directory() / "target" / "moonterm-dev-instance")
 
 # Show available recipes
 @default:
     just --list
 
-# Checkout-local instance lock so this does not silently attach to Termy.app.
-# On Windows it goes through `build`, which embeds termy.manifest (the WinUI
+# Checkout-local instance lock so this does not silently attach to MoonTerm.app.
+# On Windows it goes through `build`, which embeds moonterm.manifest (the WinUI
 # tab strip needs it; see scripts/windows/embed-manifest.ps1).
 run:
-    if [ "{{ os() }}" = "windows" ]; then {{ just_executable() }} build && TERMY_INSTANCE_HOME={{ quote(dev_instance_home) }} ./target/release/termy.exe; else TERMY_INSTANCE_HOME={{ quote(dev_instance_home) }} cargo run -p termy --release; fi
+    if [ "{{ os() }}" = "windows" ]; then {{ just_executable() }} build && MOONTERM_INSTANCE_HOME={{ quote(dev_instance_home) }} ./target/release/moonterm.exe; else MOONTERM_INSTANCE_HOME={{ quote(dev_instance_home) }} cargo run -p moonterm --release; fi
 
 # Measure the custom terminal parser/grid and enforce warmed allocation bounds.
 benchmark-terminal-engine mib="32":
     #!/usr/bin/env bash
     set -euo pipefail
-    report="${TERMY_ENGINE_BENCH_OUTPUT:-target/benchmarks/terminal-engine-benchmark.txt}"
+    report="${MOONTERM_ENGINE_BENCH_OUTPUT:-target/benchmarks/terminal-engine-benchmark.txt}"
     mkdir -p "$(dirname "$report")"
     {
       rustc --version
-      cargo run --locked --quiet -p termy_core --release --example terminal_engine_bench -- {{ quote(mib) }}
+      cargo run --locked --quiet -p moonterm_core --release --example terminal_engine_bench -- {{ quote(mib) }}
     } 2>&1 | tee "$report"
 
 run-cli *args:
-    cargo run --bin termy-cli --release {{ args }}
+    cargo run --bin moonterm-cli --release {{ args }}
 
 # Check a benchmark summary against regression gates
 check-performance *args:
     ./scripts/check-performance-gates.sh {{ args }}
 
 test:
-    cargo test -p termy --release
+    cargo test -p moonterm --release
 
 # All workspace crate tests (release). Target for CI — see docs/engineering/roadmap.md E0.1
 test-workspace:
@@ -55,11 +55,11 @@ validate: check fmt-check test-workspace check-boundaries
     cargo clippy --workspace --all-targets -- -D warnings
 
 dev:
-    TERMY_INSTANCE_HOME={{ quote(dev_instance_home) }} cargo watch -x "run -p termy --release"
+    MOONTERM_INSTANCE_HOME={{ quote(dev_instance_home) }} cargo watch -x "run -p moonterm --release"
 
 build:
-    cargo build -p termy --release
-    if [ "{{ os() }}" = "windows" ]; then powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows/embed-manifest.ps1 -ExePath target/release/termy.exe; fi
+    cargo build -p moonterm --release
+    if [ "{{ os() }}" = "windows" ]; then powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/windows/embed-manifest.ps1 -ExePath target/release/moonterm.exe; fi
 
 check:
     cargo check --workspace
@@ -67,11 +67,11 @@ check:
 clean:
     cargo clean --workspace && rm -rf ./target
 
-# Generate macOS .icns file from assets/termy_icon@1024px.png
+# Generate macOS .icns file from assets/moonterm_icon@1024px.png
 generate-icon:
     ./scripts/generate-icon.sh
 
-# Build the GPUI Termy app bundle and DMG (unsigned by default)
+# Build the GPUI MoonTerm app bundle and DMG (unsigned by default)
 # Example:
 
 # just build-dmg -- --version 0.1.0 --arch arm64 --sign-identity "Developer ID Application: ..."
@@ -111,16 +111,16 @@ aur-install version="":
     ./scripts/aur/build-local.sh install "{{ version }}"
 
 generate-keybindings-doc:
-    cargo run -p termy_cli --bin xtask -- generate-keybindings-doc
+    cargo run -p moonterm_cli --bin xtask -- generate-keybindings-doc
 
 generate-config-doc:
-    cargo run -p termy_cli --bin xtask -- generate-config-doc
+    cargo run -p moonterm_cli --bin xtask -- generate-config-doc
 
 check-keybindings-doc:
-    cargo run -p termy_cli --bin xtask -- generate-keybindings-doc --check
+    cargo run -p moonterm_cli --bin xtask -- generate-keybindings-doc --check
 
 check-config-doc:
-    cargo run -p termy_cli --bin xtask -- generate-config-doc --check
+    cargo run -p moonterm_cli --bin xtask -- generate-config-doc --check
 
 check-boundaries:
     ./scripts/check-boundaries.sh
@@ -128,49 +128,27 @@ check-boundaries:
 check-file-sizes:
     ./scripts/check-file-sizes.sh
 
-# Build libtermy and run the Swift SDK tests (macOS)
-test-swift-sdk profile="release":
-    ./sdk/swift/scripts/build-libtermy.sh {{ profile }}
-    swift test --package-path sdk/swift
-
-# Run Termy Next, the Swift terminal built on the Swift SDK (macOS)
-next profile="debug":
-    ./sdk/swift/scripts/build-libtermy.sh {{ profile }}
-    swift run -c {{ profile }} --package-path next TermyNext
-
-# Build Termy Next.app into next/build (macOS)
-bundle-next profile="release":
-    ./next/scripts/bundle.sh {{ profile }}
-
-# Run the Termy Next tests (macOS)
-test-next:
-    swift test --package-path next
-
-# Generate ios/Termy.xcodeproj and build the iPhone app for the simulator (macOS)
-ios:
-    cd ios && xcodegen generate && xcodebuild -project Termy.xcodeproj -scheme Termy -destination 'generic/platform=iOS Simulator' -derivedDataPath build/DerivedData build
-
+# Build libmoonterm and run the Swift SDK tests (macOS)
+# Run MoonTerm Next, the Swift terminal built on the Swift SDK (macOS)
+# Run the MoonTerm Next tests (macOS)
 # Test what the iPhone app and Mac host share: the E2E channel and messages
-test-remote:
-    swift test --package-path remote
-
 test-tmux-integration:
     #!/usr/bin/env bash
     set -euo pipefail
     tmux_tests=(
-      "termy|integration|tmux_split_integration|tmux_split_vertical_then_horizontal_refresh_snapshot_parses_nested_layout"
-      "termy|integration|tmux_split_integration|tmux_repeated_split_refresh_cycles_remain_parseable"
-      "termy|integration|tmux_split_integration|tmux_new_window_after_inserts_immediately_after_target_window"
-      "termy|integration|tmux_split_integration|tmux_working_directory_flags_apply_to_session_window_and_split"
-      "termy|integration|tmux_split_integration|tmux_capture_full_rejoins_wrapped_input_rows"
-      "termy|integration|tmux_split_integration|managed_nonpersistent_drop_kills_session"
-      "termy|integration|tmux_split_integration|managed_persistent_drop_keeps_session_but_removes_client"
-      "termy|integration|tmux_split_integration|repeated_reconnect_does_not_increase_client_count"
-      "termy|integration|tmux_split_integration|tmux_snapshot_decodes_escaped_names_once_and_survives_non_utf8_paths"
-      "termy|integration|tmux_split_integration|tmux_pane_queries_get_one_answer"
-      "termy_core|lib||tmux_control_core::session::tests::launches_and_drives_control_mode"
-      "termy_core|integration|tmux_control_ffi|ffi_control_open_poll_send_close"
-      "termy|bin|termy|terminal_view::working_dir_tests::new_tmux_tab_inherits_live_pane_cwd_with_foreground_app"
+      "moonterm|integration|tmux_split_integration|tmux_split_vertical_then_horizontal_refresh_snapshot_parses_nested_layout"
+      "moonterm|integration|tmux_split_integration|tmux_repeated_split_refresh_cycles_remain_parseable"
+      "moonterm|integration|tmux_split_integration|tmux_new_window_after_inserts_immediately_after_target_window"
+      "moonterm|integration|tmux_split_integration|tmux_working_directory_flags_apply_to_session_window_and_split"
+      "moonterm|integration|tmux_split_integration|tmux_capture_full_rejoins_wrapped_input_rows"
+      "moonterm|integration|tmux_split_integration|managed_nonpersistent_drop_kills_session"
+      "moonterm|integration|tmux_split_integration|managed_persistent_drop_keeps_session_but_removes_client"
+      "moonterm|integration|tmux_split_integration|repeated_reconnect_does_not_increase_client_count"
+      "moonterm|integration|tmux_split_integration|tmux_snapshot_decodes_escaped_names_once_and_survives_non_utf8_paths"
+      "moonterm|integration|tmux_split_integration|tmux_pane_queries_get_one_answer"
+      "moonterm_core|lib||tmux_control_core::session::tests::launches_and_drives_control_mode"
+      "moonterm_core|integration|tmux_control_ffi|ffi_control_open_poll_send_close"
+      "moonterm|bin|moonterm|terminal_view::working_dir_tests::new_tmux_tab_inherits_live_pane_cwd_with_foreground_app"
     )
     if (( ${#tmux_tests[@]} != 13 )); then
       echo "Tmux integration configuration error: expected 13 tests, got ${#tmux_tests[@]}" >&2

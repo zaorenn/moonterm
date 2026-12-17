@@ -80,7 +80,7 @@ fn wide_string(s: &str) -> Vec<u16> {
     s.encode_utf16().chain(std::iter::once(0)).collect()
 }
 
-/// `MessageBoxW` owned by the active Termy window, so it is modal to it and
+/// `MessageBoxW` owned by the active MoonTerm window, so it is modal to it and
 /// cannot fall behind it.
 #[cfg(target_os = "windows")]
 fn owned_message_box(
@@ -209,12 +209,12 @@ fn context_menu_action_for_id(action_id: i32) -> Option<ContextMenuAction> {
 #[cfg(target_os = "macos")]
 define_class!(
     #[unsafe(super(NSMenuItem))]
-    #[name = "TermyContextMenuItem"]
+    #[name = "MoonTermContextMenuItem"]
     #[thread_kind = MainThreadOnly]
     #[ivars = Cell<i32>]
-    struct TermyContextMenuItem;
+    struct MoonTermContextMenuItem;
 
-    impl TermyContextMenuItem {
+    impl MoonTermContextMenuItem {
         #[unsafe(method(fireContextMenuAction:))]
         fn fire_context_menu_action(&self, _sender: Option<&AnyObject>) {
             CONTEXT_MENU_SELECTION.store(self.ivars().get(), Ordering::Relaxed);
@@ -223,7 +223,7 @@ define_class!(
 );
 
 #[cfg(target_os = "macos")]
-impl TermyContextMenuItem {
+impl MoonTermContextMenuItem {
     fn new_with_action_id(
         mtm: MainThreadMarker,
         title: &str,
@@ -462,37 +462,37 @@ pub fn show_copy_paste_context_menu(
 
             if let Some(buffer_position_label) = buffer_position_label.as_ref() {
                 let buffer_position_item =
-                    TermyContextMenuItem::new_with_action_id(mtm, buffer_position_label, 0, false);
+                    MoonTermContextMenuItem::new_with_action_id(mtm, buffer_position_label, 0, false);
                 menu.addItem(&buffer_position_item);
             }
 
-            let copy_item = TermyContextMenuItem::new_with_action_id(
+            let copy_item = MoonTermContextMenuItem::new_with_action_id(
                 mtm,
                 "Copy",
                 CONTEXT_MENU_COPY_ID,
                 can_copy,
             );
             let copy_image_item = can_copy_image.then(|| {
-                TermyContextMenuItem::new_with_action_id(
+                MoonTermContextMenuItem::new_with_action_id(
                     mtm,
                     "Copy Image",
                     CONTEXT_MENU_COPY_IMAGE_ID,
                     true,
                 )
             });
-            let paste_item = TermyContextMenuItem::new_with_action_id(
+            let paste_item = MoonTermContextMenuItem::new_with_action_id(
                 mtm,
                 "Paste",
                 CONTEXT_MENU_PASTE_ID,
                 can_paste,
             );
-            let copy_buffer_position_item = TermyContextMenuItem::new_with_action_id(
+            let copy_buffer_position_item = MoonTermContextMenuItem::new_with_action_id(
                 mtm,
                 "Copy Buffer Position",
                 CONTEXT_MENU_COPY_BUFFER_POSITION_ID,
                 buffer_position_label.is_some(),
             );
-            let open_search_item = TermyContextMenuItem::new_with_action_id(
+            let open_search_item = MoonTermContextMenuItem::new_with_action_id(
                 mtm,
                 "Open Search",
                 CONTEXT_MENU_OPEN_SEARCH_ID,
@@ -667,7 +667,7 @@ pub fn show_tab_context_menu(
             menu.setAutoenablesItems(false);
 
             // Rename Tab
-            let rename_item = TermyContextMenuItem::new_with_action_id(
+            let rename_item = MoonTermContextMenuItem::new_with_action_id(
                 mtm,
                 "Rename Tab",
                 TAB_CONTEXT_MENU_RENAME_ID,
@@ -682,14 +682,14 @@ pub fn show_tab_context_menu(
                 ("Pin Tab", TAB_CONTEXT_MENU_PIN_ID)
             };
             let pin_item =
-                TermyContextMenuItem::new_with_action_id(mtm, pin_title, pin_action_id, true);
+                MoonTermContextMenuItem::new_with_action_id(mtm, pin_title, pin_action_id, true);
             menu.addItem(&pin_item);
 
             // Separator
             menu.addItem(&NSMenuItem::separatorItem(mtm));
 
             // Close Tab
-            let close_item = TermyContextMenuItem::new_with_action_id(
+            let close_item = MoonTermContextMenuItem::new_with_action_id(
                 mtm,
                 "Close Tab",
                 TAB_CONTEXT_MENU_CLOSE_ID,
@@ -994,7 +994,7 @@ fn clipboard_permission_task_dialog(
     message: &str,
     can_remember: bool,
 ) -> Option<ClipboardPermission> {
-    let window_title = wide_string("Termy");
+    let window_title = wide_string("MoonTerm");
     let instruction = wide_string(title);
     let content = wide_string(message);
     let allow_once = wide_string("Allow Once");

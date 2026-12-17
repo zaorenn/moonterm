@@ -5,7 +5,7 @@ const TMUX_SESSION_ACTIVE_HINT: &str = "active session";
 const TMUX_SESSION_NAME_REQUIRED_HINT: &str = "name required";
 const TMUX_SESSION_NAME_UNCHANGED_HINT: &str = "unchanged";
 const TMUX_SOCKET_DEFAULT_LABEL: &str = "default";
-const TMUX_SOCKET_DEDICATED_LABEL: &str = "termy";
+const TMUX_SOCKET_DEDICATED_LABEL: &str = "moonterm";
 const TMUX_DETACH_CURRENT_TITLE: &str = "Detach Current Session";
 const TMUX_OPEN_RENAME_MODE_TITLE: &str = "Rename Session…";
 const TMUX_OPEN_KILL_MODE_TITLE: &str = "Kill Session…";
@@ -35,7 +35,7 @@ impl CommandPaletteItem {
     fn tmux_socket_label(socket_target: &TmuxSocketTarget) -> String {
         match socket_target {
             TmuxSocketTarget::Default => TMUX_SOCKET_DEFAULT_LABEL.to_string(),
-            TmuxSocketTarget::DedicatedTermy => TMUX_SOCKET_DEDICATED_LABEL.to_string(),
+            TmuxSocketTarget::DedicatedMoonTerm => TMUX_SOCKET_DEDICATED_LABEL.to_string(),
             TmuxSocketTarget::Named(name) => name.clone(),
         }
     }
@@ -406,7 +406,7 @@ mod tests {
         let mut state = CommandPaletteState::new(false);
         state.set_tmux_session_rows(
             vec![tmux_row("work", TmuxSocketTarget::Default)],
-            TmuxSocketTarget::DedicatedTermy,
+            TmuxSocketTarget::DedicatedMoonTerm,
         );
 
         let items = state.tmux_session_items_for_query("work", None, true);
@@ -427,9 +427,9 @@ mod tests {
         state.set_tmux_session_rows(
             vec![
                 tmux_row("work", TmuxSocketTarget::Default),
-                tmux_row("work", TmuxSocketTarget::DedicatedTermy),
+                tmux_row("work", TmuxSocketTarget::DedicatedMoonTerm),
             ],
-            TmuxSocketTarget::DedicatedTermy,
+            TmuxSocketTarget::DedicatedMoonTerm,
         );
 
         let items = state.tmux_session_items_for_query("work", None, true);
@@ -528,10 +528,10 @@ mod tests {
         let mut state = CommandPaletteState::new(false);
         state.set_tmux_session_rows(
             vec![
-                tmux_row("work", TmuxSocketTarget::DedicatedTermy),
+                tmux_row("work", TmuxSocketTarget::DedicatedMoonTerm),
                 tmux_row("work", TmuxSocketTarget::Default),
             ],
-            TmuxSocketTarget::DedicatedTermy,
+            TmuxSocketTarget::DedicatedMoonTerm,
         );
 
         let items = state.tmux_session_items_for_query("", None, true);
@@ -554,7 +554,7 @@ mod tests {
             vec![
                 tmux_row("work", TmuxSocketTarget::Default),
                 tmux_row("work", TmuxSocketTarget::Default),
-                tmux_row("work", TmuxSocketTarget::DedicatedTermy),
+                tmux_row("work", TmuxSocketTarget::DedicatedMoonTerm),
             ],
             TmuxSocketTarget::Default,
         );
@@ -575,7 +575,7 @@ mod tests {
     #[test]
     fn tmux_session_create_row_uses_configured_create_socket_target() {
         let mut state = CommandPaletteState::new(false);
-        state.set_tmux_session_rows(Vec::new(), TmuxSocketTarget::DedicatedTermy);
+        state.set_tmux_session_rows(Vec::new(), TmuxSocketTarget::DedicatedMoonTerm);
         let items = state.tmux_session_items_for_query("new-session", None, true);
         assert_eq!(items.len(), 1);
         let create_socket_target = match &items[0].kind {
@@ -585,13 +585,13 @@ mod tests {
             _ => None,
         }
         .expect("expected create-and-attach row");
-        assert_eq!(create_socket_target, &TmuxSocketTarget::DedicatedTermy);
+        assert_eq!(create_socket_target, &TmuxSocketTarget::DedicatedMoonTerm);
     }
 
     #[test]
     fn back_from_tmux_rename_input_resets_query_and_source_session() {
         let mut state = CommandPaletteState::new(false);
-        state.begin_tmux_session_rename("work", TmuxSocketTarget::DedicatedTermy);
+        state.begin_tmux_session_rename("work", TmuxSocketTarget::DedicatedMoonTerm);
         state.input_mut().set_text("next".to_string());
 
         assert!(state.back_from_tmux_rename_input());

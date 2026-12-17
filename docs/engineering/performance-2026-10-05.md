@@ -63,7 +63,7 @@ these workloads. These timings do not imply the same improvement in application 
   Rust 1.99.0, locked dependencies, optimized release profile.
 - Baseline: clean commit `da34d3b57ca90a376cfd1253ff985d875474b229`, built and
   saved before source changes. Both binaries used the same Cargo package/target
-  selection, including `termy` and the CLI's `xtask`, to match dependency features.
+  selection, including `moonterm` and the CLI's `xtask`, to match dependency features.
 - Application runs used isolated homes/configurations, Alacritty, no multiplexer
   or tmux, 1280 × 820 windows, opaque background, and cursor blink disabled.
 - Five runs per binary per scenario, alternating order, without concurrent builds
@@ -102,23 +102,23 @@ fade completion, and zero-duration fades.
 ## Reproduction and artifacts
 
 ```sh
-cargo build --locked --release -p termy --bin termy -p termy_cli --bin xtask
+cargo build --locked --release -p moonterm --bin moonterm -p moonterm_cli --bin xtask
 # Save the baseline binary before applying the changes, then build the candidate.
 python3 scripts/benchmark-resources.py \
-  --baseline /absolute/path/to/before/termy \
-  --candidate /absolute/path/to/after/termy \
+  --baseline /absolute/path/to/before/moonterm \
+  --candidate /absolute/path/to/after/moonterm \
   --output /absolute/path/to/new-report-directory --repeats 5
-cargo run --locked --release -p termy_core --example graphics_interceptor
-cargo test --locked --release -p termy -p termy_core
-cargo test --locked --release -p termy -p termy_core -- --ignored --test-threads=1
-cargo clippy --locked --release -p termy -p termy_core --all-targets -- -D warnings
+cargo run --locked --release -p moonterm_core --example graphics_interceptor
+cargo test --locked --release -p moonterm -p moonterm_core
+cargo test --locked --release -p moonterm -p moonterm_core -- --ignored --test-threads=1
+cargo clippy --locked --release -p moonterm -p moonterm_core --all-targets -- -D warnings
 cargo fmt --all -- --check
 bash scripts/check-boundaries.sh
 ```
 
 Local artifacts are retained under `target/performance-2026-10-05/` (ignored by Git):
 
-- `baseline/termy` and `candidate/termy`: saved release binaries.
+- `baseline/moonterm` and `candidate/moonterm`: saved release binaries.
 - `comparison/results.json`, `summary.json`: samples and median summaries.
 - `comparison/*/metrics/`: raw timelines and frame/redraw counters.
 - `comparison/*/time.txt`: external CPU and resource measurements.

@@ -1,4 +1,4 @@
-# termy_core::search_engine
+# moonterm_core::search_engine
 
 Reusable terminal search primitives.
 
@@ -19,7 +19,7 @@ fallback through `search_line` and `search`.
 ## Validation
 
 ```sh
-cargo test -p termy_core
+cargo test -p moonterm_core
 ```
 
 ## Boundaries

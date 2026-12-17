@@ -1,12 +1,12 @@
-//! Termy's settings design system, in GPUI.
+//! MoonTerm's settings design system, in GPUI.
 //!
-//! This module owns the visual language of Termy's chrome — surfaces, controls,
+//! This module owns the visual language of MoonTerm's chrome — surfaces, controls,
 //! rows, and status affordances — as stateless components. It knows nothing
 //! about config keys, plugins, or SSH hosts; product surfaces pass values in
 //! and get elements back.
 //!
 //! ```no_run
-//! use termy::design_system::{Button, SettingRow, SettingsGroup, Switch, theme};
+//! use moonterm::design_system::{Button, SettingRow, SettingsGroup, Switch, theme};
 //! use gpui_kit::{App, ParentElement as _};
 //!
 //! fn appearance_group(_cx: &mut App) -> SettingsGroup {

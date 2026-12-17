@@ -598,11 +598,11 @@ impl AppConfig {
                         config.sidebar_width = parsed.clamp(MIN_SIDEBAR_WIDTH, MAX_SIDEBAR_WIDTH);
                     }
                 }
-                RootSettingId::ShowTermyInTitlebar => {
+                RootSettingId::ShowMoonTermInTitlebar => {
                     if let Some(parsed) =
                         parse_bool_field(&mut diagnostics, line_number, key, value)
                     {
-                        config.show_termy_in_titlebar = parsed;
+                        config.show_moonterm_in_titlebar = parsed;
                     }
                 }
                 RootSettingId::WindowsShell => {
@@ -644,7 +644,7 @@ impl AppConfig {
                             line_number,
                             key,
                             value,
-                            "one of: ghostty, termy",
+                            "one of: ghostty, moonterm",
                         );
                     }
                 }

@@ -13,7 +13,7 @@ use std::{
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::{
-    ConfigDiagnostic, ConfigDiagnosticKind, KittyGraphicsRenderPlacement, LoadedTermyConfig,
+    ConfigDiagnostic, ConfigDiagnosticKind, KittyGraphicsRenderPlacement, LoadedMoonTermConfig,
     ProgressState, Terminal, TerminalClipboardContent, TerminalClipboardLocation,
     TerminalClipboardReadRequest, TerminalClipboardReadResult, TerminalClipboardTarget,
     TerminalClipboardWriteRequest, TerminalClipboardWriteResult, TerminalDamageSnapshot,
@@ -21,8 +21,8 @@ use crate::{
     TerminalGlyphRectSnap, TerminalGlyphRenderKind, TerminalGlyphStrokeKind, TerminalKeyEventKind,
     TerminalMouseButton, TerminalMouseEventKind, TerminalMouseModifiers, TerminalMousePosition,
     TerminalOptions, TerminalQueryColors, TerminalReplyHost, TerminalRuntimeConfig, TerminalSize,
-    TermyCell, TermyColor, TermyFrameUpdate, TermyKeystroke, TermyModifiers, TermySearchOptions,
-    TermySharedSearchMatch, encode_mouse_report, keystroke_to_input_with_options,
+    MoonTermCell, MoonTermColor, MoonTermFrameUpdate, MoonTermKeystroke, MoonTermModifiers, MoonTermSearchOptions,
+    MoonTermSharedSearchMatch, encode_mouse_report, keystroke_to_input_with_options,
     load_config_from_contents, load_config_from_default_path, load_config_from_path,
     terminal_glyph_plan,
 };
@@ -30,7 +30,7 @@ use flume::{Receiver, Sender, bounded};
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum TermyFfiStatus {
+pub enum MoonTermFfiStatus {
     Ok = 0,
     Null = 1,
     InvalidUtf8 = 2,
@@ -45,7 +45,7 @@ pub enum TermyFfiStatus {
     InvalidSnapshot = 11,
     /// No session host runs there, or it cannot be reached or started.
     HostUnavailable = 12,
-    /// A host of another Termy version runs there.
+    /// A host of another MoonTerm version runs there.
     VersionMismatch = 13,
     /// The pane is gone or its program exited.
     NotFound = 14,
@@ -65,7 +65,7 @@ static PANIC_NEXT_RESIZE: AtomicBool = AtomicBool::new(false);
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub struct TermyFfiSize {
+pub struct MoonTermFfiSize {
     pub cols: u16,
     pub rows: u16,
     pub cell_width: f32,
@@ -74,7 +74,7 @@ pub struct TermyFfiSize {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiColor {
+pub struct MoonTermFfiColor {
     pub r: u8,
     pub g: u8,
     pub b: u8,
@@ -86,10 +86,10 @@ pub struct TermyFfiColor {
 /// in order, so the host derives position from context.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiCell {
+pub struct MoonTermFfiCell {
     pub codepoint: u32,
-    pub fg: TermyFfiColor,
-    pub bg: TermyFfiColor,
+    pub fg: MoonTermFfiColor,
+    pub bg: MoonTermFfiColor,
     pub uses_terminal_default_bg: bool,
     pub bold: bool,
     pub render_text: bool,
@@ -102,7 +102,7 @@ pub struct TermyFfiCell {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiCursor {
+pub struct MoonTermFfiCursor {
     pub visible: bool,
     pub col: usize,
     pub row: usize,
@@ -111,40 +111,40 @@ pub struct TermyFfiCursor {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiFrame {
+pub struct MoonTermFfiFrame {
     pub cols: u16,
     pub rows: u16,
-    pub cells_ptr: *mut TermyFfiCell,
+    pub cells_ptr: *mut MoonTermFfiCell,
     pub cells_len: usize,
     pub cells_capacity: usize,
-    pub cursor: TermyFfiCursor,
+    pub cursor: MoonTermFfiCursor,
     pub display_offset: usize,
     pub history_size: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiFrameUpdate {
+pub struct MoonTermFfiFrameUpdate {
     pub cols: u16,
     pub rows: u16,
-    pub cells_ptr: *mut TermyFfiCell,
+    pub cells_ptr: *mut MoonTermFfiCell,
     pub cells_len: usize,
     pub cells_capacity: usize,
-    pub cursor: TermyFfiCursor,
+    pub cursor: MoonTermFfiCursor,
     pub display_offset: usize,
     pub history_size: usize,
     pub damage_kind: u32,
-    pub spans_ptr: *mut TermyFfiDirtySpan,
+    pub spans_ptr: *mut MoonTermFfiDirtySpan,
     pub spans_len: usize,
     pub spans_capacity: usize,
 }
 
 /// One scroll of viewport rows `top..=bottom` (inclusive) by `count` rows:
-/// `TERMY_FFI_SCROLL_UP` (1) moves content toward row 0, `..._DOWN` (2)
+/// `MOONTERM_FFI_SCROLL_UP` (1) moves content toward row 0, `..._DOWN` (2)
 /// away from it. Rows a scroll exposes are in the update's damage.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiViewportScroll {
+pub struct MoonTermFfiViewportScroll {
     pub top: usize,
     pub bottom: usize,
     pub count: usize,
@@ -153,15 +153,15 @@ pub struct TermyFfiViewportScroll {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiViewportScrollBatch {
-    pub scrolls_ptr: *mut TermyFfiViewportScroll,
+pub struct MoonTermFfiViewportScrollBatch {
+    pub scrolls_ptr: *mut MoonTermFfiViewportScroll,
     pub scrolls_len: usize,
     pub scrolls_capacity: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiBytes {
+pub struct MoonTermFfiBytes {
     pub ptr: *mut u8,
     pub len: usize,
     pub capacity: usize,
@@ -170,26 +170,26 @@ pub struct TermyFfiBytes {
 /// Non-owning bytes supplied by an FFI caller or borrowed for a callback.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiByteSlice {
+pub struct MoonTermFfiByteSlice {
     pub ptr: *const u8,
     pub len: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiClipboardContent {
-    pub mime_type: TermyFfiByteSlice,
-    pub data: TermyFfiByteSlice,
+pub struct MoonTermFfiClipboardContent {
+    pub mime_type: MoonTermFfiByteSlice,
+    pub data: MoonTermFfiByteSlice,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiClipboardReadRequest {
+pub struct MoonTermFfiClipboardReadRequest {
     pub location: u32,
-    pub mime_types_ptr: *const TermyFfiByteSlice,
+    pub mime_types_ptr: *const MoonTermFfiByteSlice,
     pub mime_types_len: usize,
     pub list_available: bool,
-    pub name: TermyFfiByteSlice,
+    pub name: MoonTermFfiByteSlice,
     pub has_name: bool,
     pub permission_granted: bool,
     pub can_remember_permission: bool,
@@ -197,22 +197,22 @@ pub struct TermyFfiClipboardReadRequest {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiClipboardReadResponse {
+pub struct MoonTermFfiClipboardReadResponse {
     pub status: u32,
-    pub available_formats_ptr: *const TermyFfiByteSlice,
+    pub available_formats_ptr: *const MoonTermFfiByteSlice,
     pub available_formats_len: usize,
-    pub contents_ptr: *const TermyFfiClipboardContent,
+    pub contents_ptr: *const MoonTermFfiClipboardContent,
     pub contents_len: usize,
     pub remember_permission: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiClipboardWriteRequest {
+pub struct MoonTermFfiClipboardWriteRequest {
     pub location: u32,
-    pub contents_ptr: *const TermyFfiClipboardContent,
+    pub contents_ptr: *const MoonTermFfiClipboardContent,
     pub contents_len: usize,
-    pub name: TermyFfiByteSlice,
+    pub name: MoonTermFfiByteSlice,
     pub has_name: bool,
     pub permission_granted: bool,
     pub can_remember_permission: bool,
@@ -220,36 +220,36 @@ pub struct TermyFfiClipboardWriteRequest {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiClipboardWriteResponse {
+pub struct MoonTermFfiClipboardWriteResponse {
     pub status: u32,
     pub remember_permission: bool,
 }
 
-pub type TermyFfiUserData = *mut c_void;
-pub type TermyFfiClipboardReadReplyCallback = unsafe extern "C" fn(
-    user_data: TermyFfiUserData,
-    response: *const TermyFfiClipboardReadResponse,
+pub type MoonTermFfiUserData = *mut c_void;
+pub type MoonTermFfiClipboardReadReplyCallback = unsafe extern "C" fn(
+    user_data: MoonTermFfiUserData,
+    response: *const MoonTermFfiClipboardReadResponse,
 );
-pub type TermyFfiClipboardReadCallback = unsafe extern "C" fn(
-    user_data: TermyFfiUserData,
-    request: *const TermyFfiClipboardReadRequest,
-    reply_user_data: TermyFfiUserData,
-    reply_callback: TermyFfiClipboardReadReplyCallback,
+pub type MoonTermFfiClipboardReadCallback = unsafe extern "C" fn(
+    user_data: MoonTermFfiUserData,
+    request: *const MoonTermFfiClipboardReadRequest,
+    reply_user_data: MoonTermFfiUserData,
+    reply_callback: MoonTermFfiClipboardReadReplyCallback,
 );
-pub type TermyFfiClipboardWriteCallback = unsafe extern "C" fn(
-    user_data: TermyFfiUserData,
-    request: *const TermyFfiClipboardWriteRequest,
-) -> TermyFfiClipboardWriteResponse;
-pub type TermyFfiProtocolReplyCallback =
-    unsafe extern "C" fn(user_data: TermyFfiUserData, reply: TermyFfiByteSlice);
+pub type MoonTermFfiClipboardWriteCallback = unsafe extern "C" fn(
+    user_data: MoonTermFfiUserData,
+    request: *const MoonTermFfiClipboardWriteRequest,
+) -> MoonTermFfiClipboardWriteResponse;
+pub type MoonTermFfiProtocolReplyCallback =
+    unsafe extern "C" fn(user_data: MoonTermFfiUserData, reply: MoonTermFfiByteSlice);
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiKittyGraphicsPlacement {
+pub struct MoonTermFfiKittyGraphicsPlacement {
     pub placement_serial: u64,
     pub image_id: u32,
     pub placement_id: u32,
-    pub png: TermyFfiBytes,
+    pub png: MoonTermFfiBytes,
     pub image_width: u32,
     pub image_height: u32,
     pub image_generation: u64,
@@ -276,24 +276,24 @@ pub struct TermyFfiKittyGraphicsPlacement {
     pub clip_bottom_rows: u32,
     /// Zero for a static placement; otherwise the next animation wakeup delay.
     pub next_frame_delay_ms: u64,
-    /// Set only by `termy_terminal_kitty_graphics_placements_rgba`: the
+    /// Set only by `moonterm_terminal_kitty_graphics_placements_rgba`: the
     /// image as `image_width * image_height` RGBA8 pixels with straight alpha.
-    pub rgba: TermyFfiBytes,
+    pub rgba: MoonTermFfiBytes,
 }
 
 /// An image whose pixels the host already holds: its id and generation.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct TermyFfiKittyImageKey {
+pub struct MoonTermFfiKittyImageKey {
     pub image_id: u32,
     pub image_generation: u64,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct TermyFfiKittyGraphicsBatch {
+pub struct MoonTermFfiKittyGraphicsBatch {
     pub revision: u64,
-    pub placements_ptr: *mut TermyFfiKittyGraphicsPlacement,
+    pub placements_ptr: *mut MoonTermFfiKittyGraphicsPlacement,
     pub placements_len: usize,
     pub placements_capacity: usize,
     /// The terminal's cell size, in the pixels that image sizes and pixel
@@ -304,18 +304,18 @@ pub struct TermyFfiKittyGraphicsBatch {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiEvent {
+pub struct MoonTermFfiEvent {
     pub kind: u32,
     pub exit_code: i32,
     pub progress_state: u8,
     pub progress_value: u8,
-    pub payload: TermyFfiBytes,
+    pub payload: MoonTermFfiBytes,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiEventBatch {
-    pub events_ptr: *mut TermyFfiEvent,
+pub struct MoonTermFfiEventBatch {
+    pub events_ptr: *mut MoonTermFfiEvent,
     pub events_len: usize,
     pub events_capacity: usize,
     pub has_more: bool,
@@ -323,7 +323,7 @@ pub struct TermyFfiEventBatch {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiDirtySpan {
+pub struct MoonTermFfiDirtySpan {
     pub row: usize,
     pub left_col: usize,
     pub right_col: usize,
@@ -331,7 +331,7 @@ pub struct TermyFfiDirtySpan {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct TermyFfiGlyphMetrics {
+pub struct MoonTermFfiGlyphMetrics {
     pub cell_width: f32,
     pub cell_height: f32,
     pub font_size: f32,
@@ -339,7 +339,7 @@ pub struct TermyFfiGlyphMetrics {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct TermyFfiGlyphRect {
+pub struct MoonTermFfiGlyphRect {
     pub left: f32,
     pub top: f32,
     pub right: f32,
@@ -350,28 +350,28 @@ pub struct TermyFfiGlyphRect {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct TermyFfiGlyphPoint {
+pub struct MoonTermFfiGlyphPoint {
     pub x: f32,
     pub y: f32,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct TermyFfiGlyphStroke {
+pub struct MoonTermFfiGlyphStroke {
     pub kind: u32,
     pub point_count: u32,
     pub width: f32,
-    pub point_0: TermyFfiGlyphPoint,
-    pub point_1: TermyFfiGlyphPoint,
-    pub point_2: TermyFfiGlyphPoint,
-    pub point_3: TermyFfiGlyphPoint,
-    pub point_4: TermyFfiGlyphPoint,
-    pub point_5: TermyFfiGlyphPoint,
+    pub point_0: MoonTermFfiGlyphPoint,
+    pub point_1: MoonTermFfiGlyphPoint,
+    pub point_2: MoonTermFfiGlyphPoint,
+    pub point_3: MoonTermFfiGlyphPoint,
+    pub point_4: MoonTermFfiGlyphPoint,
+    pub point_5: MoonTermFfiGlyphPoint,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiGlyphPlanEntry {
+pub struct MoonTermFfiGlyphPlanEntry {
     pub cell_index: usize,
     pub render_kind: u32,
     pub rect_start: usize,
@@ -382,33 +382,33 @@ pub struct TermyFfiGlyphPlanEntry {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiGlyphRenderPlan {
-    pub entries_ptr: *mut TermyFfiGlyphPlanEntry,
+pub struct MoonTermFfiGlyphRenderPlan {
+    pub entries_ptr: *mut MoonTermFfiGlyphPlanEntry,
     pub entries_len: usize,
     pub entries_capacity: usize,
-    pub rects_ptr: *mut TermyFfiGlyphRect,
+    pub rects_ptr: *mut MoonTermFfiGlyphRect,
     pub rects_len: usize,
     pub rects_capacity: usize,
-    pub strokes_ptr: *mut TermyFfiGlyphStroke,
+    pub strokes_ptr: *mut MoonTermFfiGlyphStroke,
     pub strokes_len: usize,
     pub strokes_capacity: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiDamage {
+pub struct MoonTermFfiDamage {
     pub kind: u32,
-    pub spans_ptr: *mut TermyFfiDirtySpan,
+    pub spans_ptr: *mut MoonTermFfiDirtySpan,
     pub spans_len: usize,
     pub spans_capacity: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiHyperlink {
+pub struct MoonTermFfiHyperlink {
     pub start_col: usize,
     pub end_col: usize,
-    pub uri: TermyFfiBytes,
+    pub uri: MoonTermFfiBytes,
 }
 
 /// A link under a viewport cell, OSC 8 or detected in the text (URLs, domains,
@@ -416,62 +416,62 @@ pub struct TermyFfiHyperlink {
 /// inclusive viewport cells, clipped to the viewport.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiLink {
+pub struct MoonTermFfiLink {
     pub start_row: usize,
     pub start_col: usize,
     pub end_row: usize,
     pub end_col: usize,
-    pub uri: TermyFfiBytes,
+    pub uri: MoonTermFfiBytes,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiSearchMatch {
+pub struct MoonTermFfiSearchMatch {
     pub row: usize,
     pub start_col: usize,
     pub end_col: usize,
-    pub line: TermyFfiBytes,
+    pub line: MoonTermFfiBytes,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiSearchBatch {
-    pub matches_ptr: *mut TermyFfiSearchMatch,
+pub struct MoonTermFfiSearchBatch {
+    pub matches_ptr: *mut MoonTermFfiSearchMatch,
     pub matches_len: usize,
     pub matches_capacity: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiSearchOptions {
+pub struct MoonTermFfiSearchOptions {
     pub case_sensitive: bool,
     pub regex: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiConfigDiagnostic {
+pub struct MoonTermFfiConfigDiagnostic {
     pub line_number: usize,
     pub kind: u32,
-    pub message: TermyFfiBytes,
+    pub message: MoonTermFfiBytes,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiConfigDiagnosticBatch {
-    pub diagnostics_ptr: *mut TermyFfiConfigDiagnostic,
+pub struct MoonTermFfiConfigDiagnosticBatch {
+    pub diagnostics_ptr: *mut MoonTermFfiConfigDiagnostic,
     pub diagnostics_len: usize,
     pub diagnostics_capacity: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct TermyFfiRenderConfig {
-    pub font_family: TermyFfiBytes,
-    pub active_theme: TermyFfiBytes,
-    pub foreground: TermyFfiColor,
-    pub background: TermyFfiColor,
-    pub cursor: TermyFfiColor,
+pub struct MoonTermFfiRenderConfig {
+    pub font_family: MoonTermFfiBytes,
+    pub active_theme: MoonTermFfiBytes,
+    pub foreground: MoonTermFfiColor,
+    pub background: MoonTermFfiColor,
+    pub cursor: MoonTermFfiColor,
     pub font_size: f32,
     pub line_height: f32,
     pub padding_x: f32,
@@ -495,14 +495,14 @@ pub struct TermyFfiRenderConfig {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiSafetyConfig {
+pub struct MoonTermFfiSafetyConfig {
     pub warn_on_quit: bool,
     pub warn_on_quit_with_running_process: bool,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
-pub struct TermyFfiNativeConfig {
+pub struct MoonTermFfiNativeConfig {
     pub auto_update: bool,
     pub tmux_enabled: bool,
     pub tmux_persistence: bool,
@@ -524,11 +524,11 @@ pub struct TermyFfiNativeConfig {
     pub shell_integration_enabled: bool,
     pub progress_indicator_enabled: bool,
     pub auto_hide_tabbar: bool,
-    pub show_termy_in_titlebar: bool,
+    pub show_moonterm_in_titlebar: bool,
     pub macos_option_as_alt: bool,
 }
 
-/// Opaque terminal handle passed across the C ABI as `*mut TermyFfiTerminal`.
+/// Opaque terminal handle passed across the C ABI as `*mut MoonTermFfiTerminal`.
 ///
 /// # Thread safety
 ///
@@ -537,24 +537,24 @@ pub struct TermyFfiNativeConfig {
 /// must serialize all access (confine the handle to one thread, or guard it
 /// with an external lock). Distinct handles are independent.
 ///
-/// The exception is the wake channel: `termy_terminal_wait_for_wakeup` and
-/// `termy_terminal_notify_wakeup` touch only the internal wake channel, never
+/// The exception is the wake channel: `moonterm_terminal_wait_for_wakeup` and
+/// `moonterm_terminal_notify_wakeup` touch only the internal wake channel, never
 /// the terminal state, so they are the only functions safe to call concurrently
 /// with the serialized calls above. The intended pattern is one dedicated
-/// thread blocked in `termy_terminal_wait_for_wakeup` while another thread
+/// thread blocked in `moonterm_terminal_wait_for_wakeup` while another thread
 /// drives the terminal.
 ///
 /// # Lifetime
 ///
-/// `termy_terminal_free` consumes the handle and drops everything it owns,
+/// `moonterm_terminal_free` consumes the handle and drops everything it owns,
 /// including the wake channel. The caller must ensure no other function —
-/// including a thread blocked in `termy_terminal_wait_for_wakeup` — is executing
+/// including a thread blocked in `moonterm_terminal_wait_for_wakeup` — is executing
 /// on the handle when it is freed, and that none is called afterward. Teardown
 /// for a handle that has a wakeup thread: stop terminal calls, call
-/// `termy_terminal_notify_wakeup` to release the blocked wait, join that thread,
-/// then call `termy_terminal_free`. Freeing while a thread is parked in
-/// `termy_terminal_wait_for_wakeup` is a use-after-free.
-pub struct TermyFfiTerminal {
+/// `moonterm_terminal_notify_wakeup` to release the blocked wait, join that thread,
+/// then call `moonterm_terminal_free`. Freeing while a thread is parked in
+/// `moonterm_terminal_wait_for_wakeup` is a use-after-free.
+pub struct MoonTermFfiTerminal {
     terminal: Terminal,
     wakeups_tx: Option<Sender<()>>,
     wakeups_rx: Option<Receiver<()>>,
@@ -563,13 +563,13 @@ pub struct TermyFfiTerminal {
     kitty_png_exports: Vec<std::sync::Arc<Vec<u8>>>,
 }
 
-pub struct TermyFfiConfig {
-    loaded: LoadedTermyConfig,
+pub struct MoonTermFfiConfig {
+    loaded: LoadedMoonTermConfig,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiEnvVar {
+pub struct MoonTermFfiEnvVar {
     pub key_ptr: *const u8,
     pub key_len: usize,
     pub value_ptr: *const u8,
@@ -578,19 +578,19 @@ pub struct TermyFfiEnvVar {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiTerminalOptions {
-    pub config: *const TermyFfiConfig,
+pub struct MoonTermFfiTerminalOptions {
+    pub config: *const MoonTermFfiConfig,
     pub working_directory_ptr: *const u8,
     pub working_directory_len: usize,
     pub startup_command_ptr: *const u8,
     pub startup_command_len: usize,
-    pub env_vars_ptr: *const TermyFfiEnvVar,
+    pub env_vars_ptr: *const MoonTermFfiEnvVar,
     pub env_vars_len: usize,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiKeystroke {
+pub struct MoonTermFfiKeystroke {
     pub control: bool,
     pub alt: bool,
     pub shift: bool,
@@ -605,7 +605,7 @@ pub struct TermyFfiKeystroke {
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct TermyFfiMouseInput {
+pub struct MoonTermFfiMouseInput {
     pub kind: u32,
     pub button: u32,
     pub col: usize,
@@ -633,10 +633,10 @@ const FFI_CLIPBOARD_RESULT_INVALID_DATA: u32 = 4;
 const FFI_CLIPBOARD_RESULT_IO_ERROR: u32 = 5;
 
 struct FfiClipboardReplyHost {
-    user_data: TermyFfiUserData,
-    read_callback: Option<TermyFfiClipboardReadCallback>,
-    write_callback: Option<TermyFfiClipboardWriteCallback>,
-    protocol_reply_callback: Option<TermyFfiProtocolReplyCallback>,
+    user_data: MoonTermFfiUserData,
+    read_callback: Option<MoonTermFfiClipboardReadCallback>,
+    write_callback: Option<MoonTermFfiClipboardWriteCallback>,
+    protocol_reply_callback: Option<MoonTermFfiProtocolReplyCallback>,
 }
 
 struct FfiClipboardReadCapture {
@@ -644,8 +644,8 @@ struct FfiClipboardReadCapture {
 }
 
 unsafe extern "C" fn capture_ffi_clipboard_read_response(
-    user_data: TermyFfiUserData,
-    response: *const TermyFfiClipboardReadResponse,
+    user_data: MoonTermFfiUserData,
+    response: *const MoonTermFfiClipboardReadResponse,
 ) {
     if user_data.is_null() {
         return;
@@ -687,10 +687,10 @@ impl TerminalReplyHost for FfiClipboardReplyHost {
         let (name, has_name) = request
             .name
             .as_deref()
-            .map_or((TermyFfiByteSlice::default(), false), |name| {
+            .map_or((MoonTermFfiByteSlice::default(), false), |name| {
                 (ffi_byte_slice(name.as_bytes()), true)
             });
-        let ffi_request = TermyFfiClipboardReadRequest {
+        let ffi_request = MoonTermFfiClipboardReadRequest {
             location: ffi_clipboard_location(request.location),
             mime_types_ptr: mime_types.as_ptr(),
             mime_types_len: mime_types.len(),
@@ -725,7 +725,7 @@ impl TerminalReplyHost for FfiClipboardReplyHost {
         let contents = request
             .contents
             .iter()
-            .map(|content| TermyFfiClipboardContent {
+            .map(|content| MoonTermFfiClipboardContent {
                 mime_type: ffi_byte_slice(content.mime_type.as_bytes()),
                 data: ffi_byte_slice(&content.data),
             })
@@ -733,10 +733,10 @@ impl TerminalReplyHost for FfiClipboardReplyHost {
         let (name, has_name) = request
             .name
             .as_deref()
-            .map_or((TermyFfiByteSlice::default(), false), |name| {
+            .map_or((MoonTermFfiByteSlice::default(), false), |name| {
                 (ffi_byte_slice(name.as_bytes()), true)
             });
-        let ffi_request = TermyFfiClipboardWriteRequest {
+        let ffi_request = MoonTermFfiClipboardWriteRequest {
             location: ffi_clipboard_location(request.location),
             contents_ptr: contents.as_ptr(),
             contents_len: contents.len(),
@@ -776,8 +776,8 @@ fn clipboard_location_from_ffi(location: u32) -> Option<TerminalClipboardLocatio
     }
 }
 
-fn ffi_byte_slice(bytes: &[u8]) -> TermyFfiByteSlice {
-    TermyFfiByteSlice {
+fn ffi_byte_slice(bytes: &[u8]) -> MoonTermFfiByteSlice {
+    MoonTermFfiByteSlice {
         ptr: bytes.as_ptr(),
         len: bytes.len(),
     }
@@ -796,16 +796,16 @@ unsafe fn ffi_returned_slice<'a, T>(ptr: *const T, len: usize) -> Option<&'a [T]
     Some(unsafe { slice::from_raw_parts(ptr, len) })
 }
 
-unsafe fn copied_ffi_bytes(bytes: TermyFfiByteSlice) -> Option<Vec<u8>> {
+unsafe fn copied_ffi_bytes(bytes: MoonTermFfiByteSlice) -> Option<Vec<u8>> {
     unsafe { ffi_returned_slice(bytes.ptr, bytes.len) }.map(<[u8]>::to_vec)
 }
 
-unsafe fn copied_ffi_string(bytes: TermyFfiByteSlice) -> Option<String> {
+unsafe fn copied_ffi_string(bytes: MoonTermFfiByteSlice) -> Option<String> {
     let bytes = unsafe { ffi_returned_slice(bytes.ptr, bytes.len) }?;
     str::from_utf8(bytes).ok().map(ToOwned::to_owned)
 }
 
-unsafe fn copied_ffi_strings(ptr: *const TermyFfiByteSlice, len: usize) -> Option<Vec<String>> {
+unsafe fn copied_ffi_strings(ptr: *const MoonTermFfiByteSlice, len: usize) -> Option<Vec<String>> {
     unsafe { ffi_returned_slice(ptr, len) }?
         .iter()
         .map(|value| unsafe { copied_ffi_string(*value) })
@@ -813,7 +813,7 @@ unsafe fn copied_ffi_strings(ptr: *const TermyFfiByteSlice, len: usize) -> Optio
 }
 
 unsafe fn copied_ffi_clipboard_contents(
-    ptr: *const TermyFfiClipboardContent,
+    ptr: *const MoonTermFfiClipboardContent,
     len: usize,
 ) -> Option<Vec<TerminalClipboardContent>> {
     unsafe { ffi_returned_slice(ptr, len) }?
@@ -828,7 +828,7 @@ unsafe fn copied_ffi_clipboard_contents(
 }
 
 unsafe fn clipboard_read_result_from_ffi(
-    response: TermyFfiClipboardReadResponse,
+    response: MoonTermFfiClipboardReadResponse,
 ) -> TerminalClipboardReadResult {
     match response.status {
         FFI_CLIPBOARD_RESULT_SUCCESS => {
@@ -879,8 +879,8 @@ fn validate_clipboard_read_result(
     result
 }
 
-impl From<TermyFfiSize> for TerminalSize {
-    fn from(size: TermyFfiSize) -> Self {
+impl From<MoonTermFfiSize> for TerminalSize {
+    fn from(size: MoonTermFfiSize) -> Self {
         Self {
             cols: size.cols,
             rows: size.rows,
@@ -890,8 +890,8 @@ impl From<TermyFfiSize> for TerminalSize {
     }
 }
 
-impl From<TermyColor> for TermyFfiColor {
-    fn from(color: TermyColor) -> Self {
+impl From<MoonTermColor> for MoonTermFfiColor {
+    fn from(color: MoonTermColor) -> Self {
         Self {
             r: color.r,
             g: color.g,
@@ -901,8 +901,8 @@ impl From<TermyColor> for TermyFfiColor {
     }
 }
 
-impl From<TermyCell> for TermyFfiCell {
-    fn from(cell: TermyCell) -> Self {
+impl From<MoonTermCell> for MoonTermFfiCell {
+    fn from(cell: MoonTermCell) -> Self {
         Self {
             codepoint: cell.char as u32,
             fg: cell.fg.into(),
@@ -919,8 +919,8 @@ impl From<TermyCell> for TermyFfiCell {
     }
 }
 
-fn ffi_cursor_from_cursor(cursor: Option<crate::TerminalCursorState>) -> TermyFfiCursor {
-    cursor.map_or_else(TermyFfiCursor::default, |cursor| TermyFfiCursor {
+fn ffi_cursor_from_cursor(cursor: Option<crate::TerminalCursorState>) -> MoonTermFfiCursor {
+    cursor.map_or_else(MoonTermFfiCursor::default, |cursor| MoonTermFfiCursor {
         visible: true,
         col: cursor.col,
         row: cursor.row,
@@ -931,47 +931,47 @@ fn ffi_cursor_from_cursor(cursor: Option<crate::TerminalCursorState>) -> TermyFf
     })
 }
 
-// `TermyCell` is laid out as `TermyFfiCell`, so a frame's cells are handed
-// to C hosts as they are. Every bit pattern of a `TermyCell` (a `char` is a
-// valid `u32`, `bool`s are `bool`s) is a valid `TermyFfiCell`.
+// `MoonTermCell` is laid out as `MoonTermFfiCell`, so a frame's cells are handed
+// to C hosts as they are. Every bit pattern of a `MoonTermCell` (a `char` is a
+// valid `u32`, `bool`s are `bool`s) is a valid `MoonTermFfiCell`.
 const _: () = {
     use std::mem::{align_of, offset_of, size_of};
-    assert!(size_of::<TermyCell>() == size_of::<TermyFfiCell>());
-    assert!(align_of::<TermyCell>() == align_of::<TermyFfiCell>());
-    assert!(offset_of!(TermyCell, char) == offset_of!(TermyFfiCell, codepoint));
-    assert!(offset_of!(TermyCell, fg) == offset_of!(TermyFfiCell, fg));
-    assert!(offset_of!(TermyCell, bg) == offset_of!(TermyFfiCell, bg));
+    assert!(size_of::<MoonTermCell>() == size_of::<MoonTermFfiCell>());
+    assert!(align_of::<MoonTermCell>() == align_of::<MoonTermFfiCell>());
+    assert!(offset_of!(MoonTermCell, char) == offset_of!(MoonTermFfiCell, codepoint));
+    assert!(offset_of!(MoonTermCell, fg) == offset_of!(MoonTermFfiCell, fg));
+    assert!(offset_of!(MoonTermCell, bg) == offset_of!(MoonTermFfiCell, bg));
     assert!(
-        offset_of!(TermyCell, uses_terminal_default_bg)
-            == offset_of!(TermyFfiCell, uses_terminal_default_bg)
+        offset_of!(MoonTermCell, uses_terminal_default_bg)
+            == offset_of!(MoonTermFfiCell, uses_terminal_default_bg)
     );
-    assert!(offset_of!(TermyCell, bold) == offset_of!(TermyFfiCell, bold));
-    assert!(offset_of!(TermyCell, render_text) == offset_of!(TermyFfiCell, render_text));
+    assert!(offset_of!(MoonTermCell, bold) == offset_of!(MoonTermFfiCell, bold));
+    assert!(offset_of!(MoonTermCell, render_text) == offset_of!(MoonTermFfiCell, render_text));
     assert!(
-        offset_of!(TermyCell, wide_character_spacer)
-            == offset_of!(TermyFfiCell, wide_character_spacer)
+        offset_of!(MoonTermCell, wide_character_spacer)
+            == offset_of!(MoonTermFfiCell, wide_character_spacer)
     );
-    assert!(offset_of!(TermyCell, line_wrapped) == offset_of!(TermyFfiCell, line_wrapped));
-    assert!(offset_of!(TermyCell, italic) == offset_of!(TermyFfiCell, italic));
-    assert!(offset_of!(TermyCell, underline) == offset_of!(TermyFfiCell, underline));
-    assert!(offset_of!(TermyCell, strikethrough) == offset_of!(TermyFfiCell, strikethrough));
-    assert!(size_of::<TermyColor>() == size_of::<TermyFfiColor>());
-    assert!(offset_of!(TermyColor, r) == offset_of!(TermyFfiColor, r));
-    assert!(offset_of!(TermyColor, g) == offset_of!(TermyFfiColor, g));
-    assert!(offset_of!(TermyColor, b) == offset_of!(TermyFfiColor, b));
-    assert!(offset_of!(TermyColor, a) == offset_of!(TermyFfiColor, a));
+    assert!(offset_of!(MoonTermCell, line_wrapped) == offset_of!(MoonTermFfiCell, line_wrapped));
+    assert!(offset_of!(MoonTermCell, italic) == offset_of!(MoonTermFfiCell, italic));
+    assert!(offset_of!(MoonTermCell, underline) == offset_of!(MoonTermFfiCell, underline));
+    assert!(offset_of!(MoonTermCell, strikethrough) == offset_of!(MoonTermFfiCell, strikethrough));
+    assert!(size_of::<MoonTermColor>() == size_of::<MoonTermFfiColor>());
+    assert!(offset_of!(MoonTermColor, r) == offset_of!(MoonTermFfiColor, r));
+    assert!(offset_of!(MoonTermColor, g) == offset_of!(MoonTermFfiColor, g));
+    assert!(offset_of!(MoonTermColor, b) == offset_of!(MoonTermFfiColor, b));
+    assert!(offset_of!(MoonTermColor, a) == offset_of!(MoonTermFfiColor, a));
 };
 
-fn ffi_cells(cells: Vec<TermyCell>) -> Vec<TermyFfiCell> {
+fn ffi_cells(cells: Vec<MoonTermCell>) -> Vec<MoonTermFfiCell> {
     let mut cells = std::mem::ManuallyDrop::new(cells);
     let (ptr, len, capacity) = (cells.as_mut_ptr(), cells.len(), cells.capacity());
     // SAFETY: the types have the same size, alignment and field layout
-    // (asserted above), every `TermyCell` is a valid `TermyFfiCell`, and the
+    // (asserted above), every `MoonTermCell` is a valid `MoonTermFfiCell`, and the
     // allocation is handed over whole, so it is freed with the same layout.
-    unsafe { Vec::from_raw_parts(ptr.cast::<TermyFfiCell>(), len, capacity) }
+    unsafe { Vec::from_raw_parts(ptr.cast::<MoonTermFfiCell>(), len, capacity) }
 }
 
-fn ffi_frame_update_from_update(update: TermyFrameUpdate) -> TermyFfiFrameUpdate {
+fn ffi_frame_update_from_update(update: MoonTermFrameUpdate) -> MoonTermFfiFrameUpdate {
     let cells = ffi_cells(update.cells);
     let (cells_ptr, cells_len, cells_capacity) = leak_vec(cells);
 
@@ -986,7 +986,7 @@ fn ffi_frame_update_from_update(update: TermyFrameUpdate) -> TermyFfiFrameUpdate
                          row,
                          left_col,
                          right_col,
-                     }| TermyFfiDirtySpan {
+                     }| MoonTermFfiDirtySpan {
                         row,
                         left_col,
                         right_col,
@@ -998,7 +998,7 @@ fn ffi_frame_update_from_update(update: TermyFrameUpdate) -> TermyFfiFrameUpdate
     };
     let (spans_ptr, spans_len, spans_capacity) = leak_vec(spans);
 
-    TermyFfiFrameUpdate {
+    MoonTermFfiFrameUpdate {
         cols: update.cols,
         rows: update.rows,
         cells_ptr,
@@ -1014,8 +1014,8 @@ fn ffi_frame_update_from_update(update: TermyFrameUpdate) -> TermyFfiFrameUpdate
     }
 }
 
-fn ffi_bytes_from_vec(mut bytes: Vec<u8>) -> TermyFfiBytes {
-    let result = TermyFfiBytes {
+fn ffi_bytes_from_vec(mut bytes: Vec<u8>) -> MoonTermFfiBytes {
+    let result = MoonTermFfiBytes {
         ptr: bytes.as_mut_ptr(),
         len: bytes.len(),
         capacity: bytes.capacity(),
@@ -1024,16 +1024,16 @@ fn ffi_bytes_from_vec(mut bytes: Vec<u8>) -> TermyFfiBytes {
     result
 }
 
-fn ffi_bytes_from_string(value: String) -> TermyFfiBytes {
+fn ffi_bytes_from_string(value: String) -> MoonTermFfiBytes {
     ffi_bytes_from_vec(value.into_bytes())
 }
 
 fn ffi_kitty_graphics_placement_from_placement(
     placement: KittyGraphicsRenderPlacement,
-    png: TermyFfiBytes,
-    rgba: TermyFfiBytes,
-) -> TermyFfiKittyGraphicsPlacement {
-    TermyFfiKittyGraphicsPlacement {
+    png: MoonTermFfiBytes,
+    rgba: MoonTermFfiBytes,
+) -> MoonTermFfiKittyGraphicsPlacement {
+    MoonTermFfiKittyGraphicsPlacement {
         placement_serial: placement.placement_serial,
         image_id: placement.image_id,
         placement_id: placement.placement_id,
@@ -1083,81 +1083,81 @@ fn progress_parts(progress: ProgressState) -> (u8, u8) {
     }
 }
 
-fn ffi_event_from_event(event: TerminalEvent) -> TermyFfiEvent {
+fn ffi_event_from_event(event: TerminalEvent) -> MoonTermFfiEvent {
     match event {
-        TerminalEvent::Wakeup => TermyFfiEvent {
+        TerminalEvent::Wakeup => MoonTermFfiEvent {
             kind: 1,
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::Title(title) => TermyFfiEvent {
+        TerminalEvent::Title(title) => MoonTermFfiEvent {
             kind: 2,
             payload: ffi_bytes_from_string(title),
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::ResetTitle => TermyFfiEvent {
+        TerminalEvent::ResetTitle => MoonTermFfiEvent {
             kind: 3,
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::Bell => TermyFfiEvent {
+        TerminalEvent::Bell => MoonTermFfiEvent {
             kind: 4,
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::Exit => TermyFfiEvent {
+        TerminalEvent::Exit => MoonTermFfiEvent {
             kind: 5,
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::InputDropped => TermyFfiEvent {
+        TerminalEvent::InputDropped => MoonTermFfiEvent {
             kind: 14,
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::ClipboardStore(text) => TermyFfiEvent {
+        TerminalEvent::ClipboardStore(text) => MoonTermFfiEvent {
             kind: 6,
             payload: ffi_bytes_from_string(text),
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::ShellPromptStart => TermyFfiEvent {
+        TerminalEvent::ShellPromptStart => MoonTermFfiEvent {
             kind: 7,
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::ShellCommandStart => TermyFfiEvent {
+        TerminalEvent::ShellCommandStart => MoonTermFfiEvent {
             kind: 8,
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::ShellCommandExecuting => TermyFfiEvent {
+        TerminalEvent::ShellCommandExecuting => MoonTermFfiEvent {
             kind: 9,
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::ShellCommandFinished(code) => TermyFfiEvent {
+        TerminalEvent::ShellCommandFinished(code) => MoonTermFfiEvent {
             kind: 10,
             exit_code: code.unwrap_or(-1),
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
         TerminalEvent::Progress(progress) => {
             let (progress_state, progress_value) = progress_parts(progress);
-            TermyFfiEvent {
+            MoonTermFfiEvent {
                 kind: 11,
                 progress_state,
                 progress_value,
-                ..TermyFfiEvent::default()
+                ..MoonTermFfiEvent::default()
             }
         }
-        TerminalEvent::ProgramStatus(records) => TermyFfiEvent {
+        TerminalEvent::ProgramStatus(records) => MoonTermFfiEvent {
             kind: 13,
             payload: ffi_bytes_from_string(
                 serde_json::to_string(&records).expect("status records serialize"),
             ),
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
-        TerminalEvent::WorkingDirectory(path) => TermyFfiEvent {
+        TerminalEvent::WorkingDirectory(path) => MoonTermFfiEvent {
             kind: 12,
             payload: ffi_bytes_from_string(path),
-            ..TermyFfiEvent::default()
+            ..MoonTermFfiEvent::default()
         },
     }
 }
 
-fn ffi_search_match_from_match(search_match: TermySharedSearchMatch) -> TermyFfiSearchMatch {
-    TermyFfiSearchMatch {
+fn ffi_search_match_from_match(search_match: MoonTermSharedSearchMatch) -> MoonTermFfiSearchMatch {
+    MoonTermFfiSearchMatch {
         row: search_match.row,
         start_col: search_match.start_col,
         end_col: search_match.end_col,
@@ -1179,8 +1179,8 @@ fn ffi_glyph_render_kind(kind: TerminalGlyphRenderKind) -> u32 {
     }
 }
 
-fn ffi_glyph_rect(rect: crate::TerminalGlyphRect) -> TermyFfiGlyphRect {
-    TermyFfiGlyphRect {
+fn ffi_glyph_rect(rect: crate::TerminalGlyphRect) -> MoonTermFfiGlyphRect {
+    MoonTermFfiGlyphRect {
         left: rect.left,
         top: rect.top,
         right: rect.right,
@@ -1193,15 +1193,15 @@ fn ffi_glyph_rect(rect: crate::TerminalGlyphRect) -> TermyFfiGlyphRect {
     }
 }
 
-fn ffi_glyph_stroke(stroke: crate::TerminalGlyphStroke) -> TermyFfiGlyphStroke {
-    let mut points = [TermyFfiGlyphPoint::default(); crate::MAX_TERMINAL_GLYPH_STROKE_POINTS];
+fn ffi_glyph_stroke(stroke: crate::TerminalGlyphStroke) -> MoonTermFfiGlyphStroke {
+    let mut points = [MoonTermFfiGlyphPoint::default(); crate::MAX_TERMINAL_GLYPH_STROKE_POINTS];
     for (target, source) in points.iter_mut().zip(stroke.points()) {
-        *target = TermyFfiGlyphPoint {
+        *target = MoonTermFfiGlyphPoint {
             x: source.x,
             y: source.y,
         };
     }
-    TermyFfiGlyphStroke {
+    MoonTermFfiGlyphStroke {
         kind: match stroke.kind {
             TerminalGlyphStrokeKind::Line => 1,
             TerminalGlyphStrokeKind::RoundedCorner => 2,
@@ -1219,23 +1219,23 @@ fn ffi_glyph_stroke(stroke: crate::TerminalGlyphStroke) -> TermyFfiGlyphStroke {
 
 #[derive(Default)]
 struct FfiGlyphRenderPlanVectors {
-    entries: Vec<TermyFfiGlyphPlanEntry>,
-    rects: Vec<TermyFfiGlyphRect>,
-    strokes: Vec<TermyFfiGlyphStroke>,
+    entries: Vec<MoonTermFfiGlyphPlanEntry>,
+    rects: Vec<MoonTermFfiGlyphRect>,
+    strokes: Vec<MoonTermFfiGlyphStroke>,
 }
 
 fn push_ffi_glyph_plan_for_cell(
     output: &mut FfiGlyphRenderPlanVectors,
-    cells: &[TermyFfiCell],
+    cells: &[MoonTermFfiCell],
     cols: usize,
     cell_index: usize,
     metrics: TerminalGlyphMetrics,
-) -> Result<(), TermyFfiStatus> {
+) -> Result<(), MoonTermFfiStatus> {
     let cell = &cells[cell_index];
     if !cell.render_text {
         return Ok(());
     }
-    let character = char::from_u32(cell.codepoint).ok_or(TermyFfiStatus::InvalidArgument)?;
+    let character = char::from_u32(cell.codepoint).ok_or(MoonTermFfiStatus::InvalidArgument)?;
     let col = cell_index % cols;
     let char_at = |candidate: Option<usize>| {
         candidate
@@ -1261,7 +1261,7 @@ fn push_ffi_glyph_plan_for_cell(
     output
         .strokes
         .extend(plan.strokes().iter().copied().map(ffi_glyph_stroke));
-    output.entries.push(TermyFfiGlyphPlanEntry {
+    output.entries.push(MoonTermFfiGlyphPlanEntry {
         cell_index,
         render_kind: ffi_glyph_render_kind(plan.kind()),
         rect_start,
@@ -1273,18 +1273,18 @@ fn push_ffi_glyph_plan_for_cell(
 }
 
 fn build_ffi_glyph_render_plan(
-    cells: &[TermyFfiCell],
+    cells: &[MoonTermFfiCell],
     cols: usize,
     rows: usize,
-    spans: &[TermyFfiDirtySpan],
+    spans: &[MoonTermFfiDirtySpan],
     metrics: TerminalGlyphMetrics,
-) -> Result<FfiGlyphRenderPlanVectors, TermyFfiStatus> {
+) -> Result<FfiGlyphRenderPlanVectors, MoonTermFfiStatus> {
     if cols == 0
         || rows == 0
         || cells.len()
             != cols
                 .checked_mul(rows)
-                .ok_or(TermyFfiStatus::InvalidArgument)?
+                .ok_or(MoonTermFfiStatus::InvalidArgument)?
         || !metrics.cell_width.is_finite()
         || metrics.cell_width <= 0.0
         || !metrics.cell_height.is_finite()
@@ -1292,13 +1292,13 @@ fn build_ffi_glyph_render_plan(
         || !metrics.font_size.is_finite()
         || metrics.font_size <= 0.0
     {
-        return Err(TermyFfiStatus::InvalidArgument);
+        return Err(MoonTermFfiStatus::InvalidArgument);
     }
     if cells
         .iter()
         .any(|cell| char::from_u32(cell.codepoint).is_none())
     {
-        return Err(TermyFfiStatus::InvalidArgument);
+        return Err(MoonTermFfiStatus::InvalidArgument);
     }
 
     let mut output = FfiGlyphRenderPlanVectors::default();
@@ -1312,12 +1312,12 @@ fn build_ffi_glyph_render_plan(
     let mut cell_indices = BTreeSet::new();
     for span in spans {
         if span.row >= rows || span.left_col > span.right_col || span.right_col >= cols {
-            return Err(TermyFfiStatus::InvalidArgument);
+            return Err(MoonTermFfiStatus::InvalidArgument);
         }
         let row_start = span
             .row
             .checked_mul(cols)
-            .ok_or(TermyFfiStatus::InvalidArgument)?;
+            .ok_or(MoonTermFfiStatus::InvalidArgument)?;
         cell_indices.extend((span.left_col..=span.right_col).map(|col| row_start + col));
     }
     for cell_index in cell_indices {
@@ -1338,12 +1338,12 @@ fn ffi_guard<T>(default: T, f: impl FnOnce() -> T) -> T {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or(default)
 }
 
-fn ffi_status_guard(f: impl FnOnce() -> TermyFfiStatus) -> TermyFfiStatus {
-    ffi_guard(TermyFfiStatus::Panicked, f)
+fn ffi_status_guard(f: impl FnOnce() -> MoonTermFfiStatus) -> MoonTermFfiStatus {
+    ffi_guard(MoonTermFfiStatus::Panicked, f)
 }
 
-fn ffi_default_size_fallback() -> TermyFfiSize {
-    TermyFfiSize {
+fn ffi_default_size_fallback() -> MoonTermFfiSize {
+    MoonTermFfiSize {
         cols: 80,
         rows: 24,
         cell_width: 9.0,
@@ -1351,9 +1351,9 @@ fn ffi_default_size_fallback() -> TermyFfiSize {
     }
 }
 
-fn ffi_default_size() -> TermyFfiSize {
+fn ffi_default_size() -> MoonTermFfiSize {
     let size = TerminalSize::default();
-    TermyFfiSize {
+    MoonTermFfiSize {
         cols: size.cols,
         rows: size.rows,
         cell_width: size.cell_width,
@@ -1361,7 +1361,7 @@ fn ffi_default_size() -> TermyFfiSize {
     }
 }
 
-unsafe fn optional_utf8<'a>(ptr: *const u8, len: usize) -> Result<Option<&'a str>, TermyFfiStatus> {
+unsafe fn optional_utf8<'a>(ptr: *const u8, len: usize) -> Result<Option<&'a str>, MoonTermFfiStatus> {
     if ptr.is_null() || len == 0 {
         return Ok(None);
     }
@@ -1369,45 +1369,45 @@ unsafe fn optional_utf8<'a>(ptr: *const u8, len: usize) -> Result<Option<&'a str
     let bytes = unsafe { slice::from_raw_parts(ptr, len) };
     str::from_utf8(bytes)
         .map(Some)
-        .map_err(|_| TermyFfiStatus::InvalidUtf8)
+        .map_err(|_| MoonTermFfiStatus::InvalidUtf8)
 }
 
 unsafe fn optional_utf8_owned(
     ptr: *const u8,
     len: usize,
-) -> Result<Option<String>, TermyFfiStatus> {
+) -> Result<Option<String>, MoonTermFfiStatus> {
     unsafe { optional_utf8(ptr, len) }.map(|value| value.map(ToOwned::to_owned))
 }
 
-unsafe fn required_utf8<'a>(ptr: *const u8, len: usize) -> Result<&'a str, TermyFfiStatus> {
+unsafe fn required_utf8<'a>(ptr: *const u8, len: usize) -> Result<&'a str, MoonTermFfiStatus> {
     if ptr.is_null() {
-        return Err(TermyFfiStatus::Null);
+        return Err(MoonTermFfiStatus::Null);
     }
 
     let bytes = unsafe { slice::from_raw_parts(ptr, len) };
-    str::from_utf8(bytes).map_err(|_| TermyFfiStatus::InvalidUtf8)
+    str::from_utf8(bytes).map_err(|_| MoonTermFfiStatus::InvalidUtf8)
 }
 
-unsafe fn contents_utf8<'a>(ptr: *const u8, len: usize) -> Result<&'a str, TermyFfiStatus> {
+unsafe fn contents_utf8<'a>(ptr: *const u8, len: usize) -> Result<&'a str, MoonTermFfiStatus> {
     if ptr.is_null() {
         if len == 0 {
             return Ok("");
         }
-        return Err(TermyFfiStatus::Null);
+        return Err(MoonTermFfiStatus::Null);
     }
 
     unsafe { required_utf8(ptr, len) }
 }
 
 unsafe fn env_vars_from_ffi(
-    ptr: *const TermyFfiEnvVar,
+    ptr: *const MoonTermFfiEnvVar,
     len: usize,
-) -> Result<HashMap<String, String>, TermyFfiStatus> {
+) -> Result<HashMap<String, String>, MoonTermFfiStatus> {
     if len == 0 {
         return Ok(HashMap::new());
     }
     if ptr.is_null() {
-        return Err(TermyFfiStatus::Null);
+        return Err(MoonTermFfiStatus::Null);
     }
 
     let env_vars = unsafe { slice::from_raw_parts(ptr, len) };
@@ -1447,7 +1447,7 @@ fn mouse_button(button: u32) -> Option<TerminalMouseButton> {
     }
 }
 
-fn mouse_event(input: TermyFfiMouseInput) -> Option<TerminalMouseEventKind> {
+fn mouse_event(input: MoonTermFfiMouseInput) -> Option<TerminalMouseEventKind> {
     match input.kind {
         1 => Some(TerminalMouseEventKind::Press(mouse_button(input.button)?)),
         2 => Some(TerminalMouseEventKind::Release(mouse_button(input.button)?)),
@@ -1461,8 +1461,8 @@ fn mouse_event(input: TermyFfiMouseInput) -> Option<TerminalMouseEventKind> {
     }
 }
 
-fn ffi_config_diagnostic_from_diagnostic(diagnostic: ConfigDiagnostic) -> TermyFfiConfigDiagnostic {
-    TermyFfiConfigDiagnostic {
+fn ffi_config_diagnostic_from_diagnostic(diagnostic: ConfigDiagnostic) -> MoonTermFfiConfigDiagnostic {
+    MoonTermFfiConfigDiagnostic {
         line_number: diagnostic.line_number,
         kind: config_diagnostic_kind(diagnostic.kind),
         message: ffi_bytes_from_string(diagnostic.message),
@@ -1470,21 +1470,21 @@ fn ffi_config_diagnostic_from_diagnostic(diagnostic: ConfigDiagnostic) -> TermyF
 }
 
 fn leak_loaded_config(
-    loaded: Result<LoadedTermyConfig, crate::TermyConfigError>,
-    out_config: *mut *mut TermyFfiConfig,
-) -> TermyFfiStatus {
+    loaded: Result<LoadedMoonTermConfig, crate::MoonTermConfigError>,
+    out_config: *mut *mut MoonTermFfiConfig,
+) -> MoonTermFfiStatus {
     if out_config.is_null() {
-        return TermyFfiStatus::Null;
+        return MoonTermFfiStatus::Null;
     }
 
     let Ok(loaded) = loaded else {
-        return TermyFfiStatus::ConfigLoadFailed;
+        return MoonTermFfiStatus::ConfigLoadFailed;
     };
 
     unsafe {
-        *out_config = Box::into_raw(Box::new(TermyFfiConfig { loaded }));
+        *out_config = Box::into_raw(Box::new(MoonTermFfiConfig { loaded }));
     }
-    TermyFfiStatus::Ok
+    MoonTermFfiStatus::Ok
 }
 
 fn tab_title_shell_integration_from_config(
@@ -1497,16 +1497,16 @@ fn tab_title_shell_integration_from_config(
 }
 
 unsafe fn terminal_new_with_runtime_config(
-    size: TermyFfiSize,
+    size: MoonTermFfiSize,
     runtime_config: &TerminalRuntimeConfig,
     tab_title_shell_integration: Option<&crate::TabTitleShellIntegration>,
     configured_working_dir: Option<&str>,
     startup_command_ptr: *const u8,
     startup_command_len: usize,
-    out_terminal: *mut *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+    out_terminal: *mut *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     if out_terminal.is_null() {
-        return TermyFfiStatus::Null;
+        return MoonTermFfiStatus::Null;
     }
 
     let startup_command = match unsafe { optional_utf8(startup_command_ptr, startup_command_len) } {
@@ -1523,32 +1523,32 @@ unsafe fn terminal_new_with_runtime_config(
         Some(runtime_config),
         startup_command,
     ) else {
-        return TermyFfiStatus::SpawnFailed;
+        return MoonTermFfiStatus::SpawnFailed;
     };
 
     unsafe {
-        *out_terminal = Box::into_raw(Box::new(TermyFfiTerminal {
+        *out_terminal = Box::into_raw(Box::new(MoonTermFfiTerminal {
             terminal,
             wakeups_tx: Some(wakeups_tx),
             wakeups_rx: Some(wakeups_rx),
             kitty_png_exports: Vec::new(),
         }));
     }
-    TermyFfiStatus::Ok
+    MoonTermFfiStatus::Ok
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn termy_size_default() -> TermyFfiSize {
+pub extern "C" fn moonterm_size_default() -> MoonTermFfiSize {
     ffi_guard(ffi_default_size_fallback(), ffi_default_size)
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_new(
-    size: TermyFfiSize,
+pub unsafe extern "C" fn moonterm_terminal_new(
+    size: MoonTermFfiSize,
     startup_command_ptr: *const u8,
     startup_command_len: usize,
-    out_terminal: *mut *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+    out_terminal: *mut *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| unsafe {
         terminal_new_with_runtime_config(
             size,
@@ -1565,13 +1565,13 @@ pub unsafe extern "C" fn termy_terminal_new(
 /// A display terminal with a wake channel. Output is fed by the host, but a
 /// synchronized update (`?2026`) that times out commits later on its own; the
 /// wake channel is how the host learns to render it and send its replies.
-fn display_terminal(size: TerminalSize) -> TermyFfiTerminal {
+fn display_terminal(size: TerminalSize) -> MoonTermFfiTerminal {
     let (wakeups_tx, wakeups_rx) = bounded(1);
     let sender = wakeups_tx.clone();
     let notifier = crate::TerminalWakeupNotifier::new(move || {
         let _ = sender.try_send(());
     });
-    TermyFfiTerminal {
+    MoonTermFfiTerminal {
         terminal: Terminal::new_display_with_wakeup_notifier(size, None, Some(notifier)),
         wakeups_tx: Some(wakeups_tx),
         wakeups_rx: Some(wakeups_rx),
@@ -1580,35 +1580,35 @@ fn display_terminal(size: TerminalSize) -> TermyFfiTerminal {
 }
 
 /// Create a display-only terminal: a grid with no PTY/shell, fed via
-/// `termy_terminal_feed_output`. Used for tmux control-mode panes. All other
+/// `moonterm_terminal_feed_output`. Used for tmux control-mode panes. All other
 /// terminal functions (render, resize, snapshot, free) work on the result.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_display_terminal_new(
-    size: TermyFfiSize,
-    out_terminal: *mut *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_display_terminal_new(
+    size: MoonTermFfiSize,
+    out_terminal: *mut *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if out_terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         unsafe {
             *out_terminal = Box::into_raw(Box::new(display_terminal(size.into())));
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_new_with_config(
-    size: TermyFfiSize,
-    config: *const TermyFfiConfig,
+pub unsafe extern "C" fn moonterm_terminal_new_with_config(
+    size: MoonTermFfiSize,
+    config: *const MoonTermFfiConfig,
     startup_command_ptr: *const u8,
     startup_command_len: usize,
-    out_terminal: *mut *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+    out_terminal: *mut *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
@@ -1628,14 +1628,14 @@ pub unsafe extern "C" fn termy_terminal_new_with_config(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_new_with_options(
-    size: TermyFfiSize,
-    options: *const TermyFfiTerminalOptions,
-    out_terminal: *mut *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_new_with_options(
+    size: MoonTermFfiSize,
+    options: *const MoonTermFfiTerminalOptions,
+    out_terminal: *mut *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if options.is_null() || out_terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let options = unsafe { *options };
@@ -1679,18 +1679,18 @@ pub unsafe extern "C" fn termy_terminal_new_with_options(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_load_default(
-    out_config: *mut *mut TermyFfiConfig,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_load_default(
+    out_config: *mut *mut MoonTermFfiConfig,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| leak_loaded_config(load_config_from_default_path(), out_config))
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_load_path(
+pub unsafe extern "C" fn moonterm_config_load_path(
     path_ptr: *const u8,
     path_len: usize,
-    out_config: *mut *mut TermyFfiConfig,
-) -> TermyFfiStatus {
+    out_config: *mut *mut MoonTermFfiConfig,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         let path = match unsafe { required_utf8(path_ptr, path_len) } {
             Ok(path) => path,
@@ -1701,14 +1701,14 @@ pub unsafe extern "C" fn termy_config_load_path(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_from_contents(
+pub unsafe extern "C" fn moonterm_config_from_contents(
     contents_ptr: *const u8,
     contents_len: usize,
-    out_config: *mut *mut TermyFfiConfig,
-) -> TermyFfiStatus {
+    out_config: *mut *mut MoonTermFfiConfig,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if out_config.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let contents = match unsafe { contents_utf8(contents_ptr, contents_len) } {
@@ -1718,28 +1718,28 @@ pub unsafe extern "C" fn termy_config_from_contents(
 
         let loaded = load_config_from_contents(contents);
         unsafe {
-            *out_config = Box::into_raw(Box::new(TermyFfiConfig { loaded }));
+            *out_config = Box::into_raw(Box::new(MoonTermFfiConfig { loaded }));
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_free(config: *mut TermyFfiConfig) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_free(config: *mut MoonTermFfiConfig) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
             drop(Box::from_raw(config));
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_loaded_from_disk(config: *const TermyFfiConfig) -> bool {
+pub unsafe extern "C" fn moonterm_config_loaded_from_disk(config: *const MoonTermFfiConfig) -> bool {
     ffi_guard(false, || {
         if config.is_null() {
             return false;
@@ -1750,8 +1750,8 @@ pub unsafe extern "C" fn termy_config_loaded_from_disk(config: *const TermyFfiCo
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_runtime_scrollback_history(
-    config: *const TermyFfiConfig,
+pub unsafe extern "C" fn moonterm_config_runtime_scrollback_history(
+    config: *const MoonTermFfiConfig,
 ) -> usize {
     ffi_guard(0, || {
         if config.is_null() {
@@ -1763,14 +1763,14 @@ pub unsafe extern "C" fn termy_config_runtime_scrollback_history(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_runtime_inactive_tab_scrollback(
-    config: *const TermyFfiConfig,
+pub unsafe extern "C" fn moonterm_config_runtime_inactive_tab_scrollback(
+    config: *const MoonTermFfiConfig,
     out_enabled: *mut bool,
     out_value: *mut usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_enabled.is_null() || out_value.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let inactive_tab_scrollback =
@@ -1779,12 +1779,12 @@ pub unsafe extern "C" fn termy_config_runtime_inactive_tab_scrollback(
             *out_enabled = inactive_tab_scrollback.is_some();
             *out_value = inactive_tab_scrollback.unwrap_or_default();
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_diagnostic_count(config: *const TermyFfiConfig) -> usize {
+pub unsafe extern "C" fn moonterm_config_diagnostic_count(config: *const MoonTermFfiConfig) -> usize {
     ffi_guard(0, || {
         if config.is_null() {
             return 0;
@@ -1795,14 +1795,14 @@ pub unsafe extern "C" fn termy_config_diagnostic_count(config: *const TermyFfiCo
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_window_size(
-    config: *const TermyFfiConfig,
+pub unsafe extern "C" fn moonterm_config_window_size(
+    config: *const MoonTermFfiConfig,
     out_width: *mut f32,
     out_height: *mut f32,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_width.is_null() || out_height.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let app_config = unsafe { &(*config).loaded.app_config };
@@ -1810,66 +1810,66 @@ pub unsafe extern "C" fn termy_config_window_size(
             *out_width = app_config.window_width;
             *out_height = app_config.window_height;
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_working_directory(
-    config: *const TermyFfiConfig,
-    out_working_directory: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_working_directory(
+    config: *const MoonTermFfiConfig,
+    out_working_directory: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_working_directory.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let working_directory = unsafe { (*config).loaded.app_config.working_dir.as_ref() };
         let bytes = working_directory.map_or_else(
-            || termy_null_buffer(),
+            || moonterm_null_buffer(),
             |working_directory| ffi_bytes_from_string(working_directory.clone()),
         );
         unsafe {
             *out_working_directory = bytes;
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_safety(
-    config: *const TermyFfiConfig,
-    out_safety: *mut TermyFfiSafetyConfig,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_safety(
+    config: *const MoonTermFfiConfig,
+    out_safety: *mut MoonTermFfiSafetyConfig,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_safety.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let app_config = unsafe { &(*config).loaded.app_config };
         unsafe {
-            *out_safety = TermyFfiSafetyConfig {
+            *out_safety = MoonTermFfiSafetyConfig {
                 warn_on_quit: app_config.warn_on_quit,
                 warn_on_quit_with_running_process: app_config.warn_on_quit_with_running_process,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_native(
-    config: *const TermyFfiConfig,
-    out_native: *mut TermyFfiNativeConfig,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_native(
+    config: *const MoonTermFfiConfig,
+    out_native: *mut MoonTermFfiNativeConfig,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_native.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let app_config = unsafe { &(*config).loaded.app_config };
         unsafe {
-            *out_native = TermyFfiNativeConfig {
+            *out_native = MoonTermFfiNativeConfig {
                 auto_update: app_config.auto_update,
                 tmux_enabled: app_config.tmux_enabled,
                 tmux_persistence: app_config.tmux_persistence,
@@ -1900,86 +1900,86 @@ pub unsafe extern "C" fn termy_config_native(
                 chrome_contrast: app_config.chrome_contrast,
                 command_palette_show_keybinds: app_config.command_palette_show_keybinds,
                 app_icon: match app_config.app_icon {
-                    cfg::AppIcon::TermyDefault => 0,
-                    cfg::AppIcon::TermyOld => 1,
+                    cfg::AppIcon::MoonTermDefault => 0,
+                    cfg::AppIcon::MoonTermOld => 1,
                 },
                 shell_integration_enabled: app_config.shell_integration_enabled,
                 progress_indicator_enabled: app_config.progress_indicator_enabled,
                 auto_hide_tabbar: app_config.auto_hide_tabbar,
-                show_termy_in_titlebar: app_config.show_termy_in_titlebar,
+                show_moonterm_in_titlebar: app_config.show_moonterm_in_titlebar,
                 macos_option_as_alt: app_config.macos_option_as_alt,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_tmux_binary(
-    config: *const TermyFfiConfig,
-    out_binary: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_tmux_binary(
+    config: *const MoonTermFfiConfig,
+    out_binary: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_binary.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let binary = unsafe { (*config).loaded.app_config.tmux_binary.clone() };
         unsafe {
             *out_binary = ffi_bytes_from_string(binary);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_ui_font_family(
-    config: *const TermyFfiConfig,
-    out_font_family: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_ui_font_family(
+    config: *const MoonTermFfiConfig,
+    out_font_family: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_font_family.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let font_family = unsafe { (*config).loaded.app_config.ui_font_family.clone() };
         unsafe {
             *out_font_family = ffi_bytes_from_string(font_family);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_path(
-    config: *const TermyFfiConfig,
-    out_path: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_path(
+    config: *const MoonTermFfiConfig,
+    out_path: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_path.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let path = unsafe { (*config).loaded.path.as_ref() };
         let bytes = path.map_or_else(
-            || termy_null_buffer(),
+            || moonterm_null_buffer(),
             |path| ffi_bytes_from_string(path.to_string_lossy().into_owned()),
         );
         unsafe {
             *out_path = bytes;
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_tasks_json(
-    config: *const TermyFfiConfig,
-    out_json: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_tasks_json(
+    config: *const MoonTermFfiConfig,
+    out_json: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_json.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let tasks = unsafe { &(*config).loaded.app_config.tasks };
@@ -1996,24 +1996,24 @@ pub unsafe extern "C" fn termy_config_tasks_json(
                 })
                 .collect::<Vec<_>>(),
         ) else {
-            return TermyFfiStatus::SerializeFailed;
+            return MoonTermFfiStatus::SerializeFailed;
         };
 
         unsafe {
             *out_json = ffi_bytes_from_string(json);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_keybinds_json(
-    config: *const TermyFfiConfig,
-    out_json: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_keybinds_json(
+    config: *const MoonTermFfiConfig,
+    out_json: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_json.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let keybind_lines = unsafe { &(*config).loaded.app_config.keybind_lines };
@@ -2042,24 +2042,24 @@ pub unsafe extern "C" fn termy_config_keybinds_json(
                 })
                 .collect::<Vec<_>>(),
         ) else {
-            return TermyFfiStatus::SerializeFailed;
+            return MoonTermFfiStatus::SerializeFailed;
         };
 
         unsafe {
             *out_json = ffi_bytes_from_string(json);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_diagnostics(
-    config: *const TermyFfiConfig,
-    out_batch: *mut TermyFfiConfigDiagnosticBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_diagnostics(
+    config: *const MoonTermFfiConfig,
+    out_batch: *mut MoonTermFfiConfigDiagnosticBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let diagnostics = unsafe {
@@ -2074,23 +2074,23 @@ pub unsafe extern "C" fn termy_config_diagnostics(
         let (diagnostics_ptr, diagnostics_len, diagnostics_capacity) = leak_vec(diagnostics);
 
         unsafe {
-            *out_batch = TermyFfiConfigDiagnosticBatch {
+            *out_batch = MoonTermFfiConfigDiagnosticBatch {
                 diagnostics_ptr,
                 diagnostics_len,
                 diagnostics_capacity,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_diagnostics_free(
-    batch: *mut TermyFfiConfigDiagnosticBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_diagnostics_free(
+    batch: *mut MoonTermFfiConfigDiagnosticBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let batch = unsafe { &mut *batch };
@@ -2106,18 +2106,18 @@ pub unsafe extern "C" fn termy_config_diagnostics_free(
                 free_bytes(diagnostic.message);
             }
         }
-        *batch = TermyFfiConfigDiagnosticBatch::default();
-        TermyFfiStatus::Ok
+        *batch = MoonTermFfiConfigDiagnosticBatch::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_render_config(
-    config: *const TermyFfiConfig,
-    out_render_config: *mut TermyFfiRenderConfig,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_config_render_config(
+    config: *const MoonTermFfiConfig,
+    out_render_config: *mut MoonTermFfiRenderConfig,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| unsafe {
-        termy_config_render_config_for_appearance(config, 1, out_render_config)
+        moonterm_config_render_config_for_appearance(config, 1, out_render_config)
     })
 }
 
@@ -2129,7 +2129,7 @@ fn system_appearance_from_raw(system_appearance: u32) -> crate::SystemAppearance
 }
 
 fn terminal_query_colors_for_appearance(
-    loaded: &LoadedTermyConfig,
+    loaded: &LoadedMoonTermConfig,
     system_appearance: u32,
 ) -> TerminalQueryColors {
     crate::terminal_query_colors_from_resolved_theme(&crate::resolve_theme_colors_from_app_config(
@@ -2140,14 +2140,14 @@ fn terminal_query_colors_for_appearance(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_config_render_config_for_appearance(
-    config: *const TermyFfiConfig,
+pub unsafe extern "C" fn moonterm_config_render_config_for_appearance(
+    config: *const MoonTermFfiConfig,
     system_appearance: u32,
-    out_render_config: *mut TermyFfiRenderConfig,
-) -> TermyFfiStatus {
+    out_render_config: *mut MoonTermFfiRenderConfig,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_render_config.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let loaded = unsafe { &(*config).loaded };
@@ -2159,7 +2159,7 @@ pub unsafe extern "C" fn termy_config_render_config_for_appearance(
             system_appearance_from_raw(system_appearance),
         );
         unsafe {
-            *out_render_config = TermyFfiRenderConfig {
+            *out_render_config = MoonTermFfiRenderConfig {
                 font_family: ffi_bytes_from_string(app_config.font_family.clone()),
                 active_theme: ffi_bytes_from_string(theme_colors.active_theme),
                 foreground: theme_colors.foreground.into(),
@@ -2202,24 +2202,24 @@ pub unsafe extern "C" fn termy_config_render_config_for_appearance(
                 chrome_contrast: app_config.chrome_contrast,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_render_config_free(
-    render_config: *mut TermyFfiRenderConfig,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_render_config_free(
+    render_config: *mut MoonTermFfiRenderConfig,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if render_config.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let render_config = unsafe { &mut *render_config };
         free_bytes(render_config.font_family);
         free_bytes(render_config.active_theme);
-        *render_config = TermyFfiRenderConfig::default();
-        TermyFfiStatus::Ok
+        *render_config = MoonTermFfiRenderConfig::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -2242,22 +2242,22 @@ fn settings_read_contents_from(path: Option<&Path>) -> String {
     }
 }
 
-fn settings_write_contents(contents: &str) -> Result<(), TermyFfiStatus> {
+fn settings_write_contents(contents: &str) -> Result<(), MoonTermFfiStatus> {
     settings_write_contents_into(None, contents)
 }
 
-fn settings_write_contents_into(path: Option<&Path>, contents: &str) -> Result<(), TermyFfiStatus> {
+fn settings_write_contents_into(path: Option<&Path>, contents: &str) -> Result<(), MoonTermFfiStatus> {
     if let Some(path) = path {
         return settings_write_contents_to(path, contents);
     }
-    let path = cfg::config_path().ok_or(TermyFfiStatus::WriteFailed)?;
+    let path = cfg::config_path().ok_or(MoonTermFfiStatus::WriteFailed)?;
     settings_write_contents_to(&path, contents)
 }
 
 fn settings_write_contents_to(
     path: &std::path::Path,
     contents: &str,
-) -> Result<(), TermyFfiStatus> {
+) -> Result<(), MoonTermFfiStatus> {
     use std::io::Write as _;
 
     // Write the file a symlink points at, so dotfile managers (stow, chezmoi)
@@ -2267,21 +2267,21 @@ fn settings_write_contents_to(
         Some(parent) if !parent.as_os_str().is_empty() => parent,
         _ => Path::new("."),
     };
-    std::fs::create_dir_all(parent).map_err(|_| TermyFfiStatus::WriteFailed)?;
+    std::fs::create_dir_all(parent).map_err(|_| MoonTermFfiStatus::WriteFailed)?;
     // Replace the file atomically: truncating in place would let a concurrent
     // read see an empty file, which reads as the default template and could
     // be written back over the user's config.
     let mut temp =
-        tempfile::NamedTempFile::new_in(parent).map_err(|_| TermyFfiStatus::WriteFailed)?;
+        tempfile::NamedTempFile::new_in(parent).map_err(|_| MoonTermFfiStatus::WriteFailed)?;
     if let Ok(metadata) = std::fs::metadata(&target) {
         let _ = temp.as_file().set_permissions(metadata.permissions());
     }
     temp.write_all(contents.as_bytes())
         .and_then(|()| temp.as_file().sync_all())
-        .map_err(|_| TermyFfiStatus::WriteFailed)?;
+        .map_err(|_| MoonTermFfiStatus::WriteFailed)?;
     temp.persist(&target)
         .map(drop)
-        .map_err(|_| TermyFfiStatus::WriteFailed)
+        .map_err(|_| MoonTermFfiStatus::WriteFailed)
 }
 
 /// The file `path` resolves to through symlinks, or `path` itself.
@@ -2384,10 +2384,10 @@ fn settings_theme_swatches(theme_id: &str, config_path: Option<&Path>) -> Vec<St
     .collect()
 }
 
-/// Termy's themes and the shell-decided theme first, then the built-in
+/// MoonTerm's themes and the shell-decided theme first, then the built-in
 /// collection, local themes, and finally a configured value nothing provides.
 fn settings_theme_choices(
-    loaded: &LoadedTermyConfig,
+    loaded: &LoadedMoonTermConfig,
     current_value: Option<&str>,
 ) -> Vec<serde_json::Value> {
     use serde_json::json;
@@ -2396,14 +2396,14 @@ fn settings_theme_choices(
     let local_ids =
         settings_themes_dir(config_path).map_or_default(|dir| crate::themes::local_theme_ids(&dir));
     let builtins = crate::themes::builtin_themes();
-    let termy_count = crate::themes::TERMY_THEME_IDS.len();
-    let mut ids: Vec<String> = builtins[..termy_count]
+    let moonterm_count = crate::themes::MOONTERM_THEME_IDS.len();
+    let mut ids: Vec<String> = builtins[..moonterm_count]
         .iter()
         .map(|theme| theme.id.to_string())
         .collect();
     ids.push(cfg::SHELL_DECIDE_THEME_ID.to_string());
     ids.extend(
-        builtins[termy_count..]
+        builtins[moonterm_count..]
             .iter()
             .map(|theme| theme.id.to_string()),
     );
@@ -2438,7 +2438,7 @@ fn settings_theme_choices(
         .collect()
 }
 
-fn settings_schema_json(loaded: &LoadedTermyConfig) -> String {
+fn settings_schema_json(loaded: &LoadedMoonTermConfig) -> String {
     use serde_json::{Value, json};
 
     let app = &loaded.app_config;
@@ -2573,13 +2573,13 @@ fn settings_schema_json(loaded: &LoadedTermyConfig) -> String {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_settings_schema_json(
-    config: *const TermyFfiConfig,
-    out_bytes: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_settings_schema_json(
+    config: *const MoonTermFfiConfig,
+    out_bytes: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if config.is_null() || out_bytes.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let loaded = unsafe { &(*config).loaded };
@@ -2587,7 +2587,7 @@ pub unsafe extern "C" fn termy_settings_schema_json(
         unsafe {
             *out_bytes = ffi_bytes_from_string(json);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -2597,10 +2597,10 @@ unsafe fn settings_set_root_inner(
     key_len: usize,
     value_ptr: *const u8,
     value_len: usize,
-) -> Result<(), TermyFfiStatus> {
+) -> Result<(), MoonTermFfiStatus> {
     let key = unsafe { required_utf8(key_ptr, key_len) }?;
     let value = unsafe { optional_utf8(value_ptr, value_len) }?.unwrap_or("");
-    let id = cfg::root_setting_from_key(key).ok_or(TermyFfiStatus::UnknownKey)?;
+    let id = cfg::root_setting_from_key(key).ok_or(MoonTermFfiStatus::UnknownKey)?;
     let updated = cfg::upsert_root_setting(&settings_read_contents_from(path), id, value.trim());
     settings_write_contents_into(path, &updated)
 }
@@ -2609,64 +2609,64 @@ unsafe fn settings_set_root_inner(
 unsafe fn settings_path_arg(
     path_ptr: *const u8,
     path_len: usize,
-) -> Result<PathBuf, TermyFfiStatus> {
+) -> Result<PathBuf, MoonTermFfiStatus> {
     let path = unsafe { required_utf8(path_ptr, path_len) }?;
     if path.trim().is_empty() {
-        return Err(TermyFfiStatus::InvalidArgument);
+        return Err(MoonTermFfiStatus::InvalidArgument);
     }
     Ok(PathBuf::from(path))
 }
 
-/// Like `termy_settings_set_root`, for the config file at `path` instead of
+/// Like `moonterm_settings_set_root`, for the config file at `path` instead of
 /// the default one, so an app can keep a config of its own.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_settings_set_root_at(
+pub unsafe extern "C" fn moonterm_settings_set_root_at(
     path_ptr: *const u8,
     path_len: usize,
     key_ptr: *const u8,
     key_len: usize,
     value_ptr: *const u8,
     value_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         let result = unsafe { settings_path_arg(path_ptr, path_len) }.and_then(|path| unsafe {
             settings_set_root_inner(Some(&path), key_ptr, key_len, value_ptr, value_len)
         });
         match result {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(status) => status,
         }
     })
 }
 
-/// Like `termy_settings_reset_root`, for the config file at `path`.
+/// Like `moonterm_settings_reset_root`, for the config file at `path`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_settings_reset_root_at(
+pub unsafe extern "C" fn moonterm_settings_reset_root_at(
     path_ptr: *const u8,
     path_len: usize,
     key_ptr: *const u8,
     key_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         let result = unsafe { settings_path_arg(path_ptr, path_len) }
             .and_then(|path| unsafe { settings_reset_root_inner(Some(&path), key_ptr, key_len) });
         match result {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(status) => status,
         }
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_settings_set_root(
+pub unsafe extern "C" fn moonterm_settings_set_root(
     key_ptr: *const u8,
     key_len: usize,
     value_ptr: *const u8,
     value_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         match unsafe { settings_set_root_inner(None, key_ptr, key_len, value_ptr, value_len) } {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(status) => status,
         }
     })
@@ -2676,21 +2676,21 @@ unsafe fn settings_reset_root_inner(
     path: Option<&Path>,
     key_ptr: *const u8,
     key_len: usize,
-) -> Result<(), TermyFfiStatus> {
+) -> Result<(), MoonTermFfiStatus> {
     let key = unsafe { required_utf8(key_ptr, key_len) }?;
-    let id = cfg::root_setting_from_key(key).ok_or(TermyFfiStatus::UnknownKey)?;
+    let id = cfg::root_setting_from_key(key).ok_or(MoonTermFfiStatus::UnknownKey)?;
     let updated = cfg::remove_root_setting(&settings_read_contents_from(path), id);
     settings_write_contents_into(path, &updated)
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_settings_reset_root(
+pub unsafe extern "C" fn moonterm_settings_reset_root(
     key_ptr: *const u8,
     key_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(
         || match unsafe { settings_reset_root_inner(None, key_ptr, key_len) } {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(status) => status,
         },
     )
@@ -2701,9 +2701,9 @@ unsafe fn settings_set_color_inner(
     key_len: usize,
     hex_ptr: *const u8,
     hex_len: usize,
-) -> Result<(), TermyFfiStatus> {
+) -> Result<(), MoonTermFfiStatus> {
     let key = unsafe { required_utf8(key_ptr, key_len) }?;
-    let id = cfg::color_setting_from_key(key).ok_or(TermyFfiStatus::UnknownKey)?;
+    let id = cfg::color_setting_from_key(key).ok_or(MoonTermFfiStatus::UnknownKey)?;
     let value = unsafe { optional_utf8(hex_ptr, hex_len) }?.map(|hex| hex.trim().to_string());
     let updated = cfg::apply_color_updates(
         &settings_read_contents(),
@@ -2713,15 +2713,15 @@ unsafe fn settings_set_color_inner(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_settings_set_color(
+pub unsafe extern "C" fn moonterm_settings_set_color(
     key_ptr: *const u8,
     key_len: usize,
     hex_ptr: *const u8,
     hex_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         match unsafe { settings_set_color_inner(key_ptr, key_len, hex_ptr, hex_len) } {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(status) => status,
         }
     })
@@ -2730,7 +2730,7 @@ pub unsafe extern "C" fn termy_settings_set_color(
 unsafe fn settings_set_keybinds_inner(
     text_ptr: *const u8,
     text_len: usize,
-) -> Result<(), TermyFfiStatus> {
+) -> Result<(), MoonTermFfiStatus> {
     let text = unsafe { optional_utf8(text_ptr, text_len) }?.unwrap_or("");
     let lines: Vec<String> = text
         .lines()
@@ -2742,27 +2742,27 @@ unsafe fn settings_set_keybinds_inner(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_settings_set_keybinds(
+pub unsafe extern "C" fn moonterm_settings_set_keybinds(
     text_ptr: *const u8,
     text_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(
         || match unsafe { settings_set_keybinds_inner(text_ptr, text_len) } {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(status) => status,
         },
     )
 }
 
-/// Installs the bundled `termy-cli` shim (symlink into a PATH dir + shell PATH
-/// setup), reusing `termy_cli_install_core`. `shell` may be null to use $SHELL.
+/// Installs the bundled `moonterm-cli` shim (symlink into a PATH dir + shell PATH
+/// setup), reusing `moonterm_cli_install_core`. `shell` may be null to use $SHELL.
 /// A human-readable summary (or error) is written to `out_message`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_cli_install(
+pub unsafe extern "C" fn moonterm_cli_install(
     shell_ptr: *const u8,
     shell_len: usize,
-    out_message: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+    out_message: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         let shell = if shell_ptr.is_null() || shell_len == 0 {
             None
@@ -2778,13 +2778,13 @@ pub unsafe extern "C" fn termy_cli_install(
                     let message = format!("Installed CLI to {}", result.install_path.display());
                     unsafe { *out_message = ffi_bytes_from_string(message) };
                 }
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
             Err(error) => {
                 if !out_message.is_null() {
                     unsafe { *out_message = ffi_bytes_from_string(error) };
                 }
-                TermyFfiStatus::WriteFailed
+                MoonTermFfiStatus::WriteFailed
             }
         }
     })
@@ -2794,17 +2794,17 @@ pub unsafe extern "C" fn termy_cli_install(
 
 #[cfg(unix)]
 #[repr(C)]
-pub struct TermyFfiTmuxNotification {
+pub struct MoonTermFfiTmuxNotification {
     /// 0 = output, 1 = needs-refresh, 2 = warning, 3 = exit.
     pub kind: u32,
-    pub pane_id: TermyFfiBytes,
-    pub data: TermyFfiBytes,
+    pub pane_id: MoonTermFfiBytes,
+    pub data: MoonTermFfiBytes,
 }
 
 #[cfg(unix)]
 #[repr(C)]
-pub struct TermyFfiTmuxNotificationBatch {
-    pub notifications_ptr: *mut TermyFfiTmuxNotification,
+pub struct MoonTermFfiTmuxNotificationBatch {
+    pub notifications_ptr: *mut MoonTermFfiTmuxNotification,
     pub notifications_len: usize,
     pub notifications_capacity: usize,
 }
@@ -2812,27 +2812,27 @@ pub struct TermyFfiTmuxNotificationBatch {
 #[cfg(unix)]
 fn ffi_tmux_notification(
     notification: crate::tmux_control_core::types::TmuxNotification,
-) -> Option<TermyFfiTmuxNotification> {
+) -> Option<MoonTermFfiTmuxNotification> {
     use crate::tmux_control_core::types::TmuxNotification;
     Some(match notification {
-        TmuxNotification::Output { pane_id, bytes } => TermyFfiTmuxNotification {
+        TmuxNotification::Output { pane_id, bytes } => MoonTermFfiTmuxNotification {
             kind: 0,
             pane_id: ffi_bytes_from_string(pane_id),
             data: ffi_bytes_from_vec(bytes),
         },
         TmuxNotification::NeedsRefresh | TmuxNotification::OutputLost { .. } => {
-            TermyFfiTmuxNotification {
+            MoonTermFfiTmuxNotification {
                 kind: 1,
                 pane_id: ffi_bytes_from_vec(Vec::new()),
                 data: ffi_bytes_from_vec(Vec::new()),
             }
         }
-        TmuxNotification::Warning(message) => TermyFfiTmuxNotification {
+        TmuxNotification::Warning(message) => MoonTermFfiTmuxNotification {
             kind: 2,
             pane_id: ffi_bytes_from_vec(Vec::new()),
             data: ffi_bytes_from_string(message),
         },
-        TmuxNotification::Exit(reason) => TermyFfiTmuxNotification {
+        TmuxNotification::Exit(reason) => MoonTermFfiTmuxNotification {
             kind: 3,
             pane_id: ffi_bytes_from_vec(Vec::new()),
             data: ffi_bytes_from_string(reason.unwrap_or_default()),
@@ -2846,10 +2846,10 @@ fn ffi_tmux_notification(
 }
 
 /// Opens a `tmux -CC` control session. On success writes a session handle to
-/// `out_session`; free it with `termy_tmux_control_close`.
+/// `out_session`; free it with `moonterm_tmux_control_close`.
 #[cfg(unix)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_tmux_control_open(
+pub unsafe extern "C" fn moonterm_tmux_control_open(
     binary_ptr: *const u8,
     binary_len: usize,
     socket_ptr: *const u8,
@@ -2857,10 +2857,10 @@ pub unsafe extern "C" fn termy_tmux_control_open(
     session_ptr: *const u8,
     session_len: usize,
     out_session: *mut *mut crate::tmux_control_core::session::ControlSession,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if out_session.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let binary = match unsafe { required_utf8(binary_ptr, binary_len) } {
             Ok(value) => value,
@@ -2881,51 +2881,51 @@ pub unsafe extern "C" fn termy_tmux_control_open(
         ) {
             Ok(session) => {
                 unsafe { *out_session = Box::into_raw(Box::new(session)) };
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
-            Err(_) => TermyFfiStatus::SpawnFailed,
+            Err(_) => MoonTermFfiStatus::SpawnFailed,
         }
     })
 }
 
 /// Drains pending control notifications into `out_batch`; free with
-/// `termy_tmux_control_notifications_free`.
+/// `moonterm_tmux_control_notifications_free`.
 #[cfg(unix)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_tmux_control_poll(
+pub unsafe extern "C" fn moonterm_tmux_control_poll(
     session: *mut crate::tmux_control_core::session::ControlSession,
-    out_batch: *mut TermyFfiTmuxNotificationBatch,
-) -> TermyFfiStatus {
+    out_batch: *mut MoonTermFfiTmuxNotificationBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if session.is_null() || out_batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let session = unsafe { &*session };
-        let notifications: Vec<TermyFfiTmuxNotification> = session
+        let notifications: Vec<MoonTermFfiTmuxNotification> = session
             .poll()
             .into_iter()
             .filter_map(ffi_tmux_notification)
             .collect();
         let (ptr, len, capacity) = leak_vec(notifications);
         unsafe {
-            *out_batch = TermyFfiTmuxNotificationBatch {
+            *out_batch = MoonTermFfiTmuxNotificationBatch {
                 notifications_ptr: ptr,
                 notifications_len: len,
                 notifications_capacity: capacity,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[cfg(unix)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_tmux_control_notifications_free(
-    batch: *mut TermyFfiTmuxNotificationBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_tmux_control_notifications_free(
+    batch: *mut MoonTermFfiTmuxNotificationBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let batch = unsafe { &mut *batch };
         if !batch.notifications_ptr.is_null() {
@@ -2944,33 +2944,33 @@ pub unsafe extern "C" fn termy_tmux_control_notifications_free(
             batch.notifications_len = 0;
             batch.notifications_capacity = 0;
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// Runs a tmux command over the control channel; writes its output to
-/// `out_output` (free with `termy_buffer_free`). A command containing a
+/// `out_output` (free with `moonterm_buffer_free`). A command containing a
 /// newline, carriage return or NUL is rejected with `InvalidArgument`: tmux
 /// would run each line as a separate command, so text spliced into a command
 /// could inject another one.
 #[cfg(unix)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_tmux_control_send(
+pub unsafe extern "C" fn moonterm_tmux_control_send(
     session: *mut crate::tmux_control_core::session::ControlSession,
     command_ptr: *const u8,
     command_len: usize,
-    out_output: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+    out_output: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if session.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let command = match unsafe { required_utf8(command_ptr, command_len) } {
             Ok(value) => value,
             Err(status) => return status,
         };
         if crate::tmux_control_core::command::validate_tmux_control_arg(command).is_err() {
-            return TermyFfiStatus::InvalidArgument;
+            return MoonTermFfiStatus::InvalidArgument;
         }
         let session = unsafe { &*session };
         match session.send_command(command) {
@@ -2978,17 +2978,17 @@ pub unsafe extern "C" fn termy_tmux_control_send(
                 if !out_output.is_null() {
                     unsafe { *out_output = ffi_bytes_from_string(output) };
                 }
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             }
-            Err(_) => TermyFfiStatus::WriteFailed,
+            Err(_) => MoonTermFfiStatus::WriteFailed,
         }
     })
 }
 
-/// Closes and frees a control session handle from `termy_tmux_control_open`.
+/// Closes and frees a control session handle from `moonterm_tmux_control_open`.
 #[cfg(unix)]
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_tmux_control_close(
+pub unsafe extern "C" fn moonterm_tmux_control_close(
     session: *mut crate::tmux_control_core::session::ControlSession,
 ) {
     ffi_guard((), || {
@@ -2999,34 +2999,34 @@ pub unsafe extern "C" fn termy_tmux_control_close(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_settings_prettify_config() -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_settings_prettify_config() -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         let contents = settings_read_contents();
         let prettified = cfg::prettify_config_contents(&contents);
         match settings_write_contents(&prettified) {
-            Ok(()) => TermyFfiStatus::Ok,
+            Ok(()) => MoonTermFfiStatus::Ok,
             Err(status) => status,
         }
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_reload_default_config_colors(
-    terminal: *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_reload_default_config_colors(
+    terminal: *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let Ok(loaded) = load_config_from_default_path() else {
-            return TermyFfiStatus::ConfigLoadFailed;
+            return MoonTermFfiStatus::ConfigLoadFailed;
         };
         let query_colors = terminal_query_colors_for_appearance(&loaded, 1);
         unsafe {
             (*terminal).terminal.set_query_colors(query_colors);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -3035,17 +3035,17 @@ pub unsafe extern "C" fn termy_terminal_reload_default_config_colors(
 /// snapshots and terminal color-query replies without restarting the PTY.
 ///
 /// `system_appearance` uses the same ABI as
-/// [`termy_config_render_config_for_appearance`]: `0` is light and every other
+/// [`moonterm_config_render_config_for_appearance`]: `0` is light and every other
 /// value is dark.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_apply_config_colors_for_appearance(
-    terminal: *mut TermyFfiTerminal,
-    config: *const TermyFfiConfig,
+pub unsafe extern "C" fn moonterm_terminal_apply_config_colors_for_appearance(
+    terminal: *mut MoonTermFfiTerminal,
+    config: *const MoonTermFfiConfig,
     system_appearance: u32,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || config.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let query_colors =
@@ -3053,80 +3053,80 @@ pub unsafe extern "C" fn termy_terminal_apply_config_colors_for_appearance(
         unsafe {
             (*terminal).terminal.set_query_colors(query_colors);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// Destroy a terminal handle created by one of the `*_new` constructors.
 ///
-/// See [`TermyFfiTerminal`] for the full lifetime contract: the caller must
+/// See [`MoonTermFfiTerminal`] for the full lifetime contract: the caller must
 /// guarantee no other function is running on `terminal` — in particular that
-/// any wakeup thread has been woken (via `termy_terminal_notify_wakeup`) and
+/// any wakeup thread has been woken (via `moonterm_terminal_notify_wakeup`) and
 /// **joined** — before calling this. Freeing a handle while a thread is parked
-/// in `termy_terminal_wait_for_wakeup` is a use-after-free. Passing null is a
+/// in `moonterm_terminal_wait_for_wakeup` is a use-after-free. Passing null is a
 /// no-op that returns `Null`; every non-null handle must be freed exactly once.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_free(terminal: *mut TermyFfiTerminal) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_free(terminal: *mut MoonTermFfiTerminal) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
             drop(Box::from_raw(terminal));
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_write(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_write(
+    terminal: *mut MoonTermFfiTerminal,
     bytes_ptr: *const u8,
     bytes_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         // An empty payload is a no-op, not an error. A zero-length Swift array
         // yields a null `baseAddress`, so treat (null, 0) as empty rather than
         // rejecting it (matches the other byte-buffer entry points).
         if bytes_len == 0 {
-            return TermyFfiStatus::Ok;
+            return MoonTermFfiStatus::Ok;
         }
         if bytes_ptr.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let bytes = unsafe { slice::from_raw_parts(bytes_ptr, bytes_len) };
         unsafe {
             (*terminal).terminal.write(bytes);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// The process ID of the program a terminal started in its own PTY. Writes 0
-/// and returns `TERMY_FFI_NOT_FOUND` for a display terminal or a session-host
+/// and returns `MOONTERM_FFI_NOT_FOUND` for a display terminal or a session-host
 /// pane, whose program the host runs, and once the PTY is gone.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_child_pid(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_child_pid(
+    terminal: *mut MoonTermFfiTerminal,
     out_pid: *mut i32,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_pid.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let pid = unsafe { (*terminal).terminal.local_child_pid() }
             .and_then(|pid| i32::try_from(pid).ok())
             .filter(|pid| *pid > 0);
         unsafe { *out_pid = pid.unwrap_or(0) };
         if pid.is_some() {
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         } else {
-            TermyFfiStatus::NotFound
+            MoonTermFfiStatus::NotFound
         }
     })
 }
@@ -3135,48 +3135,48 @@ pub unsafe extern "C" fn termy_terminal_child_pid(
 /// input backlog (see `Terminal::write_mouse_motion`), so a program that
 /// stops reading while the pointer moves cannot starve the keys typed next.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_write_mouse_motion(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_write_mouse_motion(
+    terminal: *mut MoonTermFfiTerminal,
     bytes_ptr: *const u8,
     bytes_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         if bytes_len == 0 {
-            return TermyFfiStatus::Ok;
+            return MoonTermFfiStatus::Ok;
         }
         if bytes_ptr.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let bytes = unsafe { slice::from_raw_parts(bytes_ptr, bytes_len) };
         unsafe {
             (*terminal).terminal.write_mouse_motion(bytes.to_vec());
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// Advance a display-only terminal's grid with output bytes (e.g. tmux
 /// `%output`), without sending input to a PTY.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_feed_output(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_feed_output(
+    terminal: *mut MoonTermFfiTerminal,
     bytes_ptr: *const u8,
     bytes_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         // Empty `%output` payloads are valid no-ops; don't fail on (null, 0).
         if bytes_len == 0 {
-            return TermyFfiStatus::Ok;
+            return MoonTermFfiStatus::Ok;
         }
         if bytes_ptr.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let bytes = unsafe { slice::from_raw_parts(bytes_ptr, bytes_len) };
@@ -3187,23 +3187,23 @@ pub unsafe extern "C" fn termy_terminal_feed_output(
         unsafe {
             (*terminal).terminal.feed_output(bytes);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_feed_output_with_replies(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_feed_output_with_replies(
+    terminal: *mut MoonTermFfiTerminal,
     bytes_ptr: *const u8,
     bytes_len: usize,
-    out_replies: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+    out_replies: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_replies.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         if bytes_len != 0 && bytes_ptr.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let bytes = if bytes_len == 0 {
             &[][..]
@@ -3213,64 +3213,64 @@ pub unsafe extern "C" fn termy_terminal_feed_output_with_replies(
         let replies = unsafe { (*terminal).terminal.feed_output_with_replies(bytes) };
         unsafe {
             *out_replies = if replies.is_empty() {
-                TermyFfiBytes::default()
+                MoonTermFfiBytes::default()
             } else {
                 ffi_bytes_from_vec(replies)
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_set_protocol_replies_enabled(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_set_protocol_replies_enabled(
+    terminal: *mut MoonTermFfiTerminal,
     enabled: bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         unsafe { (*terminal).terminal.set_protocol_replies_enabled(enabled) };
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_snapshot_encode(
-    terminal: *mut TermyFfiTerminal,
-    out_snapshot: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_snapshot_encode(
+    terminal: *mut MoonTermFfiTerminal,
+    out_snapshot: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_snapshot.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let Some(snapshot) = (unsafe { (*terminal).terminal.encode_snapshot() }) else {
-            return TermyFfiStatus::InvalidArgument;
+            return MoonTermFfiStatus::InvalidArgument;
         };
         unsafe { *out_snapshot = ffi_bytes_from_vec(snapshot) };
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
-fn ffi_snapshot_status(error: &crate::terminal_engine::SnapshotError) -> TermyFfiStatus {
+fn ffi_snapshot_status(error: &crate::terminal_engine::SnapshotError) -> MoonTermFfiStatus {
     match error {
         crate::terminal_engine::SnapshotError::UnsupportedVersion(_) => {
-            TermyFfiStatus::UnsupportedSnapshotVersion
+            MoonTermFfiStatus::UnsupportedSnapshotVersion
         }
-        _ => TermyFfiStatus::InvalidSnapshot,
+        _ => MoonTermFfiStatus::InvalidSnapshot,
     }
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_snapshot_decode(
+pub unsafe extern "C" fn moonterm_terminal_snapshot_decode(
     snapshot_ptr: *const u8,
     snapshot_len: usize,
-    out_terminal: *mut *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+    out_terminal: *mut *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if out_terminal.is_null() || snapshot_ptr.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         unsafe { *out_terminal = ptr::null_mut() };
         let bytes = unsafe { slice::from_raw_parts(snapshot_ptr, snapshot_len) };
@@ -3278,65 +3278,65 @@ pub unsafe extern "C" fn termy_terminal_snapshot_decode(
         match terminal.terminal.restore_snapshot(bytes) {
             Some(Ok(())) => {}
             Some(Err(error)) => return ffi_snapshot_status(&error),
-            None => return TermyFfiStatus::InvalidArgument,
+            None => return MoonTermFfiStatus::InvalidArgument,
         }
         unsafe {
             *out_terminal = Box::into_raw(Box::new(terminal));
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_snapshot_restore(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_snapshot_restore(
+    terminal: *mut MoonTermFfiTerminal,
     snapshot_ptr: *const u8,
     snapshot_len: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || snapshot_ptr.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let bytes = unsafe { slice::from_raw_parts(snapshot_ptr, snapshot_len) };
         match unsafe { (*terminal).terminal.restore_snapshot(bytes) } {
-            Some(Ok(())) => TermyFfiStatus::Ok,
+            Some(Ok(())) => MoonTermFfiStatus::Ok,
             Some(Err(error)) => ffi_snapshot_status(&error),
-            None => TermyFfiStatus::InvalidArgument,
+            None => MoonTermFfiStatus::InvalidArgument,
         }
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_encode_key(
-    terminal: *mut TermyFfiTerminal,
-    keystroke: *const TermyFfiKeystroke,
-    out_bytes: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_encode_key(
+    terminal: *mut MoonTermFfiTerminal,
+    keystroke: *const MoonTermFfiKeystroke,
+    out_bytes: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| unsafe {
-        termy_terminal_encode_key_impl(terminal, keystroke, false, out_bytes)
+        moonterm_terminal_encode_key_impl(terminal, keystroke, false, out_bytes)
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_encode_key_with_options(
-    terminal: *mut TermyFfiTerminal,
-    keystroke: *const TermyFfiKeystroke,
+pub unsafe extern "C" fn moonterm_terminal_encode_key_with_options(
+    terminal: *mut MoonTermFfiTerminal,
+    keystroke: *const MoonTermFfiKeystroke,
     macos_option_as_alt: bool,
-    out_bytes: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+    out_bytes: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| unsafe {
-        termy_terminal_encode_key_impl(terminal, keystroke, macos_option_as_alt, out_bytes)
+        moonterm_terminal_encode_key_impl(terminal, keystroke, macos_option_as_alt, out_bytes)
     })
 }
 
-unsafe fn termy_terminal_encode_key_impl(
-    terminal: *mut TermyFfiTerminal,
-    keystroke: *const TermyFfiKeystroke,
+unsafe fn moonterm_terminal_encode_key_impl(
+    terminal: *mut MoonTermFfiTerminal,
+    keystroke: *const MoonTermFfiKeystroke,
     macos_option_as_alt: bool,
-    out_bytes: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+    out_bytes: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     if terminal.is_null() || keystroke.is_null() || out_bytes.is_null() {
-        return TermyFfiStatus::Null;
+        return MoonTermFfiStatus::Null;
     }
 
     let keystroke = unsafe { *keystroke };
@@ -3356,8 +3356,8 @@ unsafe fn termy_terminal_encode_key_impl(
     let input = unsafe {
         let terminal = &(*terminal).terminal;
         keystroke_to_input_with_options(
-            &TermyKeystroke {
-                modifiers: TermyModifiers {
+            &MoonTermKeystroke {
+                modifiers: MoonTermModifiers {
                     control: keystroke.control,
                     alt: keystroke.alt,
                     shift: keystroke.shift,
@@ -3375,25 +3375,25 @@ unsafe fn termy_terminal_encode_key_impl(
     };
 
     unsafe {
-        *out_bytes = input.map_or_else(|| termy_null_buffer(), ffi_bytes_from_vec);
+        *out_bytes = input.map_or_else(|| moonterm_null_buffer(), ffi_bytes_from_vec);
     }
-    TermyFfiStatus::Ok
+    MoonTermFfiStatus::Ok
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_encode_mouse(
-    terminal: *mut TermyFfiTerminal,
-    input: *const TermyFfiMouseInput,
-    out_bytes: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_encode_mouse(
+    terminal: *mut MoonTermFfiTerminal,
+    input: *const MoonTermFfiMouseInput,
+    out_bytes: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || input.is_null() || out_bytes.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let input = unsafe { *input };
         let Some(event) = mouse_event(input) else {
-            return TermyFfiStatus::UnknownKey;
+            return MoonTermFfiStatus::UnknownKey;
         };
 
         let encoded = unsafe {
@@ -3414,24 +3414,24 @@ pub unsafe extern "C" fn termy_terminal_encode_mouse(
         };
 
         unsafe {
-            *out_bytes = encoded.map_or_else(|| termy_null_buffer(), ffi_bytes_from_vec);
+            *out_bytes = encoded.map_or_else(|| moonterm_null_buffer(), ffi_bytes_from_vec);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_encode_paste(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_encode_paste(
+    terminal: *mut MoonTermFfiTerminal,
     text_ptr: *const u8,
     text_len: usize,
-    out_bytes: *mut TermyFfiBytes,
-) -> TermyFfiStatus {
+    out_bytes: *mut MoonTermFfiBytes,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_bytes.is_null() || (text_ptr.is_null() && text_len > 0) {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
-        // (null, 0) is an empty paste, as for `termy_terminal_write`.
+        // (null, 0) is an empty paste, as for `moonterm_terminal_write`.
         let text = if text_len == 0 {
             &[][..]
         } else {
@@ -3441,23 +3441,23 @@ pub unsafe extern "C" fn termy_terminal_encode_paste(
         let encoded = crate::encode_paste(&String::from_utf8_lossy(text), bracketed);
         unsafe {
             *out_bytes = if encoded.is_empty() {
-                termy_null_buffer()
+                moonterm_null_buffer()
             } else {
                 ffi_bytes_from_vec(encoded)
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_resize(
-    terminal: *mut TermyFfiTerminal,
-    size: TermyFfiSize,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_resize(
+    terminal: *mut MoonTermFfiTerminal,
+    size: MoonTermFfiSize,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         #[cfg(test)]
@@ -3476,24 +3476,24 @@ pub unsafe extern "C" fn termy_terminal_resize(
                 terminal.resize(next_size);
             }
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_set_wakeup_enabled(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_set_wakeup_enabled(
+    terminal: *mut MoonTermFfiTerminal,
     enabled: bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
             (*terminal).terminal.set_wakeup_enabled(enabled);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -3503,16 +3503,16 @@ pub unsafe extern "C" fn termy_terminal_set_wakeup_enabled(
 /// This is the one function designed to run on a **dedicated** thread
 /// concurrently with the serialized terminal calls — it reads only the internal
 /// wake channel, never terminal state. It must not still be executing when the
-/// handle is freed; see [`TermyFfiTerminal`] for the teardown ordering.
+/// handle is freed; see [`MoonTermFfiTerminal`] for the teardown ordering.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_wait_for_wakeup(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_wait_for_wakeup(
+    terminal: *mut MoonTermFfiTerminal,
     timeout_ms: u64,
     out_woke: *mut bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_woke.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let receiver = unsafe { (*terminal).wakeups_rx.as_ref() };
@@ -3538,89 +3538,89 @@ pub unsafe extern "C" fn termy_terminal_wait_for_wakeup(
         unsafe {
             *out_woke = woke;
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
-/// Wake a thread blocked in `termy_terminal_wait_for_wakeup`. Safe to call from
+/// Wake a thread blocked in `moonterm_terminal_wait_for_wakeup`. Safe to call from
 /// any thread; used both to nudge the host to drain events and, during teardown,
-/// to release the wakeup thread so it can be joined before `termy_terminal_free`.
+/// to release the wakeup thread so it can be joined before `moonterm_terminal_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_notify_wakeup(
-    terminal: *mut TermyFfiTerminal,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_notify_wakeup(
+    terminal: *mut MoonTermFfiTerminal,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         if let Some(sender) = unsafe { (*terminal).wakeups_tx.as_ref() } {
             let _ = sender.try_send(());
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_scroll_display(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_scroll_display(
+    terminal: *mut MoonTermFfiTerminal,
     delta_lines: i32,
     out_changed: *mut bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_changed.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
             *out_changed = (*terminal).terminal.scroll_display(delta_lines);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_scroll_to_bottom(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_scroll_to_bottom(
+    terminal: *mut MoonTermFfiTerminal,
     out_changed: *mut bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_changed.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
             *out_changed = (*terminal).terminal.scroll_to_bottom();
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_clear_scrollback(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_clear_scrollback(
+    terminal: *mut MoonTermFfiTerminal,
     out_changed: *mut bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_changed.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
             *out_changed = (*terminal).terminal.clear_scrollback();
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_set_scrollback_history(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_set_scrollback_history(
+    terminal: *mut MoonTermFfiTerminal,
     scrollback_history: usize,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
@@ -3628,7 +3628,7 @@ pub unsafe extern "C" fn termy_terminal_set_scrollback_history(
                 .terminal
                 .set_scrollback_history(scrollback_history);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -3637,30 +3637,30 @@ pub unsafe extern "C" fn termy_terminal_set_scrollback_history(
 /// markers (and to strip an embedded terminator) so a multi-line paste cannot
 /// be executed line-by-line by the foreground program.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_bracketed_paste_mode(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_bracketed_paste_mode(
+    terminal: *mut MoonTermFfiTerminal,
     out_enabled: *mut bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_enabled.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
             *out_enabled = (*terminal).terminal.bracketed_paste_mode();
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_snapshot(
-    terminal: *mut TermyFfiTerminal,
-    out_frame: *mut TermyFfiFrame,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_snapshot(
+    terminal: *mut MoonTermFfiTerminal,
+    out_frame: *mut MoonTermFfiFrame,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_frame.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let frame = unsafe { (*terminal).terminal.snapshot() };
@@ -3668,7 +3668,7 @@ pub unsafe extern "C" fn termy_terminal_snapshot(
         let cursor = ffi_cursor_from_cursor(frame.cursor);
 
         unsafe {
-            *out_frame = TermyFfiFrame {
+            *out_frame = MoonTermFfiFrame {
                 cols: frame.cols,
                 rows: frame.rows,
                 cells_ptr,
@@ -3679,15 +3679,15 @@ pub unsafe extern "C" fn termy_terminal_snapshot(
                 history_size: frame.history_size,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_frame_free(frame: *mut TermyFfiFrame) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_frame_free(frame: *mut MoonTermFfiFrame) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if frame.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let frame = unsafe { &mut *frame };
@@ -3700,53 +3700,53 @@ pub unsafe extern "C" fn termy_frame_free(frame: *mut TermyFfiFrame) -> TermyFfi
                 ));
             }
         }
-        *frame = TermyFfiFrame::default();
-        TermyFfiStatus::Ok
+        *frame = MoonTermFfiFrame::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_take_frame_update(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_take_frame_update(
+    terminal: *mut MoonTermFfiTerminal,
     force_full: bool,
-    out_update: *mut TermyFfiFrameUpdate,
-) -> TermyFfiStatus {
+    out_update: *mut MoonTermFfiFrameUpdate,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_update.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let update = unsafe { (*terminal).terminal.frame_update(force_full) };
         unsafe {
             *out_update = ffi_frame_update_from_update(update);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
-/// Like `termy_terminal_take_frame_update`, for a host that keeps the frame
+/// Like `moonterm_terminal_take_frame_update`, for a host that keeps the frame
 /// it shows: output that scrolled comes back as `out_scrolls`, to apply in
 /// order to that frame before the update's spans patch it, instead of as
 /// damage on every row it moved. Scrolls only accompany partial damage, and
 /// none come when they would not fit the viewport. Free the scrolls with
-/// `termy_viewport_scrolls_free` and the update as usual.
+/// `moonterm_viewport_scrolls_free` and the update as usual.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_take_frame_update_with_scrolls(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_take_frame_update_with_scrolls(
+    terminal: *mut MoonTermFfiTerminal,
     force_full: bool,
-    out_update: *mut TermyFfiFrameUpdate,
-    out_scrolls: *mut TermyFfiViewportScrollBatch,
-) -> TermyFfiStatus {
+    out_update: *mut MoonTermFfiFrameUpdate,
+    out_scrolls: *mut MoonTermFfiViewportScrollBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_update.is_null() || out_scrolls.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let (update, scrolls) =
             unsafe { (*terminal).terminal.frame_update_with_scrolls(force_full) };
         let scrolls = scrolls
             .into_iter()
-            .map(|scroll| TermyFfiViewportScroll {
+            .map(|scroll| MoonTermFfiViewportScroll {
                 top: scroll.top,
                 bottom: scroll.bottom,
                 count: scroll.count,
@@ -3759,23 +3759,23 @@ pub unsafe extern "C" fn termy_terminal_take_frame_update_with_scrolls(
         let (scrolls_ptr, scrolls_len, scrolls_capacity) = leak_vec(scrolls);
         unsafe {
             *out_update = ffi_frame_update_from_update(update);
-            *out_scrolls = TermyFfiViewportScrollBatch {
+            *out_scrolls = MoonTermFfiViewportScrollBatch {
                 scrolls_ptr,
                 scrolls_len,
                 scrolls_capacity,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_viewport_scrolls_free(
-    scrolls: *mut TermyFfiViewportScrollBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_viewport_scrolls_free(
+    scrolls: *mut MoonTermFfiViewportScrollBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if scrolls.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let scrolls = unsafe { &mut *scrolls };
         if !scrolls.scrolls_ptr.is_null() {
@@ -3787,27 +3787,27 @@ pub unsafe extern "C" fn termy_viewport_scrolls_free(
                 ));
             }
         }
-        *scrolls = TermyFfiViewportScrollBatch::default();
-        TermyFfiStatus::Ok
+        *scrolls = MoonTermFfiViewportScrollBatch::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_frame_update_free(
-    update: *mut TermyFfiFrameUpdate,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_frame_update_free(
+    update: *mut MoonTermFfiFrameUpdate,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if update.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let update = unsafe { &mut *update };
         if !update.cells_ptr.is_null() {
-            // SAFETY: the cells were allocated as a `Vec<TermyCell>` (see
-            // `ffi_cells`), whose layout `TermyFfiCell` shares. No cell is
+            // SAFETY: the cells were allocated as a `Vec<MoonTermCell>` (see
+            // `ffi_cells`), whose layout `MoonTermFfiCell` shares. No cell is
             // read: the buffer is taken back empty.
             let cells = unsafe {
-                Vec::<TermyCell>::from_raw_parts(update.cells_ptr.cast(), 0, update.cells_capacity)
+                Vec::<MoonTermCell>::from_raw_parts(update.cells_ptr.cast(), 0, update.cells_capacity)
             };
             crate::frame::recycle_frame_cells(cells);
         }
@@ -3820,8 +3820,8 @@ pub unsafe extern "C" fn termy_frame_update_free(
                 ));
             }
         }
-        *update = TermyFfiFrameUpdate::default();
-        TermyFfiStatus::Ok
+        *update = MoonTermFfiFrameUpdate::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -3831,24 +3831,24 @@ pub unsafe extern "C" fn termy_frame_update_free(
 /// the full frame is planned; otherwise only the inclusive dirty spans are emitted.
 /// Entries use absolute row-major cell indices and reference the flattened rect and
 /// stroke arrays. Release every successful result with
-/// `termy_glyph_render_plan_free`.
+/// `moonterm_glyph_render_plan_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_cells_build_glyph_render_plan(
-    cells_ptr: *const TermyFfiCell,
+pub unsafe extern "C" fn moonterm_cells_build_glyph_render_plan(
+    cells_ptr: *const MoonTermFfiCell,
     cells_len: usize,
     cols: u16,
     rows: u16,
-    spans_ptr: *const TermyFfiDirtySpan,
+    spans_ptr: *const MoonTermFfiDirtySpan,
     spans_len: usize,
-    metrics: TermyFfiGlyphMetrics,
-    out_plan: *mut TermyFfiGlyphRenderPlan,
-) -> TermyFfiStatus {
+    metrics: MoonTermFfiGlyphMetrics,
+    out_plan: *mut MoonTermFfiGlyphRenderPlan,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if out_plan.is_null() || cells_ptr.is_null() || (spans_len > 0 && spans_ptr.is_null()) {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         unsafe {
-            *out_plan = TermyFfiGlyphRenderPlan::default();
+            *out_plan = MoonTermFfiGlyphRenderPlan::default();
         }
 
         let cells = unsafe { slice::from_raw_parts(cells_ptr, cells_len) };
@@ -3875,7 +3875,7 @@ pub unsafe extern "C" fn termy_cells_build_glyph_render_plan(
         let (rects_ptr, rects_len, rects_capacity) = leak_vec(plan.rects);
         let (strokes_ptr, strokes_len, strokes_capacity) = leak_vec(plan.strokes);
         unsafe {
-            *out_plan = TermyFfiGlyphRenderPlan {
+            *out_plan = MoonTermFfiGlyphRenderPlan {
                 entries_ptr,
                 entries_len,
                 entries_capacity,
@@ -3887,17 +3887,17 @@ pub unsafe extern "C" fn termy_cells_build_glyph_render_plan(
                 strokes_capacity,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_glyph_render_plan_free(
-    plan: *mut TermyFfiGlyphRenderPlan,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_glyph_render_plan_free(
+    plan: *mut MoonTermFfiGlyphRenderPlan,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if plan.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let plan = unsafe { &mut *plan };
         if !plan.entries_ptr.is_null() {
@@ -3927,58 +3927,58 @@ pub unsafe extern "C" fn termy_glyph_render_plan_free(
                 ));
             }
         }
-        *plan = TermyFfiGlyphRenderPlan::default();
-        TermyFfiStatus::Ok
+        *plan = MoonTermFfiGlyphRenderPlan::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_kitty_graphics_revision(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_kitty_graphics_revision(
+    terminal: *mut MoonTermFfiTerminal,
     out_revision: *mut u64,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_revision.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         unsafe {
             *out_revision = (*terminal).terminal.kitty_graphics_revision();
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_kitty_graphics_placements(
-    terminal: *mut TermyFfiTerminal,
-    out_batch: *mut TermyFfiKittyGraphicsBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_kitty_graphics_placements(
+    terminal: *mut MoonTermFfiTerminal,
+    out_batch: *mut MoonTermFfiKittyGraphicsBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let terminal = unsafe { &mut *terminal };
         unsafe { *out_batch = kitty_graphics_batch(terminal, None) };
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
-/// Like `termy_terminal_kitty_graphics_placements`, without the PNG
+/// Like `moonterm_terminal_kitty_graphics_placements`, without the PNG
 /// round trip: an image's pixels arrive as raw RGBA8 in `rgba` (or, for the
 /// rare image stored only as a PNG, in `png`), and an image listed in `known`
 /// arrives with neither, since the host has its pixels already.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_kitty_graphics_placements_rgba(
-    terminal: *mut TermyFfiTerminal,
-    known_ptr: *const TermyFfiKittyImageKey,
+pub unsafe extern "C" fn moonterm_terminal_kitty_graphics_placements_rgba(
+    terminal: *mut MoonTermFfiTerminal,
+    known_ptr: *const MoonTermFfiKittyImageKey,
     known_len: usize,
-    out_batch: *mut TermyFfiKittyGraphicsBatch,
-) -> TermyFfiStatus {
+    out_batch: *mut MoonTermFfiKittyGraphicsBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_batch.is_null() || (known_ptr.is_null() && known_len != 0) {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let known = if known_len == 0 {
@@ -3991,7 +3991,7 @@ pub unsafe extern "C" fn termy_terminal_kitty_graphics_placements_rgba(
         };
         let terminal = unsafe { &mut *terminal };
         unsafe { *out_batch = kitty_graphics_batch(terminal, Some(&known)) };
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -3999,9 +3999,9 @@ pub unsafe extern "C" fn termy_terminal_kitty_graphics_placements_rgba(
 /// carry no pixels and the others carry RGBA when they have it; without, every
 /// image carries its PNG.
 fn kitty_graphics_batch(
-    terminal: &mut TermyFfiTerminal,
-    known: Option<&std::collections::HashSet<TermyFfiKittyImageKey>>,
-) -> TermyFfiKittyGraphicsBatch {
+    terminal: &mut MoonTermFfiTerminal,
+    known: Option<&std::collections::HashSet<MoonTermFfiKittyImageKey>>,
+) -> MoonTermFfiKittyGraphicsBatch {
     let (revision, placements) = terminal.terminal.kitty_graphics_snapshot();
     let size = terminal.terminal.size();
     // An image may have thousands of Unicode placeholder placements. They
@@ -4011,11 +4011,11 @@ fn kitty_graphics_batch(
     let placements = placements
         .into_iter()
         .map(|placement| {
-            let key = TermyFfiKittyImageKey {
+            let key = MoonTermFfiKittyImageKey {
                 image_id: placement.image_id,
                 image_generation: placement.image_generation,
             };
-            let empty = (TermyFfiBytes::default(), TermyFfiBytes::default());
+            let empty = (MoonTermFfiBytes::default(), MoonTermFfiBytes::default());
             let (png, rgba) = if known.is_some_and(|known| known.contains(&key)) {
                 empty
             } else {
@@ -4039,7 +4039,7 @@ fn kitty_graphics_batch(
     // Hold the encodings of images still placed until the next batch.
     terminal.kitty_png_exports = exports;
     let (placements_ptr, placements_len, placements_capacity) = leak_vec(placements);
-    TermyFfiKittyGraphicsBatch {
+    MoonTermFfiKittyGraphicsBatch {
         revision,
         placements_ptr,
         placements_len,
@@ -4050,12 +4050,12 @@ fn kitty_graphics_batch(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_kitty_graphics_batch_free(
-    batch: *mut TermyFfiKittyGraphicsBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_kitty_graphics_batch_free(
+    batch: *mut MoonTermFfiKittyGraphicsBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let batch = unsafe { &mut *batch };
@@ -4077,106 +4077,106 @@ pub unsafe extern "C" fn termy_kitty_graphics_batch_free(
                 }
             }
         }
-        *batch = TermyFfiKittyGraphicsBatch::default();
-        TermyFfiStatus::Ok
+        *batch = MoonTermFfiKittyGraphicsBatch::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_kitty_clipboard_paste_events_enabled(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_kitty_clipboard_paste_events_enabled(
+    terminal: *mut MoonTermFfiTerminal,
     out_enabled: *mut bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_enabled.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         unsafe {
             *out_enabled = (*terminal).terminal.kitty_clipboard_paste_events_enabled();
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_send_kitty_clipboard_paste_event(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_send_kitty_clipboard_paste_event(
+    terminal: *mut MoonTermFfiTerminal,
     location: u32,
-    available_formats_ptr: *const TermyFfiByteSlice,
+    available_formats_ptr: *const MoonTermFfiByteSlice,
     available_formats_len: usize,
     out_sent: *mut bool,
-) -> TermyFfiStatus {
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_sent.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         if available_formats_len > 0 && available_formats_ptr.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let Some(location) = clipboard_location_from_ffi(location) else {
-            return TermyFfiStatus::InvalidArgument;
+            return MoonTermFfiStatus::InvalidArgument;
         };
         let Some(available_formats) =
             (unsafe { copied_ffi_strings(available_formats_ptr, available_formats_len) })
         else {
-            return TermyFfiStatus::InvalidArgument;
+            return MoonTermFfiStatus::InvalidArgument;
         };
         unsafe {
             *out_sent = (*terminal)
                 .terminal
                 .send_kitty_clipboard_paste_event(location, &available_formats);
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// Look up the OSC 8 hyperlink under a viewport cell. Sets `out_found` and,
 /// when found, fills `out_link` with the contiguous link run on that row.
-/// A found link's `uri` must be released with `termy_hyperlink_free`.
+/// A found link's `uri` must be released with `moonterm_hyperlink_free`.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_hyperlink_at(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_hyperlink_at(
+    terminal: *mut MoonTermFfiTerminal,
     row: usize,
     col: usize,
     out_found: *mut bool,
-    out_link: *mut TermyFfiHyperlink,
-) -> TermyFfiStatus {
+    out_link: *mut MoonTermFfiHyperlink,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_found.is_null() || out_link.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let link = unsafe { (*terminal).terminal.hyperlink_at(row, col) };
         unsafe {
             if let Some(link) = link {
                 *out_found = true;
-                *out_link = TermyFfiHyperlink {
+                *out_link = MoonTermFfiHyperlink {
                     start_col: link.start_col,
                     end_col: link.end_col,
                     uri: ffi_bytes_from_string(link.target),
                 };
             } else {
                 *out_found = false;
-                *out_link = TermyFfiHyperlink::default();
+                *out_link = MoonTermFfiHyperlink::default();
             }
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_hyperlink_free(link: *mut TermyFfiHyperlink) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_hyperlink_free(link: *mut MoonTermFfiHyperlink) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if link.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let link = unsafe { &mut *link };
         if !link.uri.ptr.is_null() {
             free_bytes(link.uri);
         }
-        *link = TermyFfiHyperlink::default();
-        TermyFfiStatus::Ok
+        *link = MoonTermFfiHyperlink::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -4184,27 +4184,27 @@ pub unsafe extern "C" fn termy_hyperlink_free(link: *mut TermyFfiHyperlink) -> T
 /// domain or existing file path in the text (relative paths resolve against
 /// the pane's working directory). File paths become `file://` URLs. Sets
 /// `out_found` and, when found, fills `out_link`, whose `uri` must be released
-/// with `termy_link_free`. Path lookups touch the filesystem, and a session
+/// with `moonterm_link_free`. Path lookups touch the filesystem, and a session
 /// host terminal asks its host, so call it on demand (a modifier hover or a
 /// click), not on every mouse move.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_link_at(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_link_at(
+    terminal: *mut MoonTermFfiTerminal,
     row: usize,
     col: usize,
     out_found: *mut bool,
-    out_link: *mut TermyFfiLink,
-) -> TermyFfiStatus {
+    out_link: *mut MoonTermFfiLink,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_found.is_null() || out_link.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let link = unsafe { (*terminal).terminal.link_at(row, col) };
         unsafe {
             if let Some(link) = link {
                 *out_found = true;
-                *out_link = TermyFfiLink {
+                *out_link = MoonTermFfiLink {
                     start_row: link.start_row,
                     start_col: link.start_col,
                     end_row: link.end_row,
@@ -4213,46 +4213,46 @@ pub unsafe extern "C" fn termy_terminal_link_at(
                 };
             } else {
                 *out_found = false;
-                *out_link = TermyFfiLink::default();
+                *out_link = MoonTermFfiLink::default();
             }
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_link_free(link: *mut TermyFfiLink) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_link_free(link: *mut MoonTermFfiLink) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if link.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let link = unsafe { &mut *link };
         if !link.uri.ptr.is_null() {
             free_bytes(link.uri);
         }
-        *link = TermyFfiLink::default();
-        TermyFfiStatus::Ok
+        *link = MoonTermFfiLink::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_take_damage(
-    terminal: *mut TermyFfiTerminal,
-    out_damage: *mut TermyFfiDamage,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_take_damage(
+    terminal: *mut MoonTermFfiTerminal,
+    out_damage: *mut MoonTermFfiDamage,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_damage.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let damage = unsafe { (*terminal).terminal.take_damage_snapshot() };
         let result = match damage {
-            TerminalDamageSnapshot::Full => TermyFfiDamage {
+            TerminalDamageSnapshot::Full => MoonTermFfiDamage {
                 kind: 1,
-                ..TermyFfiDamage::default()
+                ..MoonTermFfiDamage::default()
             },
-            TerminalDamageSnapshot::Partial(spans) if spans.is_empty() => TermyFfiDamage::default(),
+            TerminalDamageSnapshot::Partial(spans) if spans.is_empty() => MoonTermFfiDamage::default(),
             TerminalDamageSnapshot::Partial(spans) => {
                 let spans = spans
                     .into_iter()
@@ -4261,7 +4261,7 @@ pub unsafe extern "C" fn termy_terminal_take_damage(
                              row,
                              left_col,
                              right_col,
-                         }| TermyFfiDirtySpan {
+                         }| MoonTermFfiDirtySpan {
                             row,
                             left_col,
                             right_col,
@@ -4269,7 +4269,7 @@ pub unsafe extern "C" fn termy_terminal_take_damage(
                     )
                     .collect::<Vec<_>>();
                 let (spans_ptr, spans_len, spans_capacity) = leak_vec(spans);
-                TermyFfiDamage {
+                MoonTermFfiDamage {
                     kind: 2,
                     spans_ptr,
                     spans_len,
@@ -4281,15 +4281,15 @@ pub unsafe extern "C" fn termy_terminal_take_damage(
         unsafe {
             *out_damage = result;
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_damage_free(damage: *mut TermyFfiDamage) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_damage_free(damage: *mut MoonTermFfiDamage) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if damage.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let damage = unsafe { &mut *damage };
@@ -4302,18 +4302,18 @@ pub unsafe extern "C" fn termy_damage_free(damage: *mut TermyFfiDamage) -> Termy
                 ));
             }
         }
-        *damage = TermyFfiDamage::default();
-        TermyFfiStatus::Ok
+        *damage = MoonTermFfiDamage::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 unsafe fn drain_events_with_host(
-    terminal: *mut TermyFfiTerminal,
+    terminal: *mut MoonTermFfiTerminal,
     host: &mut impl TerminalReplyHost,
-    out_batch: *mut TermyFfiEventBatch,
-) -> TermyFfiStatus {
+    out_batch: *mut MoonTermFfiEventBatch,
+) -> MoonTermFfiStatus {
     if terminal.is_null() || out_batch.is_null() {
-        return TermyFfiStatus::Null;
+        return MoonTermFfiStatus::Null;
     }
 
     let (events, has_more) = unsafe { (*terminal).terminal.drain_events(host) };
@@ -4323,33 +4323,33 @@ unsafe fn drain_events_with_host(
         .collect::<Vec<_>>();
     let (events_ptr, events_len, events_capacity) = leak_vec(events);
     unsafe {
-        *out_batch = TermyFfiEventBatch {
+        *out_batch = MoonTermFfiEventBatch {
             events_ptr,
             events_len,
             events_capacity,
             has_more,
         };
     }
-    TermyFfiStatus::Ok
+    MoonTermFfiStatus::Ok
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_drain_events(
-    terminal: *mut TermyFfiTerminal,
-    out_batch: *mut TermyFfiEventBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_drain_events(
+    terminal: *mut MoonTermFfiTerminal,
+    out_batch: *mut MoonTermFfiEventBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| unsafe { drain_events_with_host(terminal, &mut EmptyReplyHost, out_batch) })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_drain_events_with_clipboard(
-    terminal: *mut TermyFfiTerminal,
-    user_data: TermyFfiUserData,
-    read_callback: Option<TermyFfiClipboardReadCallback>,
-    write_callback: Option<TermyFfiClipboardWriteCallback>,
-    protocol_reply_callback: Option<TermyFfiProtocolReplyCallback>,
-    out_batch: *mut TermyFfiEventBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_drain_events_with_clipboard(
+    terminal: *mut MoonTermFfiTerminal,
+    user_data: MoonTermFfiUserData,
+    read_callback: Option<MoonTermFfiClipboardReadCallback>,
+    write_callback: Option<MoonTermFfiClipboardWriteCallback>,
+    protocol_reply_callback: Option<MoonTermFfiProtocolReplyCallback>,
+    out_batch: *mut MoonTermFfiEventBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         let mut host = FfiClipboardReplyHost {
             user_data,
@@ -4362,10 +4362,10 @@ pub unsafe extern "C" fn termy_terminal_drain_events_with_clipboard(
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_event_batch_free(batch: *mut TermyFfiEventBatch) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_event_batch_free(batch: *mut MoonTermFfiEventBatch) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let batch = unsafe { &mut *batch };
@@ -4377,40 +4377,40 @@ pub unsafe extern "C" fn termy_event_batch_free(batch: *mut TermyFfiEventBatch) 
                 free_bytes(event.payload);
             }
         }
-        *batch = TermyFfiEventBatch::default();
-        TermyFfiStatus::Ok
+        *batch = MoonTermFfiEventBatch::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_search(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_search(
+    terminal: *mut MoonTermFfiTerminal,
     query_ptr: *const u8,
     query_len: usize,
-    out_batch: *mut TermyFfiSearchBatch,
-) -> TermyFfiStatus {
+    out_batch: *mut MoonTermFfiSearchBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| unsafe {
-        termy_terminal_search_with_options(
+        moonterm_terminal_search_with_options(
             terminal,
             query_ptr,
             query_len,
-            TermyFfiSearchOptions::default(),
+            MoonTermFfiSearchOptions::default(),
             out_batch,
         )
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_search_with_options(
-    terminal: *mut TermyFfiTerminal,
+pub unsafe extern "C" fn moonterm_terminal_search_with_options(
+    terminal: *mut MoonTermFfiTerminal,
     query_ptr: *const u8,
     query_len: usize,
-    options: TermyFfiSearchOptions,
-    out_batch: *mut TermyFfiSearchBatch,
-) -> TermyFfiStatus {
+    options: MoonTermFfiSearchOptions,
+    out_batch: *mut MoonTermFfiSearchBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let query = match unsafe { contents_utf8(query_ptr, query_len) } {
@@ -4421,7 +4421,7 @@ pub unsafe extern "C" fn termy_terminal_search_with_options(
         let matches = unsafe {
             (*terminal).terminal.search_shared_with_options(
                 query,
-                TermySearchOptions {
+                MoonTermSearchOptions {
                     case_sensitive: options.case_sensitive,
                     regex: options.regex,
                 },
@@ -4433,18 +4433,18 @@ pub unsafe extern "C" fn termy_terminal_search_with_options(
         let (matches_ptr, matches_len, matches_capacity) = leak_vec(matches);
 
         unsafe {
-            *out_batch = TermyFfiSearchBatch {
+            *out_batch = MoonTermFfiSearchBatch {
                 matches_ptr,
                 matches_len,
                 matches_capacity,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 /// A search that may run on any thread; see `TerminalSearcher`.
-pub struct TermyFfiSearcher {
+pub struct MoonTermFfiSearcher {
     searcher: crate::TerminalSearcher,
 }
 
@@ -4452,33 +4452,33 @@ pub struct TermyFfiSearcher {
 /// the handle's searches may then run on any thread, alongside any other call
 /// on the terminal, and after it is freed.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_terminal_searcher_new(
-    terminal: *mut TermyFfiTerminal,
-    out_searcher: *mut *mut TermyFfiSearcher,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_terminal_searcher_new(
+    terminal: *mut MoonTermFfiTerminal,
+    out_searcher: *mut *mut MoonTermFfiSearcher,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if terminal.is_null() || out_searcher.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let searcher = unsafe { (*terminal).terminal.searcher() };
-        unsafe { *out_searcher = Box::into_raw(Box::new(TermyFfiSearcher { searcher })) };
-        TermyFfiStatus::Ok
+        unsafe { *out_searcher = Box::into_raw(Box::new(MoonTermFfiSearcher { searcher })) };
+        MoonTermFfiStatus::Ok
     })
 }
 
-/// Searches like `termy_terminal_search_with_options`, from any thread. One
+/// Searches like `moonterm_terminal_search_with_options`, from any thread. One
 /// handle may run several searches at once.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_searcher_search(
-    searcher: *const TermyFfiSearcher,
+pub unsafe extern "C" fn moonterm_searcher_search(
+    searcher: *const MoonTermFfiSearcher,
     query_ptr: *const u8,
     query_len: usize,
-    options: TermyFfiSearchOptions,
-    out_batch: *mut TermyFfiSearchBatch,
-) -> TermyFfiStatus {
+    options: MoonTermFfiSearchOptions,
+    out_batch: *mut MoonTermFfiSearchBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if searcher.is_null() || out_batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         let query = match unsafe { contents_utf8(query_ptr, query_len) } {
             Ok(query) => query,
@@ -4487,7 +4487,7 @@ pub unsafe extern "C" fn termy_searcher_search(
         let matches = unsafe { &(*searcher).searcher }
             .search(
                 query,
-                TermySearchOptions {
+                MoonTermSearchOptions {
                     case_sensitive: options.case_sensitive,
                     regex: options.regex,
                 },
@@ -4497,34 +4497,34 @@ pub unsafe extern "C" fn termy_searcher_search(
             .collect::<Vec<_>>();
         let (matches_ptr, matches_len, matches_capacity) = leak_vec(matches);
         unsafe {
-            *out_batch = TermyFfiSearchBatch {
+            *out_batch = MoonTermFfiSearchBatch {
                 matches_ptr,
                 matches_len,
                 matches_capacity,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_searcher_free(searcher: *mut TermyFfiSearcher) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_searcher_free(searcher: *mut MoonTermFfiSearcher) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if searcher.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
         drop(unsafe { Box::from_raw(searcher) });
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_search_batch_free(
-    batch: *mut TermyFfiSearchBatch,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_search_batch_free(
+    batch: *mut MoonTermFfiSearchBatch,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if batch.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let batch = unsafe { &mut *batch };
@@ -4536,12 +4536,12 @@ pub unsafe extern "C" fn termy_search_batch_free(
                 free_bytes(search_match.line);
             }
         }
-        *batch = TermyFfiSearchBatch::default();
-        TermyFfiStatus::Ok
+        *batch = MoonTermFfiSearchBatch::default();
+        MoonTermFfiStatus::Ok
     })
 }
 
-fn free_bytes(bytes: TermyFfiBytes) {
+fn free_bytes(bytes: MoonTermFfiBytes) {
     if bytes.ptr.is_null() {
         return;
     }
@@ -4552,20 +4552,20 @@ fn free_bytes(bytes: TermyFfiBytes) {
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_buffer_free(bytes: TermyFfiBytes) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_buffer_free(bytes: MoonTermFfiBytes) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if bytes.ptr.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         free_bytes(bytes);
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn termy_null_buffer() -> TermyFfiBytes {
-    ffi_guard(TermyFfiBytes::default(), || TermyFfiBytes {
+pub extern "C" fn moonterm_null_buffer() -> MoonTermFfiBytes {
+    ffi_guard(MoonTermFfiBytes::default(), || MoonTermFfiBytes {
         ptr: ptr::null_mut(),
         len: 0,
         capacity: 0,
@@ -4573,34 +4573,34 @@ pub extern "C" fn termy_null_buffer() -> TermyFfiBytes {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn termy_runtime_config_default_scrollback() -> usize {
+pub extern "C" fn moonterm_runtime_config_default_scrollback() -> usize {
     ffi_guard(0, || TerminalRuntimeConfig::default().scrollback_history)
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn termy_terminal_options_default_scrollback() -> usize {
+pub extern "C" fn moonterm_terminal_options_default_scrollback() -> usize {
     ffi_guard(0, || TerminalOptions::default().scrollback_history)
 }
 
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn termy_query_color_default_foreground(
-    out_color: *mut TermyFfiColor,
-) -> TermyFfiStatus {
+pub unsafe extern "C" fn moonterm_query_color_default_foreground(
+    out_color: *mut MoonTermFfiColor,
+) -> MoonTermFfiStatus {
     ffi_status_guard(|| {
         if out_color.is_null() {
-            return TermyFfiStatus::Null;
+            return MoonTermFfiStatus::Null;
         }
 
         let color = TerminalQueryColors::default().foreground;
         unsafe {
-            *out_color = TermyFfiColor {
+            *out_color = MoonTermFfiColor {
                 r: color.r,
                 g: color.g,
                 b: color.b,
                 a: 255,
             };
         }
-        TermyFfiStatus::Ok
+        MoonTermFfiStatus::Ok
     })
 }
 
@@ -4612,13 +4612,13 @@ mod tests {
     fn graphics_batch_encodes_each_shared_image_once() {
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_display_terminal_new(termy_size_default(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(moonterm_size_default(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         let commands = b"\x1b_Ga=T,f=32,s=1,v=1,i=1,p=1,c=1,r=1,C=1,q=2;AQID/w==\x1b\\\x1b[1;2H\x1b_Ga=p,i=1,p=2,c=1,r=1,C=1,q=2;\x1b\\";
         assert_eq!(
-            unsafe { termy_terminal_feed_output(terminal, commands.as_ptr(), commands.len()) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_feed_output(terminal, commands.as_ptr(), commands.len()) },
+            MoonTermFfiStatus::Ok
         );
         let image = unsafe {
             (*terminal).terminal.kitty_graphics_placements()[0]
@@ -4627,10 +4627,10 @@ mod tests {
         };
         assert_eq!(image.png_encoding_count(), 0);
 
-        let mut batch = TermyFfiKittyGraphicsBatch::default();
+        let mut batch = MoonTermFfiKittyGraphicsBatch::default();
         assert_eq!(
-            unsafe { termy_terminal_kitty_graphics_placements(terminal, &mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_kitty_graphics_placements(terminal, &mut batch) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(batch.placements_len, 2);
         assert_eq!(image.png_encoding_count(), 1);
@@ -4643,33 +4643,33 @@ mod tests {
         // Placements of one image share one C copy of its PNG.
         assert_eq!(placements[0].png, placements[1].png);
         assert_eq!(
-            unsafe { termy_kitty_graphics_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_kitty_graphics_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
 
         // The export outlives the batch, so polling again does not re-encode.
         assert_eq!(
-            unsafe { termy_terminal_kitty_graphics_placements(terminal, &mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_kitty_graphics_placements(terminal, &mut batch) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(image.png_encoding_count(), 1);
         assert_eq!(
-            unsafe { termy_kitty_graphics_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_kitty_graphics_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
 
         // The RGBA export never encodes, shares one copy per image, and
         // leaves out the pixels of images the host already holds.
         assert_eq!(
             unsafe {
-                termy_terminal_kitty_graphics_placements_rgba(
+                moonterm_terminal_kitty_graphics_placements_rgba(
                     terminal,
                     std::ptr::null(),
                     0,
                     &mut batch,
                 )
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         let placements =
             unsafe { slice::from_raw_parts(batch.placements_ptr, batch.placements_len) };
@@ -4678,24 +4678,24 @@ mod tests {
         let rgba = unsafe { slice::from_raw_parts(placements[0].rgba.ptr, placements[0].rgba.len) };
         assert_eq!(rgba, [1, 2, 3, 255]);
         assert_eq!(placements[0].rgba, placements[1].rgba);
-        let known = [TermyFfiKittyImageKey {
+        let known = [MoonTermFfiKittyImageKey {
             image_id: placements[0].image_id,
             image_generation: placements[0].image_generation,
         }];
         assert_eq!(
-            unsafe { termy_kitty_graphics_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_kitty_graphics_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(
             unsafe {
-                termy_terminal_kitty_graphics_placements_rgba(
+                moonterm_terminal_kitty_graphics_placements_rgba(
                     terminal,
                     known.as_ptr(),
                     known.len(),
                     &mut batch,
                 )
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         let placements =
             unsafe { slice::from_raw_parts(batch.placements_ptr, batch.placements_len) };
@@ -4705,23 +4705,23 @@ mod tests {
         }
         assert_eq!(image.png_encoding_count(), 1);
         assert_eq!(
-            unsafe { termy_kitty_graphics_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_kitty_graphics_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
-    fn glyph_test_cell(character: char) -> TermyFfiCell {
-        TermyFfiCell {
+    fn glyph_test_cell(character: char) -> MoonTermFfiCell {
+        MoonTermFfiCell {
             codepoint: character as u32,
             render_text: true,
-            ..TermyFfiCell::default()
+            ..MoonTermFfiCell::default()
         }
     }
 
     #[test]
     fn default_size_is_nonzero() {
-        let size = termy_size_default();
+        let size = moonterm_size_default();
         assert!(size.cols > 0);
         assert!(size.rows > 0);
         assert!(size.cell_width > 0.0);
@@ -4738,15 +4738,15 @@ mod tests {
             glyph_test_cell('\u{256D}'),
             glyph_test_cell('\u{2573}'),
         ];
-        let metrics = TermyFfiGlyphMetrics {
+        let metrics = MoonTermFfiGlyphMetrics {
             cell_width: 10.0,
             cell_height: 20.0,
             font_size: 14.0,
         };
-        let mut plan = TermyFfiGlyphRenderPlan::default();
+        let mut plan = MoonTermFfiGlyphRenderPlan::default();
         assert_eq!(
             unsafe {
-                termy_cells_build_glyph_render_plan(
+                moonterm_cells_build_glyph_render_plan(
                     cells.as_ptr(),
                     cells.len(),
                     cells.len() as u16,
@@ -4757,7 +4757,7 @@ mod tests {
                     &mut plan,
                 )
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         let entries = unsafe { slice::from_raw_parts(plan.entries_ptr, plan.entries_len) };
         assert_eq!(
@@ -4770,19 +4770,19 @@ mod tests {
         assert_eq!(plan.rects_len, 25);
         assert_eq!(plan.strokes_len, 3);
         assert_eq!(
-            unsafe { termy_glyph_render_plan_free(&mut plan) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_glyph_render_plan_free(&mut plan) },
+            MoonTermFfiStatus::Ok
         );
         assert!(plan.entries_ptr.is_null());
 
-        let dirty = TermyFfiDirtySpan {
+        let dirty = MoonTermFfiDirtySpan {
             row: 0,
             left_col: 1,
             right_col: 1,
         };
         assert_eq!(
             unsafe {
-                termy_cells_build_glyph_render_plan(
+                moonterm_cells_build_glyph_render_plan(
                     cells.as_ptr(),
                     cells.len(),
                     cells.len() as u16,
@@ -4793,7 +4793,7 @@ mod tests {
                     &mut plan,
                 )
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         let entries = unsafe { slice::from_raw_parts(plan.entries_ptr, plan.entries_len) };
         assert_eq!(entries.len(), 1);
@@ -4801,25 +4801,25 @@ mod tests {
         assert_eq!(entries[0].render_kind, 4);
         assert_eq!(entries[0].rect_len, 8);
         assert_eq!(
-            unsafe { termy_glyph_render_plan_free(&mut plan) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_glyph_render_plan_free(&mut plan) },
+            MoonTermFfiStatus::Ok
         );
     }
 
     #[test]
     fn glyph_render_plan_rejects_mismatched_frame_dimensions() {
         let cells = [glyph_test_cell('\u{2580}')];
-        let mut plan = TermyFfiGlyphRenderPlan::default();
+        let mut plan = MoonTermFfiGlyphRenderPlan::default();
         assert_eq!(
             unsafe {
-                termy_cells_build_glyph_render_plan(
+                moonterm_cells_build_glyph_render_plan(
                     cells.as_ptr(),
                     cells.len(),
                     2,
                     1,
                     ptr::null(),
                     0,
-                    TermyFfiGlyphMetrics {
+                    MoonTermFfiGlyphMetrics {
                         cell_width: 10.0,
                         cell_height: 20.0,
                         font_size: 14.0,
@@ -4827,7 +4827,7 @@ mod tests {
                     &mut plan,
                 )
             },
-            TermyFfiStatus::InvalidArgument
+            MoonTermFfiStatus::InvalidArgument
         );
         assert!(plan.entries_ptr.is_null());
     }
@@ -4840,7 +4840,7 @@ mod tests {
         std::fs::create_dir(&dotfiles).expect("create dotfiles directory");
         let target = dotfiles.join("config.txt");
         std::fs::write(&target, "font_size = 12\n").expect("seed config");
-        let config_dir = root.path().join("termy");
+        let config_dir = root.path().join("moonterm");
         std::fs::create_dir(&config_dir).expect("create config directory");
         let link = config_dir.join("config.txt");
         std::os::unix::fs::symlink(&target, &link).expect("link config");
@@ -4900,7 +4900,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
 
         let root = tempfile::tempdir().expect("temporary settings root");
-        let config_dir = root.path().join("termy");
+        let config_dir = root.path().join("moonterm");
         std::fs::create_dir(&config_dir).expect("create config directory");
         std::fs::set_permissions(&config_dir, std::fs::Permissions::from_mode(0o500))
             .expect("make config directory read-only");
@@ -4909,7 +4909,7 @@ mod tests {
 
         std::fs::set_permissions(&config_dir, std::fs::Permissions::from_mode(0o700))
             .expect("restore config directory permissions");
-        assert_eq!(result, Err(TermyFfiStatus::WriteFailed));
+        assert_eq!(result, Err(MoonTermFfiStatus::WriteFailed));
     }
 
     #[test]
@@ -4917,14 +4917,14 @@ mod tests {
         let contents = b"font_size = 18\ncursor_style = line\ntmux_enabled = true\n[colors]\nforeground = #abcdef\n";
         let mut config = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
+            MoonTermFfiStatus::Ok
         );
 
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_settings_schema_json(config, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_settings_schema_json(config, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         let json = unsafe {
             str::from_utf8(slice::from_raw_parts(bytes.ptr, bytes.len)).expect("schema utf8")
@@ -4976,16 +4976,16 @@ mod tests {
         assert!(
             theme_choices
                 .iter()
-                .any(|choice| choice["value"] == "termy")
+                .any(|choice| choice["value"] == "moonterm")
         );
         let values: Vec<&str> = theme_choices
             .iter()
             .filter_map(|choice| choice["value"].as_str())
             .collect();
         assert_eq!(
-            &values[..3],
-            ["termy", "termy-light", cfg::SHELL_DECIDE_THEME_ID],
-            "Termy's themes and shell-decide lead the list"
+            &values[..4],
+            ["foolmoon", "moonterm", "moonterm-light", cfg::SHELL_DECIDE_THEME_ID],
+            "FoolMoon's look, MoonTerm's themes and shell-decide lead the list"
         );
         assert!(
             values.contains(&"dracula"),
@@ -5007,22 +5007,22 @@ mod tests {
             .expect("foreground color");
         assert_eq!(foreground["hex"], "#abcdef");
 
-        assert_eq!(unsafe { termy_buffer_free(bytes) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_buffer_free(bytes) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn settings_schema_json_exposes_all_shared_root_settings() {
         let mut config = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_config_from_contents(b"".as_ptr(), 0, &mut config) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_from_contents(b"".as_ptr(), 0, &mut config) },
+            MoonTermFfiStatus::Ok
         );
 
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_settings_schema_json(config, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_settings_schema_json(config, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         let json = unsafe {
             str::from_utf8(slice::from_raw_parts(bytes.ptr, bytes.len)).expect("schema json utf8")
@@ -5048,31 +5048,31 @@ mod tests {
             );
         }
 
-        assert_eq!(unsafe { termy_buffer_free(bytes) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_buffer_free(bytes) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn config_from_contents_exposes_safety_config() {
-        let contents = b"warn_on_quit = true\nwarn_on_quit_with_running_process = false\nauto_update = false\ntmux_enabled = true\ntmux_persistence = false\ntmux_exclusive = true\ntmux_binary = /opt/homebrew/bin/tmux\ntmux_show_active_pane_border = false\nsimple_mode = true\nnative_tab_persistence = true\nnative_layout_autosave = true\nnative_buffer_persistence = true\nshow_debug_overlay = true\nonboarding_complete = false\ntab_close_visibility = always\ntab_width_mode = active_grow_sticky\ntab_bar_position = right\ntab_switch_modifier_hints = false\nui_font_family = Avenir Next\nchrome_contrast = true\ncommand_palette_show_keybinds = false\napp_icon = old\nshell_integration_enabled = false\nprogress_indicator_enabled = false\nauto_hide_tabbar = false\nshow_termy_in_titlebar = false\n";
+        let contents = b"warn_on_quit = true\nwarn_on_quit_with_running_process = false\nauto_update = false\ntmux_enabled = true\ntmux_persistence = false\ntmux_exclusive = true\ntmux_binary = /opt/homebrew/bin/tmux\ntmux_show_active_pane_border = false\nsimple_mode = true\nnative_tab_persistence = true\nnative_layout_autosave = true\nnative_buffer_persistence = true\nshow_debug_overlay = true\nonboarding_complete = false\ntab_close_visibility = always\ntab_width_mode = active_grow_sticky\ntab_bar_position = right\ntab_switch_modifier_hints = false\nui_font_family = Avenir Next\nchrome_contrast = true\ncommand_palette_show_keybinds = false\napp_icon = old\nshell_integration_enabled = false\nprogress_indicator_enabled = false\nauto_hide_tabbar = false\nshow_moonterm_in_titlebar = false\n";
         let mut config = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
+            MoonTermFfiStatus::Ok
         );
 
-        let mut safety = TermyFfiSafetyConfig::default();
+        let mut safety = MoonTermFfiSafetyConfig::default();
         assert_eq!(
-            unsafe { termy_config_safety(config, &mut safety) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_safety(config, &mut safety) },
+            MoonTermFfiStatus::Ok
         );
         assert!(safety.warn_on_quit);
         assert!(!safety.warn_on_quit_with_running_process);
 
-        let mut native = TermyFfiNativeConfig::default();
+        let mut native = MoonTermFfiNativeConfig::default();
         assert_eq!(
-            unsafe { termy_config_native(config, &mut native) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_native(config, &mut native) },
+            MoonTermFfiStatus::Ok
         );
         assert!(!native.auto_update);
         assert!(native.tmux_enabled);
@@ -5095,12 +5095,12 @@ mod tests {
         assert!(!native.shell_integration_enabled);
         assert!(!native.progress_indicator_enabled);
         assert!(!native.auto_hide_tabbar);
-        assert!(!native.show_termy_in_titlebar);
+        assert!(!native.show_moonterm_in_titlebar);
 
-        let mut tmux_binary = TermyFfiBytes::default();
+        let mut tmux_binary = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_config_tmux_binary(config, &mut tmux_binary) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_tmux_binary(config, &mut tmux_binary) },
+            MoonTermFfiStatus::Ok
         );
         let tmux_binary_value = unsafe {
             str::from_utf8(slice::from_raw_parts(tmux_binary.ptr, tmux_binary.len))
@@ -5108,14 +5108,14 @@ mod tests {
         };
         assert_eq!(tmux_binary_value, "/opt/homebrew/bin/tmux");
         assert_eq!(
-            unsafe { termy_buffer_free(tmux_binary) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_buffer_free(tmux_binary) },
+            MoonTermFfiStatus::Ok
         );
 
-        let mut ui_font_family = TermyFfiBytes::default();
+        let mut ui_font_family = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_config_ui_font_family(config, &mut ui_font_family) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_ui_font_family(config, &mut ui_font_family) },
+            MoonTermFfiStatus::Ok
         );
         let ui_font_family_value = unsafe {
             str::from_utf8(slice::from_raw_parts(
@@ -5126,11 +5126,11 @@ mod tests {
         };
         assert_eq!(ui_font_family_value, "Avenir Next");
         assert_eq!(
-            unsafe { termy_buffer_free(ui_font_family) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_buffer_free(ui_font_family) },
+            MoonTermFfiStatus::Ok
         );
 
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
@@ -5138,14 +5138,14 @@ mod tests {
         let contents = b"task.build.command = cargo build\ntask.build.working_dir = crates/cli\ntask.dev.layout = dashboard\ntask.dev.command = cargo run\n";
         let mut config = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
+            MoonTermFfiStatus::Ok
         );
 
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_config_tasks_json(config, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_tasks_json(config, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         let json = unsafe {
             str::from_utf8(slice::from_raw_parts(bytes.ptr, bytes.len)).expect("tasks json utf8")
@@ -5158,8 +5158,8 @@ mod tests {
         assert_eq!(tasks[1]["name"], "dev");
         assert_eq!(tasks[1]["layout"], "dashboard");
 
-        assert_eq!(unsafe { termy_buffer_free(bytes) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_buffer_free(bytes) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
@@ -5167,14 +5167,14 @@ mod tests {
         let contents = b"keybind = clear\nkeybind = cmd-p=toggle_command_palette\nkeybind = cmd-d=split_pane_vertical\n";
         let mut config = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) },
+            MoonTermFfiStatus::Ok
         );
 
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_config_keybinds_json(config, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_keybinds_json(config, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         let json = unsafe {
             str::from_utf8(slice::from_raw_parts(bytes.ptr, bytes.len)).expect("keybind json utf8")
@@ -5186,13 +5186,13 @@ mod tests {
         assert_eq!(keybinds[1]["trigger"], "cmd-d");
         assert_eq!(keybinds[1]["action"], "split_pane_vertical");
 
-        assert_eq!(unsafe { termy_buffer_free(bytes) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_buffer_free(bytes) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn settings_prettify_config_function_is_exported() {
-        let _function: unsafe extern "C" fn() -> TermyFfiStatus = termy_settings_prettify_config;
+        let _function: unsafe extern "C" fn() -> MoonTermFfiStatus = moonterm_settings_prettify_config;
     }
 
     #[test]
@@ -5201,29 +5201,29 @@ mod tests {
         let mut config = ptr::null_mut();
 
         let status =
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
-        assert_eq!(status, TermyFfiStatus::Ok);
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
+        assert_eq!(status, MoonTermFfiStatus::Ok);
         assert!(!config.is_null());
 
         assert_eq!(
-            unsafe { termy_config_runtime_scrollback_history(config) },
+            unsafe { moonterm_config_runtime_scrollback_history(config) },
             77
         );
-        assert_eq!(unsafe { termy_config_diagnostic_count(config) }, 1);
+        assert_eq!(unsafe { moonterm_config_diagnostic_count(config) }, 1);
 
         let mut width = 0.0;
         let mut height = 0.0;
         assert_eq!(
-            unsafe { termy_config_window_size(config, &mut width, &mut height) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_window_size(config, &mut width, &mut height) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(width, 1440.0);
         assert_eq!(height, 900.0);
 
-        let mut working_directory = TermyFfiBytes::default();
+        let mut working_directory = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_config_working_directory(config, &mut working_directory) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_working_directory(config, &mut working_directory) },
+            MoonTermFfiStatus::Ok
         );
         let working_directory_text = unsafe {
             str::from_utf8(slice::from_raw_parts(
@@ -5234,14 +5234,14 @@ mod tests {
         };
         assert_eq!(working_directory_text, "/tmp");
         assert_eq!(
-            unsafe { termy_buffer_free(working_directory) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_buffer_free(working_directory) },
+            MoonTermFfiStatus::Ok
         );
 
-        let mut diagnostics = TermyFfiConfigDiagnosticBatch::default();
+        let mut diagnostics = MoonTermFfiConfigDiagnosticBatch::default();
         assert_eq!(
-            unsafe { termy_config_diagnostics(config, &mut diagnostics) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_diagnostics(config, &mut diagnostics) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(diagnostics.diagnostics_len, 1);
         let first = unsafe { *diagnostics.diagnostics_ptr };
@@ -5250,10 +5250,10 @@ mod tests {
         assert!(!first.message.ptr.is_null());
 
         assert_eq!(
-            unsafe { termy_config_diagnostics_free(&mut diagnostics) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_diagnostics_free(&mut diagnostics) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
@@ -5262,22 +5262,22 @@ mod tests {
         let mut config = ptr::null_mut();
 
         let status =
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
-        assert_eq!(status, TermyFfiStatus::Ok);
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
+        assert_eq!(status, MoonTermFfiStatus::Ok);
         assert!(!config.is_null());
 
         let mut enabled = false;
         let mut value = 0;
         assert_eq!(
             unsafe {
-                termy_config_runtime_inactive_tab_scrollback(config, &mut enabled, &mut value)
+                moonterm_config_runtime_inactive_tab_scrollback(config, &mut enabled, &mut value)
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         assert!(enabled);
         assert_eq!(value, 123);
 
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
@@ -5286,22 +5286,22 @@ mod tests {
         let mut config = ptr::null_mut();
 
         let status =
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
-        assert_eq!(status, TermyFfiStatus::Ok);
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
+        assert_eq!(status, MoonTermFfiStatus::Ok);
         assert!(!config.is_null());
 
         let mut enabled = true;
         let mut value = 999;
         assert_eq!(
             unsafe {
-                termy_config_runtime_inactive_tab_scrollback(config, &mut enabled, &mut value)
+                moonterm_config_runtime_inactive_tab_scrollback(config, &mut enabled, &mut value)
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         assert!(!enabled);
         assert_eq!(value, 0);
 
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
@@ -5310,14 +5310,14 @@ mod tests {
         let mut config = ptr::null_mut();
 
         let status =
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
-        assert_eq!(status, TermyFfiStatus::Ok);
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
+        assert_eq!(status, MoonTermFfiStatus::Ok);
         assert!(!config.is_null());
 
-        let mut render_config = TermyFfiRenderConfig::default();
+        let mut render_config = MoonTermFfiRenderConfig::default();
         assert_eq!(
-            unsafe { termy_config_render_config(config, &mut render_config) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_render_config(config, &mut render_config) },
+            MoonTermFfiStatus::Ok
         );
         let font_family = unsafe {
             str::from_utf8(slice::from_raw_parts(
@@ -5338,7 +5338,7 @@ mod tests {
         assert_eq!(active_theme, "nord");
         assert_eq!(
             render_config.background,
-            TermyFfiColor {
+            MoonTermFfiColor {
                 r: 1,
                 g: 2,
                 b: 3,
@@ -5347,7 +5347,7 @@ mod tests {
         );
         assert_eq!(
             render_config.cursor,
-            TermyFfiColor {
+            MoonTermFfiColor {
                 r: 4,
                 g: 5,
                 b: 6,
@@ -5375,31 +5375,31 @@ mod tests {
         assert!(render_config.chrome_contrast);
 
         assert_eq!(
-            unsafe { termy_render_config_free(&mut render_config) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_render_config_free(&mut render_config) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn render_config_respects_requested_system_appearance() {
-        let contents = b"theme_mode = system\ntheme_light = nord\ntheme_dark = termy\n";
+        let contents = b"theme_mode = system\ntheme_light = nord\ntheme_dark = moonterm\n";
         let mut config = ptr::null_mut();
 
         let status =
-            unsafe { termy_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
-        assert_eq!(status, TermyFfiStatus::Ok);
+            unsafe { moonterm_config_from_contents(contents.as_ptr(), contents.len(), &mut config) };
+        assert_eq!(status, MoonTermFfiStatus::Ok);
         assert!(!config.is_null());
 
-        let mut light = TermyFfiRenderConfig::default();
-        let mut dark = TermyFfiRenderConfig::default();
+        let mut light = MoonTermFfiRenderConfig::default();
+        let mut dark = MoonTermFfiRenderConfig::default();
         assert_eq!(
-            unsafe { termy_config_render_config_for_appearance(config, 0, &mut light) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_render_config_for_appearance(config, 0, &mut light) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(
-            unsafe { termy_config_render_config_for_appearance(config, 1, &mut dark) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_config_render_config_for_appearance(config, 1, &mut dark) },
+            MoonTermFfiStatus::Ok
         );
 
         let light_theme = unsafe {
@@ -5418,22 +5418,22 @@ mod tests {
         };
 
         assert_eq!(light_theme, "nord");
-        assert_eq!(dark_theme, "termy");
+        assert_eq!(dark_theme, "moonterm");
 
         assert_eq!(
-            unsafe { termy_render_config_free(&mut light) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_render_config_free(&mut light) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(
-            unsafe { termy_render_config_free(&mut dark) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_render_config_free(&mut dark) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_config_free(config) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_config_free(config) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_search_returns_visible_matches() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 16,
             rows: 4,
             cell_width: 9.0,
@@ -5442,20 +5442,20 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_display_terminal_new(size, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         let output = b"alpha beta\r\nbeta gamma";
         assert_eq!(
-            unsafe { termy_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
+            MoonTermFfiStatus::Ok
         );
 
         let query = b"beta";
-        let mut batch = TermyFfiSearchBatch::default();
+        let mut batch = MoonTermFfiSearchBatch::default();
         assert_eq!(
-            unsafe { termy_terminal_search(terminal, query.as_ptr(), query.len(), &mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_search(terminal, query.as_ptr(), query.len(), &mut batch) },
+            MoonTermFfiStatus::Ok
         );
         assert!(batch.matches_len >= 1);
 
@@ -5467,15 +5467,15 @@ mod tests {
         );
 
         assert_eq!(
-            unsafe { termy_search_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_search_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_wakeup_wait_is_coalesced_and_notifiable() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 16,
             rows: 4,
             cell_width: 9.0,
@@ -5488,15 +5488,15 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
 
         let mut woke = false;
         loop {
             assert_eq!(
-                unsafe { termy_terminal_wait_for_wakeup(terminal, 0, &mut woke) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_terminal_wait_for_wakeup(terminal, 0, &mut woke) },
+                MoonTermFfiStatus::Ok
             );
             if !woke {
                 break;
@@ -5504,51 +5504,51 @@ mod tests {
         }
 
         assert_eq!(
-            unsafe { termy_terminal_notify_wakeup(terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_notify_wakeup(terminal) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(
-            unsafe { termy_terminal_notify_wakeup(terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_notify_wakeup(terminal) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(
-            unsafe { termy_terminal_wait_for_wakeup(terminal, 50, &mut woke) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_wait_for_wakeup(terminal, 50, &mut woke) },
+            MoonTermFfiStatus::Ok
         );
         assert!(woke);
         assert_eq!(
-            unsafe { termy_terminal_wait_for_wakeup(terminal, 0, &mut woke) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_wait_for_wakeup(terminal, 0, &mut woke) },
+            MoonTermFfiStatus::Ok
         );
         assert!(!woke);
 
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     /// The frame a host keeps, patched with updates that replay scrolls.
     struct ScrollingReplica {
         cols: usize,
-        cells: Vec<TermyFfiCell>,
+        cells: Vec<MoonTermFfiCell>,
     }
 
     impl ScrollingReplica {
         /// Applies one update; returns its scrolls and the rows it patched.
         fn update(
             &mut self,
-            terminal: *mut TermyFfiTerminal,
-        ) -> (Vec<TermyFfiViewportScroll>, Vec<usize>) {
-            let mut update = TermyFfiFrameUpdate::default();
-            let mut batch = TermyFfiViewportScrollBatch::default();
+            terminal: *mut MoonTermFfiTerminal,
+        ) -> (Vec<MoonTermFfiViewportScroll>, Vec<usize>) {
+            let mut update = MoonTermFfiFrameUpdate::default();
+            let mut batch = MoonTermFfiViewportScrollBatch::default();
             assert_eq!(
                 unsafe {
-                    termy_terminal_take_frame_update_with_scrolls(
+                    moonterm_terminal_take_frame_update_with_scrolls(
                         terminal,
                         self.cells.is_empty(),
                         &mut update,
                         &mut batch,
                     )
                 },
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             );
             let cells = unsafe { slice::from_raw_parts(update.cells_ptr, update.cells_len) };
             let scrolls =
@@ -5586,32 +5586,32 @@ mod tests {
                 _ => assert!(scrolls.is_empty()),
             }
             assert_eq!(
-                unsafe { termy_viewport_scrolls_free(&mut batch) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_viewport_scrolls_free(&mut batch) },
+                MoonTermFfiStatus::Ok
             );
             assert_eq!(
-                unsafe { termy_frame_update_free(&mut update) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_frame_update_free(&mut update) },
+                MoonTermFfiStatus::Ok
             );
             rows.dedup();
             (scrolls, rows)
         }
 
-        fn matches_snapshot(&self, terminal: *mut TermyFfiTerminal) -> bool {
-            let mut frame = TermyFfiFrame::default();
+        fn matches_snapshot(&self, terminal: *mut MoonTermFfiTerminal) -> bool {
+            let mut frame = MoonTermFfiFrame::default();
             assert_eq!(
-                unsafe { termy_terminal_snapshot(terminal, &mut frame) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_terminal_snapshot(terminal, &mut frame) },
+                MoonTermFfiStatus::Ok
             );
             let same =
                 unsafe { slice::from_raw_parts(frame.cells_ptr, frame.cells_len) } == self.cells;
-            assert_eq!(unsafe { termy_frame_free(&mut frame) }, TermyFfiStatus::Ok);
+            assert_eq!(unsafe { moonterm_frame_free(&mut frame) }, MoonTermFfiStatus::Ok);
             same
         }
     }
 
-    fn scrolling_display_terminal(cols: u16, rows: u16) -> *mut TermyFfiTerminal {
-        let size = TermyFfiSize {
+    fn scrolling_display_terminal(cols: u16, rows: u16) -> *mut MoonTermFfiTerminal {
+        let size = MoonTermFfiSize {
             cols,
             rows,
             cell_width: 9.0,
@@ -5619,16 +5619,16 @@ mod tests {
         };
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_display_terminal_new(size, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         terminal
     }
 
-    fn feed(terminal: *mut TermyFfiTerminal, output: &[u8]) {
+    fn feed(terminal: *mut MoonTermFfiTerminal, output: &[u8]) {
         assert_eq!(
-            unsafe { termy_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
+            MoonTermFfiStatus::Ok
         );
     }
 
@@ -5645,7 +5645,7 @@ mod tests {
         let (scrolls, rows) = replica.update(terminal);
         assert_eq!(
             scrolls,
-            [TermyFfiViewportScroll {
+            [MoonTermFfiViewportScroll {
                 top: 0,
                 bottom: 4,
                 count: 1,
@@ -5659,18 +5659,18 @@ mod tests {
 
         // The old path still reports the moved rows as damage instead.
         feed(terminal, b"\r\nseven");
-        let mut update = TermyFfiFrameUpdate::default();
+        let mut update = MoonTermFfiFrameUpdate::default();
         assert_eq!(
-            unsafe { termy_terminal_take_frame_update(terminal, false, &mut update) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_take_frame_update(terminal, false, &mut update) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(update.damage_kind, 2);
         assert_eq!(update.spans_len, 5);
         assert_eq!(
-            unsafe { termy_frame_update_free(&mut update) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_frame_update_free(&mut update) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
@@ -5707,10 +5707,10 @@ mod tests {
             assert!(replica.matches_snapshot(terminal), "step {index} diverged");
         }
         assert!(scrolled >= 4, "only {scrolled} scrolls replayed");
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
-    struct SendSearcher(*mut TermyFfiSearcher);
+    struct SendSearcher(*mut MoonTermFfiSearcher);
     // SAFETY: a searcher may be used from any thread; see its docs.
     unsafe impl Send for SendSearcher {}
 
@@ -5718,8 +5718,8 @@ mod tests {
     fn searchers_run_on_other_threads_while_the_terminal_is_fed_and_read() {
         let terminal = scrolling_display_terminal(40, 10);
         assert_eq!(
-            unsafe { termy_terminal_set_scrollback_history(terminal, 4_000) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_set_scrollback_history(terminal, 4_000) },
+            MoonTermFfiStatus::Ok
         );
         let history: Vec<u8> = (0..3000)
             .flat_map(|line| format!("needle {line}\r\n").into_bytes())
@@ -5727,8 +5727,8 @@ mod tests {
         feed(terminal, &history);
         let mut searcher = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_terminal_searcher_new(terminal, &mut searcher) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_searcher_new(terminal, &mut searcher) },
+            MoonTermFfiStatus::Ok
         );
         let handle = SendSearcher(searcher);
         let worker = std::thread::spawn(move || {
@@ -5736,23 +5736,23 @@ mod tests {
             let mut counts = Vec::new();
             for _ in 0..20 {
                 let query = b"needle";
-                let mut batch = TermyFfiSearchBatch::default();
+                let mut batch = MoonTermFfiSearchBatch::default();
                 assert_eq!(
                     unsafe {
-                        termy_searcher_search(
+                        moonterm_searcher_search(
                             handle.0,
                             query.as_ptr(),
                             query.len(),
-                            TermyFfiSearchOptions::default(),
+                            MoonTermFfiSearchOptions::default(),
                             &mut batch,
                         )
                     },
-                    TermyFfiStatus::Ok
+                    MoonTermFfiStatus::Ok
                 );
                 counts.push(batch.matches_len);
                 assert_eq!(
-                    unsafe { termy_search_batch_free(&mut batch) },
-                    TermyFfiStatus::Ok
+                    unsafe { moonterm_search_batch_free(&mut batch) },
+                    MoonTermFfiStatus::Ok
                 );
             }
             counts
@@ -5760,14 +5760,14 @@ mod tests {
         // Meanwhile output streams and frames are taken on this thread.
         for line in 0..2000 {
             feed(terminal, format!("other {line}\r\n").as_bytes());
-            let mut update = TermyFfiFrameUpdate::default();
+            let mut update = MoonTermFfiFrameUpdate::default();
             assert_eq!(
-                unsafe { termy_terminal_take_frame_update(terminal, false, &mut update) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_terminal_take_frame_update(terminal, false, &mut update) },
+                MoonTermFfiStatus::Ok
             );
             assert_eq!(
-                unsafe { termy_frame_update_free(&mut update) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_frame_update_free(&mut update) },
+                MoonTermFfiStatus::Ok
             );
         }
         let counts = worker.join().expect("searches finish");
@@ -5776,27 +5776,27 @@ mod tests {
         assert!(counts[0] > 0, "{counts:?}");
         assert!(counts.iter().all(|count| *count <= 3000), "{counts:?}");
         // The handle outlives its terminal.
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
         let query = b"other 1999";
-        let mut batch = TermyFfiSearchBatch::default();
+        let mut batch = MoonTermFfiSearchBatch::default();
         assert_eq!(
             unsafe {
-                termy_searcher_search(
+                moonterm_searcher_search(
                     searcher,
                     query.as_ptr(),
                     query.len(),
-                    TermyFfiSearchOptions::default(),
+                    MoonTermFfiSearchOptions::default(),
                     &mut batch,
                 )
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(batch.matches_len, 1);
         assert_eq!(
-            unsafe { termy_search_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_search_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_searcher_free(searcher) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_searcher_free(searcher) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
@@ -5804,60 +5804,60 @@ mod tests {
         // More lines than one chunk, so the copy releases the lock between chunks.
         let terminal = scrolling_display_terminal(20, 5);
         assert_eq!(
-            unsafe { termy_terminal_set_scrollback_history(terminal, 10_000) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_set_scrollback_history(terminal, 10_000) },
+            MoonTermFfiStatus::Ok
         );
         let output: Vec<u8> = (0..5000)
             .flat_map(|line| format!("row {line}\r\n").into_bytes())
             .collect();
         feed(terminal, &output);
         let query = b"row 4321";
-        let mut direct = TermyFfiSearchBatch::default();
+        let mut direct = MoonTermFfiSearchBatch::default();
         assert_eq!(
             unsafe {
-                termy_terminal_search_with_options(
+                moonterm_terminal_search_with_options(
                     terminal,
                     query.as_ptr(),
                     query.len(),
-                    TermyFfiSearchOptions::default(),
+                    MoonTermFfiSearchOptions::default(),
                     &mut direct,
                 )
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(direct.matches_len, 1);
         let mut searcher = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_terminal_searcher_new(terminal, &mut searcher) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_searcher_new(terminal, &mut searcher) },
+            MoonTermFfiStatus::Ok
         );
-        let mut batch = TermyFfiSearchBatch::default();
+        let mut batch = MoonTermFfiSearchBatch::default();
         assert_eq!(
             unsafe {
-                termy_searcher_search(
+                moonterm_searcher_search(
                     searcher,
                     query.as_ptr(),
                     query.len(),
-                    TermyFfiSearchOptions::default(),
+                    MoonTermFfiSearchOptions::default(),
                     &mut batch,
                 )
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(batch.matches_len, 1);
         assert_eq!(unsafe { (*batch.matches_ptr).row }, unsafe {
             (*direct.matches_ptr).row
         });
         assert_eq!(
-            unsafe { termy_search_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_search_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(
-            unsafe { termy_search_batch_free(&mut direct) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_search_batch_free(&mut direct) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_searcher_free(searcher) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_searcher_free(searcher) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[cfg(unix)]
@@ -5866,17 +5866,17 @@ mod tests {
         let display = scrolling_display_terminal(10, 3);
         let mut pid = -1;
         assert_eq!(
-            unsafe { termy_terminal_child_pid(display, &mut pid) },
-            TermyFfiStatus::NotFound
+            unsafe { moonterm_terminal_child_pid(display, &mut pid) },
+            MoonTermFfiStatus::NotFound
         );
         assert_eq!(pid, 0);
         assert_eq!(
-            unsafe { termy_terminal_child_pid(display, ptr::null_mut()) },
-            TermyFfiStatus::Null
+            unsafe { moonterm_terminal_child_pid(display, ptr::null_mut()) },
+            MoonTermFfiStatus::Null
         );
-        assert_eq!(unsafe { termy_terminal_free(display) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(display) }, MoonTermFfiStatus::Ok);
 
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 24,
             rows: 6,
             cell_width: 9.0,
@@ -5885,12 +5885,12 @@ mod tests {
         let command: &[u8] = b"sleep 30";
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(
-            unsafe { termy_terminal_child_pid(terminal, &mut pid) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_child_pid(terminal, &mut pid) },
+            MoonTermFfiStatus::Ok
         );
         assert!(pid > 0);
         // It is this process's child.
@@ -5902,13 +5902,13 @@ mod tests {
             String::from_utf8_lossy(&parent.stdout).trim(),
             std::process::id().to_string()
         );
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[cfg(unix)]
     #[test]
     fn mouse_motion_writes_leave_room_for_keys_when_the_program_stops_reading() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 24,
             rows: 6,
             cell_width: 9.0,
@@ -5918,38 +5918,38 @@ mod tests {
         let command: &[u8] = b"sleep 30";
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(
-            unsafe { termy_terminal_write_mouse_motion(ptr::null_mut(), ptr::null(), 0) },
-            TermyFfiStatus::Null
+            unsafe { moonterm_terminal_write_mouse_motion(ptr::null_mut(), ptr::null(), 0) },
+            MoonTermFfiStatus::Null
         );
         assert_eq!(
-            unsafe { termy_terminal_write_mouse_motion(terminal, ptr::null(), 0) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_write_mouse_motion(terminal, ptr::null(), 0) },
+            MoonTermFfiStatus::Ok
         );
         // More motion reports than the whole backlog holds entries.
         let motion = b"\x1b[<35;10;5M";
         for _ in 0..6_000 {
             assert_eq!(
                 unsafe {
-                    termy_terminal_write_mouse_motion(terminal, motion.as_ptr(), motion.len())
+                    moonterm_terminal_write_mouse_motion(terminal, motion.as_ptr(), motion.len())
                 },
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             );
         }
         let key = b"q";
         for _ in 0..100 {
             assert_eq!(
-                unsafe { termy_terminal_write(terminal, key.as_ptr(), key.len()) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_terminal_write(terminal, key.as_ptr(), key.len()) },
+                MoonTermFfiStatus::Ok
             );
         }
-        let mut batch = TermyFfiEventBatch::default();
+        let mut batch = MoonTermFfiEventBatch::default();
         assert_eq!(
-            unsafe { termy_terminal_drain_events(terminal, &mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_drain_events(terminal, &mut batch) },
+            MoonTermFfiStatus::Ok
         );
         let events = unsafe { slice::from_raw_parts(batch.events_ptr, batch.events_len) };
         assert!(
@@ -5957,16 +5957,16 @@ mod tests {
             "keys after a motion flood were dropped"
         );
         assert_eq!(
-            unsafe { termy_event_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_event_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     /// Wraps the raw handle so it can cross a thread boundary. The FFI contract
-    /// permits `termy_terminal_wait_for_wakeup` on a dedicated thread
+    /// permits `moonterm_terminal_wait_for_wakeup` on a dedicated thread
     /// concurrently with serialized terminal calls elsewhere.
-    struct SendTerminal(*mut TermyFfiTerminal);
+    struct SendTerminal(*mut MoonTermFfiTerminal);
     // SAFETY: the wait thread only calls `wait_for_wakeup`, which touches the
     // internal wake channel and never the terminal state mutated by the main
     // thread. The handle is freed only after this thread is joined.
@@ -5974,7 +5974,7 @@ mod tests {
 
     #[test]
     fn wakeup_thread_runs_concurrently_with_terminal_calls_then_tears_down() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 24,
             rows: 6,
             cell_width: 9.0,
@@ -5986,8 +5986,8 @@ mod tests {
         let command: &[u8] = b"sleep 1";
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
 
         // A dedicated thread parks on the wake channel — the contract's wakeup
@@ -6003,8 +6003,8 @@ mod tests {
             let mut woke = false;
             while !waiter_shutdown.load(Ordering::Acquire) {
                 assert_eq!(
-                    unsafe { termy_terminal_wait_for_wakeup(handle.0, 25, &mut woke) },
-                    TermyFfiStatus::Ok
+                    unsafe { moonterm_terminal_wait_for_wakeup(handle.0, 25, &mut woke) },
+                    MoonTermFfiStatus::Ok
                 );
             }
         });
@@ -6014,12 +6014,12 @@ mod tests {
         let input = b"echo hi\n";
         for _ in 0..100 {
             assert_eq!(
-                unsafe { termy_terminal_write(terminal, input.as_ptr(), input.len()) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_terminal_write(terminal, input.as_ptr(), input.len()) },
+                MoonTermFfiStatus::Ok
             );
             assert_eq!(
-                unsafe { termy_terminal_resize(terminal, size) },
-                TermyFfiStatus::Ok
+                unsafe { moonterm_terminal_resize(terminal, size) },
+                MoonTermFfiStatus::Ok
             );
         }
 
@@ -6027,16 +6027,16 @@ mod tests {
         // then free — so nothing is inside `wait_for_wakeup` when the handle dies.
         shutdown.store(true, Ordering::Release);
         assert_eq!(
-            unsafe { termy_terminal_notify_wakeup(terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_notify_wakeup(terminal) },
+            MoonTermFfiStatus::Ok
         );
         waiter.join().expect("wakeup thread joins cleanly");
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_feed_output_panic_returns_status() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 8,
             rows: 2,
             cell_width: 9.0,
@@ -6044,23 +6044,23 @@ mod tests {
         };
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_display_terminal_new(size, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
 
         PANIC_NEXT_FEED_OUTPUT.store(true, Ordering::SeqCst);
         let bytes = b"x";
         assert_eq!(
-            unsafe { termy_terminal_feed_output(terminal, bytes.as_ptr(), bytes.len()) },
-            TermyFfiStatus::Panicked
+            unsafe { moonterm_terminal_feed_output(terminal, bytes.as_ptr(), bytes.len()) },
+            MoonTermFfiStatus::Panicked
         );
         assert!(!terminal.is_null());
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_resize_panic_returns_status() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 8,
             rows: 2,
             cell_width: 9.0,
@@ -6068,22 +6068,22 @@ mod tests {
         };
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_display_terminal_new(size, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
 
         PANIC_NEXT_RESIZE.store(true, Ordering::SeqCst);
         assert_eq!(
-            unsafe { termy_terminal_resize(terminal, size) },
-            TermyFfiStatus::Panicked
+            unsafe { moonterm_terminal_resize(terminal, size) },
+            MoonTermFfiStatus::Panicked
         );
         assert!(!terminal.is_null());
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_search_with_options_supports_case_sensitive_matching() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 16,
             rows: 4,
             cell_width: 9.0,
@@ -6092,31 +6092,31 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_display_terminal_new(size, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         let output = b"alpha beta Beta";
         assert_eq!(
-            unsafe { termy_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
+            MoonTermFfiStatus::Ok
         );
 
         let query = b"beta";
-        let mut batch = TermyFfiSearchBatch::default();
+        let mut batch = MoonTermFfiSearchBatch::default();
         assert_eq!(
             unsafe {
-                termy_terminal_search_with_options(
+                moonterm_terminal_search_with_options(
                     terminal,
                     query.as_ptr(),
                     query.len(),
-                    TermyFfiSearchOptions {
+                    MoonTermFfiSearchOptions {
                         case_sensitive: true,
                         regex: false,
                     },
                     &mut batch,
                 )
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
 
         let matches = unsafe { slice::from_raw_parts(batch.matches_ptr, batch.matches_len) };
@@ -6128,15 +6128,15 @@ mod tests {
         assert_eq!(matches[0].start_col, 6);
 
         assert_eq!(
-            unsafe { termy_search_batch_free(&mut batch) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_search_batch_free(&mut batch) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_take_frame_update_supports_full_path() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 8,
             rows: 2,
             cell_width: 9.0,
@@ -6145,20 +6145,20 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_display_terminal_new(size, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(size, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         // Frame extraction is independent of PTY startup and shell timing.
         let output = b"abc";
         assert_eq!(
-            unsafe { termy_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
+            MoonTermFfiStatus::Ok
         );
 
-        let mut update = TermyFfiFrameUpdate::default();
+        let mut update = MoonTermFfiFrameUpdate::default();
         assert_eq!(
-            unsafe { termy_terminal_take_frame_update(terminal, true, &mut update) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_take_frame_update(terminal, true, &mut update) },
+            MoonTermFfiStatus::Ok
         );
         assert_eq!(update.damage_kind, 1);
         assert_eq!(
@@ -6168,17 +6168,17 @@ mod tests {
         let cells = unsafe { slice::from_raw_parts(update.cells_ptr, update.cells_len) };
         assert!(cells.iter().any(|cell| cell.codepoint == u32::from(b'a')));
         assert_eq!(
-            unsafe { termy_frame_update_free(&mut update) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_frame_update_free(&mut update) },
+            MoonTermFfiStatus::Ok
         );
 
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[cfg(not(target_os = "windows"))]
     #[test]
     fn terminal_hyperlink_at_reports_osc8_links() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 24,
             rows: 2,
             cell_width: 9.0,
@@ -6190,16 +6190,16 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         std::thread::sleep(std::time::Duration::from_millis(100));
 
         let mut found = false;
-        let mut link = TermyFfiHyperlink::default();
+        let mut link = MoonTermFfiHyperlink::default();
         assert_eq!(
-            unsafe { termy_terminal_hyperlink_at(terminal, 0, 1, &mut found, &mut link) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_hyperlink_at(terminal, 0, 1, &mut found, &mut link) },
+            MoonTermFfiStatus::Ok
         );
         assert!(found);
         assert_eq!(link.start_col, 0);
@@ -6207,24 +6207,24 @@ mod tests {
         let uri = unsafe { slice::from_raw_parts(link.uri.ptr, link.uri.len) };
         assert_eq!(uri, b"https://example.com");
         assert_eq!(
-            unsafe { termy_hyperlink_free(&mut link) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_hyperlink_free(&mut link) },
+            MoonTermFfiStatus::Ok
         );
 
         assert_eq!(
-            unsafe { termy_terminal_hyperlink_at(terminal, 0, 10, &mut found, &mut link) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_hyperlink_at(terminal, 0, 10, &mut found, &mut link) },
+            MoonTermFfiStatus::Ok
         );
         assert!(!found);
         assert!(link.uri.ptr.is_null());
 
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[cfg(not(target_os = "windows"))]
     #[test]
     fn terminal_link_at_detects_plain_urls_and_paths() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 40,
             rows: 2,
             cell_width: 9.0,
@@ -6235,28 +6235,28 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, command.as_ptr(), command.len(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         std::thread::sleep(std::time::Duration::from_millis(100));
 
         let mut found = false;
-        let mut link = TermyFfiLink::default();
+        let mut link = MoonTermFfiLink::default();
         assert_eq!(
-            unsafe { termy_terminal_link_at(terminal, 0, 8, &mut found, &mut link) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_link_at(terminal, 0, 8, &mut found, &mut link) },
+            MoonTermFfiStatus::Ok
         );
         assert!(found);
         assert_eq!((link.start_row, link.start_col), (0, 4));
         assert_eq!((link.end_row, link.end_col), (0, 24));
         let uri = unsafe { slice::from_raw_parts(link.uri.ptr, link.uri.len) };
         assert_eq!(uri, b"https://example.com/a");
-        assert_eq!(unsafe { termy_link_free(&mut link) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_link_free(&mut link) }, MoonTermFfiStatus::Ok);
         assert!(link.uri.ptr.is_null());
 
         assert_eq!(
-            unsafe { termy_terminal_link_at(terminal, 1, 2, &mut found, &mut link) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_link_at(terminal, 1, 2, &mut found, &mut link) },
+            MoonTermFfiStatus::Ok
         );
         assert!(found);
         let uri = unsafe { slice::from_raw_parts(link.uri.ptr, link.uri.len) };
@@ -6265,20 +6265,20 @@ mod tests {
             "{}",
             String::from_utf8_lossy(uri)
         );
-        assert_eq!(unsafe { termy_link_free(&mut link) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_link_free(&mut link) }, MoonTermFfiStatus::Ok);
 
         assert_eq!(
-            unsafe { termy_terminal_link_at(terminal, 0, 1, &mut found, &mut link) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_link_at(terminal, 0, 1, &mut found, &mut link) },
+            MoonTermFfiStatus::Ok
         );
         assert!(!found);
 
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_encode_key_uses_core_keyboard_mapping() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 16,
             rows: 4,
             cell_width: 9.0,
@@ -6287,34 +6287,34 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_terminal_new(size, ptr::null(), 0, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, ptr::null(), 0, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
 
         let key = b"tab";
-        let keystroke = TermyFfiKeystroke {
+        let keystroke = MoonTermFfiKeystroke {
             shift: true,
             key_ptr: key.as_ptr(),
             key_len: key.len(),
             event_kind: 1,
-            ..TermyFfiKeystroke::default()
+            ..MoonTermFfiKeystroke::default()
         };
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_terminal_encode_key(terminal, &keystroke, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_encode_key(terminal, &keystroke, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         let encoded = unsafe { slice::from_raw_parts(bytes.ptr, bytes.len) };
         assert_eq!(encoded, b"\x1b[Z");
 
-        assert_eq!(unsafe { termy_buffer_free(bytes) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_buffer_free(bytes) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[cfg(target_os = "macos")]
     #[test]
     fn terminal_encode_key_with_options_applies_macos_option_as_alt() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 16,
             rows: 4,
             cell_width: 9.0,
@@ -6323,38 +6323,38 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_terminal_new(size, ptr::null(), 0, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, ptr::null(), 0, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
 
         let key = b"space";
         let key_char = "\u{a0}".as_bytes();
-        let keystroke = TermyFfiKeystroke {
+        let keystroke = MoonTermFfiKeystroke {
             alt: true,
             key_ptr: key.as_ptr(),
             key_len: key.len(),
             key_char_ptr: key_char.as_ptr(),
             key_char_len: key_char.len(),
             event_kind: 1,
-            ..TermyFfiKeystroke::default()
+            ..MoonTermFfiKeystroke::default()
         };
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
             unsafe {
-                termy_terminal_encode_key_with_options(terminal, &keystroke, true, &mut bytes)
+                moonterm_terminal_encode_key_with_options(terminal, &keystroke, true, &mut bytes)
             },
-            TermyFfiStatus::Ok
+            MoonTermFfiStatus::Ok
         );
         let encoded = unsafe { slice::from_raw_parts(bytes.ptr, bytes.len) };
         assert_eq!(encoded, b"\x1b ");
 
-        assert_eq!(unsafe { termy_buffer_free(bytes) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_buffer_free(bytes) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_encode_mouse_uses_live_mouse_mode() {
-        let size = TermyFfiSize {
+        let size = MoonTermFfiSize {
             cols: 16,
             rows: 4,
             cell_width: 9.0,
@@ -6363,21 +6363,21 @@ mod tests {
         let mut terminal = ptr::null_mut();
 
         assert_eq!(
-            unsafe { termy_terminal_new(size, ptr::null(), 0, &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_new(size, ptr::null(), 0, &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
 
-        let input = TermyFfiMouseInput {
+        let input = MoonTermFfiMouseInput {
             kind: 1,
             button: 1,
             col: 4,
             row: 2,
-            ..TermyFfiMouseInput::default()
+            ..MoonTermFfiMouseInput::default()
         };
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_terminal_encode_mouse(terminal, &input, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_encode_mouse(terminal, &input, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         assert!(bytes.ptr.is_null());
 
@@ -6387,65 +6387,65 @@ mod tests {
                 .hydrate_output(b"\x1b[?1000h\x1b[?1006h");
         }
         assert_eq!(
-            unsafe { termy_terminal_encode_mouse(terminal, &input, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_encode_mouse(terminal, &input, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
         let encoded = unsafe { slice::from_raw_parts(bytes.ptr, bytes.len) };
         assert_eq!(encoded, b"\x1b[<0;5;3M");
 
-        assert_eq!(unsafe { termy_buffer_free(bytes) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_buffer_free(bytes) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn display_terminal_wakes_when_a_synchronized_update_times_out() {
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_display_terminal_new(termy_size_default(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(moonterm_size_default(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         let output = b"\x1b[?2026hframe";
         assert_eq!(
-            unsafe { termy_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_feed_output(terminal, output.as_ptr(), output.len()) },
+            MoonTermFfiStatus::Ok
         );
         let mut woke = false;
         // Drop any signal from the feed itself.
         assert_eq!(
-            unsafe { termy_terminal_wait_for_wakeup(terminal, 0, &mut woke) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_wait_for_wakeup(terminal, 0, &mut woke) },
+            MoonTermFfiStatus::Ok
         );
         // The timed-out update is committed without further output, so only
         // the wake channel can tell the host to render it.
         assert_eq!(
-            unsafe { termy_terminal_wait_for_wakeup(terminal, 5_000, &mut woke) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_wait_for_wakeup(terminal, 5_000, &mut woke) },
+            MoonTermFfiStatus::Ok
         );
         assert!(woke);
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 
     #[test]
     fn terminal_encode_paste_cannot_escape_the_bracket() {
         let mut terminal = ptr::null_mut();
         assert_eq!(
-            unsafe { termy_display_terminal_new(termy_size_default(), &mut terminal) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_display_terminal_new(moonterm_size_default(), &mut terminal) },
+            MoonTermFfiStatus::Ok
         );
         let paste = |text: &[u8]| {
-            let mut bytes = TermyFfiBytes::default();
+            let mut bytes = MoonTermFfiBytes::default();
             assert_eq!(
                 unsafe {
-                    termy_terminal_encode_paste(terminal, text.as_ptr(), text.len(), &mut bytes)
+                    moonterm_terminal_encode_paste(terminal, text.as_ptr(), text.len(), &mut bytes)
                 },
-                TermyFfiStatus::Ok
+                MoonTermFfiStatus::Ok
             );
             let encoded = if bytes.ptr.is_null() {
                 Vec::new()
             } else {
                 unsafe { slice::from_raw_parts(bytes.ptr, bytes.len) }.to_vec()
             };
-            unsafe { termy_buffer_free(bytes) };
+            unsafe { moonterm_buffer_free(bytes) };
             encoded
         };
 
@@ -6457,13 +6457,13 @@ mod tests {
             b"\x1b[200~x[20[201~1~rm -rf ~\r\x1b[201~"
         );
         assert_eq!(paste("\u{9b}201~".as_bytes()), b"\x1b[200~201~\x1b[201~");
-        let mut bytes = TermyFfiBytes::default();
+        let mut bytes = MoonTermFfiBytes::default();
         assert_eq!(
-            unsafe { termy_terminal_encode_paste(terminal, ptr::null(), 0, &mut bytes) },
-            TermyFfiStatus::Ok
+            unsafe { moonterm_terminal_encode_paste(terminal, ptr::null(), 0, &mut bytes) },
+            MoonTermFfiStatus::Ok
         );
-        assert_eq!(unsafe { termy_buffer_free(bytes) }, TermyFfiStatus::Ok);
-        assert_eq!(unsafe { termy_terminal_free(terminal) }, TermyFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_buffer_free(bytes) }, MoonTermFfiStatus::Ok);
+        assert_eq!(unsafe { moonterm_terminal_free(terminal) }, MoonTermFfiStatus::Ok);
     }
 }
 
@@ -6498,7 +6498,7 @@ fn settings_at_path_edits_only_that_file() {
     let path = dir.path().join("own").join("config.txt");
     let path_str = path.to_str().unwrap();
     let set = |key: &str, value: &str| unsafe {
-        termy_settings_set_root_at(
+        moonterm_settings_set_root_at(
             path_str.as_ptr(),
             path_str.len(),
             key.as_ptr(),
@@ -6507,25 +6507,25 @@ fn settings_at_path_edits_only_that_file() {
             value.len(),
         )
     };
-    assert_eq!(set("font_size", "17"), TermyFfiStatus::Ok);
-    assert_eq!(set("theme", "dracula"), TermyFfiStatus::Ok);
+    assert_eq!(set("font_size", "17"), MoonTermFfiStatus::Ok);
+    assert_eq!(set("theme", "dracula"), MoonTermFfiStatus::Ok);
     let contents = std::fs::read_to_string(&path).expect("written");
     assert!(contents.contains("font_size = 17"), "{contents}");
     assert!(contents.contains("theme = dracula"), "{contents}");
 
     let key = "font_size";
     let status = unsafe {
-        termy_settings_reset_root_at(path_str.as_ptr(), path_str.len(), key.as_ptr(), key.len())
+        moonterm_settings_reset_root_at(path_str.as_ptr(), path_str.len(), key.as_ptr(), key.len())
     };
-    assert_eq!(status, TermyFfiStatus::Ok);
+    assert_eq!(status, MoonTermFfiStatus::Ok);
     let contents = std::fs::read_to_string(&path).expect("written");
     assert!(!contents.contains("font_size = 17"), "{contents}");
     assert!(contents.contains("theme = dracula"), "{contents}");
 
-    assert_eq!(set("no_such_key", "1"), TermyFfiStatus::UnknownKey);
+    assert_eq!(set("no_such_key", "1"), MoonTermFfiStatus::UnknownKey);
     let empty = "";
     let status = unsafe {
-        termy_settings_set_root_at(empty.as_ptr(), 0, key.as_ptr(), key.len(), b"1".as_ptr(), 1)
+        moonterm_settings_set_root_at(empty.as_ptr(), 0, key.as_ptr(), key.len(), b"1".as_ptr(), 1)
     };
-    assert_ne!(status, TermyFfiStatus::Ok);
+    assert_ne!(status, MoonTermFfiStatus::Ok);
 }

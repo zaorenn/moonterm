@@ -1,7 +1,7 @@
 use super::*;
 use crate::terminal_ui::{TmuxClient, TmuxPaneState, TmuxSnapshot};
-use termy_core::tmux_control_core::payload::{sanitize_tmux_payload, unescape_tmux_payload};
-use termy_core::tmux_control_core::types::TmuxPaneCapture;
+use moonterm_core::tmux_control_core::payload::{sanitize_tmux_payload, unescape_tmux_payload};
+use moonterm_core::tmux_control_core::types::TmuxPaneCapture;
 
 fn terminal_from_tmux_recovery(
     mut size: TerminalSize,

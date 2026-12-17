@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 pub const SEND_INPUT_CHUNKED_HEX_BYTES: usize = 256;
 pub const SEND_INPUT_BULK_THRESHOLD_BYTES: usize = 2048;
 pub const SEND_INPUT_BULK_HEX_BYTES: usize = 2048;
-const CONTROL_COMPLETION_TOKEN_PREFIX: &str = "__termy_cmd_done_";
+const CONTROL_COMPLETION_TOKEN_PREFIX: &str = "__moonterm_cmd_done_";
 
 static CONTROL_COMPLETION_TOKEN_COUNTER: AtomicU64 = AtomicU64::new(1);
 
@@ -223,7 +223,7 @@ mod tests {
         assert!(!is_control_completion_token(
             CONTROL_COMPLETION_TOKEN_PREFIX
         ));
-        assert!(!is_control_completion_token("__termy_cmd_done_12\nmore"));
+        assert!(!is_control_completion_token("__moonterm_cmd_done_12\nmore"));
         assert!(!is_control_completion_token("ok"));
     }
 
@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn control_request_puts_completion_token_on_its_own_line() {
-        let token = "__termy_cmd_done_7";
+        let token = "__moonterm_cmd_done_7";
         // A trailing tmux comment or an unterminated quote consumes the rest
         // of its line, so the token must never share the command's line.
         for command in [
@@ -262,8 +262,8 @@ mod tests {
         // An empty control-mode line detaches the client.
         for command in ["", "   "] {
             assert_eq!(
-                control_request_lines(command, "__termy_cmd_done_8"),
-                "display-message -p __termy_cmd_done_8\n"
+                control_request_lines(command, "__moonterm_cmd_done_8"),
+                "display-message -p __moonterm_cmd_done_8\n"
             );
         }
     }

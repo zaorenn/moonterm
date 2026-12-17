@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regenerate Termy's built-in theme collection from iTerm2-Color-Schemes
+"""Regenerate MoonTerm's built-in theme collection from iTerm2-Color-Schemes
 (https://github.com/mbadolato/iTerm2-Color-Schemes, MIT). The script reads the
 repo's `key = value` theme files, one per theme. Point it at a checkout:
 
@@ -9,7 +9,7 @@ repo's `key = value` theme files, one per theme. Point it at a checkout:
     python3 scripts/import-themes.py iTerm2-Color-Schemes-master
 
 It writes crates/core/src/themes/collection/themes.tsv (one theme per line:
-Termy theme id, name, background, foreground, cursor, then the 16 ANSI
+MoonTerm theme id, name, background, foreground, cursor, then the 16 ANSI
 colors) and copies the upstream LICENSE next to it.
 """
 
@@ -20,12 +20,12 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = REPO_ROOT / "crates/core/src/themes/collection"
-# Termy's own themes, the ids the config parser maps to the shell-decided
-# theme, and Termy's earlier built-in themes (termy_core::themes LEGACY_THEMES).
+# MoonTerm's own themes, the ids the config parser maps to the shell-decided
+# theme, and MoonTerm's earlier built-in themes (moonterm_core::themes LEGACY_THEMES).
 RESERVED_IDS = {
-    "termy",
-    "termy-light",
-    "termylight",
+    "moonterm",
+    "moonterm-light",
+    "moontermlight",
     "shell",
     "shell-decide",
     "let-shell-decide",
@@ -41,7 +41,7 @@ HEX = re.compile(r"^#?([0-9a-fA-F]{6})$")
 
 
 def normalize_theme_id(name: str) -> str:
-    """Mirror of termy_core::theme_core::normalize_theme_id (ASCII only)."""
+    """Mirror of moonterm_core::theme_core::normalize_theme_id (ASCII only)."""
     out = []
     last_dash = False
     for ch in name.strip():

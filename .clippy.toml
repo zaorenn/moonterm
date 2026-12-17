@@ -1,4 +1,4 @@
-# Clippy threshold configuration for the Termy workspace
+# Clippy threshold configuration for the MoonTerm workspace
 # Tuned for GPUI patterns and terminal emulator rendering code
 
 # GPUI callbacks and render functions often pass many parameters

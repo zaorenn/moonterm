@@ -1,6 +1,6 @@
-# termy_core
+# moonterm_core
 
-Reusable headless libtermy runtime and API.
+Reusable headless libmoonterm runtime and API.
 
 ## Owner
 
@@ -14,8 +14,8 @@ Use this crate when behavior should be available to FFI, WASM, JS, or non-GPUI h
 ## Validation
 
 ```sh
-cargo test -p termy_core
-cargo run --release -p termy_core --example terminal_engine_bench -- 32
+cargo test -p moonterm_core
+cargo run --release -p moonterm_core --example terminal_engine_bench -- 32
 ```
 
 Native, display-only, tmux, and persistent sessions use the custom engine in
@@ -24,8 +24,8 @@ Native, display-only, tmux, and persistent sessions use the custom engine in
 ## Forbidden Dependencies
 
 - `gpui`
-- `termy::terminal_ui`
-- `termy` / `crates/desktop_app`
+- `moonterm::terminal_ui`
+- `moonterm` / `crates/desktop_app`
 
 ## Rust render contracts
 
@@ -54,12 +54,12 @@ diagonals. It returns allocation-free, cell-relative rectangle and stroke plans.
 Renderers transform those primitives and perform final backend/device-pixel
 snapping; they should not shape these special cells as ordinary font glyphs.
 
-## Why libtermy instead of a VT engine directly?
+## Why libmoonterm instead of a VT engine directly?
 
-A VT engine provides parser, grid, and PTY primitives. libtermy wraps those
+A VT engine provides parser, grid, and PTY primitives. libmoonterm wraps those
 primitives with the harness every embedder ends up writing anyway:
 
-- **Stable frame API** — `TermyFrame` / `TermyCell` / `TermyColor` snapshots so renderers do not couple to engine-internal grid types.
+- **Stable frame API** — `MoonTermFrame` / `MoonTermCell` / `MoonTermColor` snapshots so renderers do not couple to engine-internal grid types.
 - **Damage tracking** — `TerminalDamageSnapshot` and dirty spans for partial redraws and cell-cache renderers.
 - **Input encoding** — `keystroke_to_input`, mouse report encoder, and keyboard/mouse mode state (xterm, SGR, kitty, etc.).
 - **Search** — `search_frame` over snapshots without re-implementing grid traversal.
@@ -74,13 +74,13 @@ primitives with the harness every embedder ends up writing anyway:
 - **PTY plumbing** — `rustix-openpty` on Unix, shell discovery via `winreg` on Windows.
 - **Portable surface** — no GPUI dependency. The same crate powers the desktop app, its `ffi` module (C ABI), WASM hosts, JS bindings, and headless tests. Wrap the engine once, host many times.
 
-In short: the VT engine is an implementation detail; libtermy is the portable
+In short: the VT engine is an implementation detail; libmoonterm is the portable
 terminal contract plus the harness embedders actually need.
 
 ## Remote terminals
 
 `Terminal::from_remote` accepts a renderer-neutral `RemoteTransport`. The
-`termy_core::multiplexer` crate supplies the desktop transport and keeps the parser,
+`moonterm_core::multiplexer` crate supplies the desktop transport and keeps the parser,
 PTY, both screens, scrollback, and graphics in a background process. The core
 facade exposes the same input, rendering, query, and clipboard APIs to attached
 views; it has no socket, desktop, or session-discovery dependency.
@@ -110,7 +110,7 @@ out the full prototype and clip to that cell. Paint z values below -1073741824
 below non-default backgrounds, other negative values below text, and nonnegative
 values above text.
 
-Run protocol regressions with `cargo test -p termy_core kitty_graphics` and run
-runtime regressions with `cargo test -p termy_core runtime`. The `measure_raw_upload_cost` test reports a
+Run protocol regressions with `cargo test -p moonterm_core kitty_graphics` and run
+runtime regressions with `cargo test -p moonterm_core runtime`. The `measure_raw_upload_cost` test reports a
 bounded upload benchmark; it does not measure GPU time or establish acceptance
 in every third-party application.

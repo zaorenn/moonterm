@@ -3,7 +3,7 @@ use super::*;
 fn bytes(spec: &str) -> Vec<u8> {
     encode_key(
         spec,
-        TermyModifiers::default(),
+        MoonTermModifiers::default(),
         TerminalKeyboardMode::default(),
     )
     .unwrap()
@@ -48,16 +48,16 @@ fn keys_encode_the_same_on_every_platform() {
 
 #[test]
 fn held_modifiers_apply_to_every_key() {
-    let control = TermyModifiers {
+    let control = MoonTermModifiers {
         control: true,
-        ..TermyModifiers::default()
+        ..MoonTermModifiers::default()
     };
     let encode = |spec| encode_key(spec, control, TerminalKeyboardMode::default()).unwrap();
     assert_eq!(encode("c"), b"\x03");
     assert_eq!(encode("alt+x"), b"\x1b\x18");
-    let shift = TermyModifiers {
+    let shift = MoonTermModifiers {
         shift: true,
-        ..TermyModifiers::default()
+        ..MoonTermModifiers::default()
     };
     assert_eq!(
         encode_key("a", shift, TerminalKeyboardMode::default()).unwrap(),
@@ -68,7 +68,7 @@ fn held_modifiers_apply_to_every_key() {
 #[test]
 fn keys_follow_the_kitty_keyboard_protocol_when_enabled() {
     let disambiguate = TerminalKeyboardMode::from_flags(false, true, false, false, false, false);
-    let encode = |spec| encode_key(spec, TermyModifiers::default(), disambiguate).unwrap();
+    let encode = |spec| encode_key(spec, MoonTermModifiers::default(), disambiguate).unwrap();
     assert_eq!(encode("ctrl+c"), b"\x1b[99;5u");
     assert_eq!(encode("alt+b"), b"\x1b[98;3u");
     assert_eq!(encode("esc"), b"\x1b[27u");
@@ -79,7 +79,7 @@ fn unknown_keys_and_modifiers_are_invalid_arguments() {
     for spec in ["fn", "hyper+a", "ctrl+", "f13"] {
         let error = encode_key(
             spec,
-            TermyModifiers::default(),
+            MoonTermModifiers::default(),
             TerminalKeyboardMode::default(),
         )
         .unwrap_err();

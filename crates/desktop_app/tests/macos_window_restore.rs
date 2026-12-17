@@ -4,7 +4,7 @@ fn main() {
     use objc2::MainThreadOnly as _;
     use objc2_app_kit::{NSApplication, NSBackingStoreType, NSWindow, NSWindowStyleMask as Style};
     use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize};
-    use termy::native_sdk::macos_open_bounds;
+    use moonterm::native_sdk::macos_open_bounds;
 
     let mtm = MainThreadMarker::new().unwrap();
     let _app = NSApplication::sharedApplication(mtm);

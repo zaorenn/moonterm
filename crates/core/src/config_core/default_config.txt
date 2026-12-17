@@ -1,19 +1,19 @@
 # Main settings
-# Current color scheme name
-theme = termy
+# Current color scheme name (foolmoon: the look chosen in the FoolMoon launcher)
+theme = foolmoon
 # Use a single theme or switch with system appearance
 theme_mode = manual
 # Theme applied when system appearance is light
-theme_light = termy-light
+theme_light = moonterm-light
 # Theme applied when system appearance is dark
-theme_dark = termy
+theme_dark = moonterm
 # macOS app icon shown in the Dock and app switcher
 app_icon = default
 # Increase contrast of non-terminal UI surfaces
 chrome_contrast = false
 # Enable automatic update checks
 auto_update = true
-# Keep programs running after quitting and restore tabs, panes, and terminal state when reopening. Applies after restarting Termy. Turning it off leaves running sessions in the background; run `termy mux shutdown` to end them.
+# Keep programs running after quitting and restore tabs, panes, and terminal state when reopening. Applies after restarting MoonTerm. Turning it off leaves running sessions in the background; run `moonterm mux shutdown` to end them.
 multiplexer_enabled = false
 # Enable tmux runtime integration
 tmux_enabled = false
@@ -54,8 +54,8 @@ tab_title_mode = smart
 # Default tab title when no source is available
 tab_title_fallback = Terminal
 # Prefix used for explicit OSC title payloads
-tab_title_explicit_prefix = termy:tab:
-# Export TERMY_* environment values for shell hooks
+tab_title_explicit_prefix = moonterm:tab:
+# Export MOONTERM_* environment values for shell hooks
 tab_title_shell_integration = true
 # Template for prompt-derived tab titles
 tab_title_prompt_format = {cwd}
@@ -67,7 +67,7 @@ tab_close_visibility = hover
 tab_width_mode = uniform
 # Where the tab bar is rendered: top strip or right sidebar
 tab_bar_position = top
-# native: macOS window tabs (applies to new windows) or the WinUI tab strip on Windows (opaque windows, after a restart); custom: Termy's tab strip
+# native: macOS window tabs (applies to new windows) or the WinUI tab strip on Windows (opaque windows, after a restart); custom: MoonTerm's tab strip
 tab_style = native
 # Show secondary+1..9 number badges on the first nine tabs while the secondary modifier is held
 tab_switch_modifier_hints = true
@@ -77,8 +77,8 @@ auto_hide_tabbar = true
 sidebar_enabled = false
 # Width of the left workspace sidebar in pixels
 sidebar_width = 200
-# Show or hide the termy branding in the titlebar
-show_termy_in_titlebar = true
+# Show or hide the moonterm branding in the titlebar
+show_moonterm_in_titlebar = true
 # Preset shell used for new sessions on Windows
 windows_shell = auto
 # Optional executable path used for new sessions; overrides the Windows shell preset on Windows
@@ -87,7 +87,7 @@ shell = none
 term = xterm-256color
 # COLORTERM value exposed to child applications
 colorterm = truecolor
-# Terminal identity exposed to child applications: ghostty enables features such as Claude Code progress bars, termy reports Termy in tools like neofetch
+# Terminal identity exposed to child applications: ghostty enables features such as Claude Code progress bars, moonterm reports MoonTerm in tools like neofetch
 term_program = ghostty
 # Send macOS Option plus printable keys as escape-prefixed terminal Alt input
 macos_option_as_alt = false
@@ -109,16 +109,16 @@ line_height = 1.40
 cursor_style = block
 # Enable blinking cursor animation
 cursor_blink = true
-# Window background opacity (0.0 to 1.0)
+# Window background opacity (0.0 to 1.0). Left at 1 with theme = foolmoon, a clear FoolMoon material (Glass, Crystal) makes the window see-through
 background_opacity = 1
 # Apply window transparency to explicit terminal cell backgrounds
 background_opacity_cells = false
 # Enable blur effect for transparent backgrounds
 background_blur = false
 # Left and right terminal padding
-padding_x = 12
+padding_x = 24
 # Top and bottom terminal padding
-padding_y = 8
+padding_y = 16
 # Mouse wheel scroll speed multiplier
 mouse_scroll_multiplier = 3
 # Terminal scrollbar visibility behavior

@@ -40,14 +40,14 @@ use std::{
     },
     time::{Duration, Instant},
 };
-use termy_core::config_core::{MAX_LINE_HEIGHT, MIN_LINE_HEIGHT};
-use termy_core::plugin_runtime::{PluginEvent, PluginInvocationControl, PluginRuntime};
-use termy_core::search_engine::SearchState;
-use termy_core::session_model::{
+use moonterm_core::config_core::{MAX_LINE_HEIGHT, MIN_LINE_HEIGHT};
+use moonterm_core::plugin_runtime::{PluginEvent, PluginInvocationControl, PluginRuntime};
+use moonterm_core::search_engine::SearchState;
+use moonterm_core::session_model::{
     NativeLayout, NativePaneLayoutNode, NativePaneLayoutTree, NativePaneRect, PaneResizeAxis,
     PaneResizeEdge, PaneResizeResult,
 };
-use termy_core::{
+use moonterm_core::{
     CommandLifecycle, KittyGraphicsRenderPlacement, ProgressState, TabTitleShellIntegration,
     Terminal as NativeTerminal, TerminalClipboardContent, TerminalClipboardLocation,
     TerminalClipboardReadRequest, TerminalClipboardReadResult, TerminalClipboardTarget,
@@ -492,7 +492,7 @@ impl Terminal {
         tab_title_shell_integration: Option<&TabTitleShellIntegration>,
         runtime_config: Option<&TerminalRuntimeConfig>,
         startup_command: Option<&str>,
-        multiplexer: Option<&termy_core::multiplexer::SessionClient>,
+        multiplexer: Option<&moonterm_core::multiplexer::SessionClient>,
     ) -> anyhow::Result<Self> {
         let launch =
             startup_command.map(|command| TerminalLaunch::ShellCommand(command.to_owned()));
@@ -514,7 +514,7 @@ impl Terminal {
         tab_title_shell_integration: Option<&TabTitleShellIntegration>,
         runtime_config: Option<&TerminalRuntimeConfig>,
         launch: Option<&TerminalLaunch>,
-        multiplexer: Option<&termy_core::multiplexer::SessionClient>,
+        multiplexer: Option<&moonterm_core::multiplexer::SessionClient>,
     ) -> anyhow::Result<Self> {
         Self::build_native(wakeup_router, |notifier| {
             if let Some(client) = multiplexer {
@@ -522,19 +522,19 @@ impl Terminal {
                 // Resolved here, as a local tab would: the host runs in the
                 // home directory with an environment of its own.
                 let working_directory =
-                    termy_core::multiplexer::PaneLaunch::client_working_directory(
+                    moonterm_core::multiplexer::PaneLaunch::client_working_directory(
                         configured_working_dir,
                         config.working_dir_fallback,
                     );
                 let created = crate::multiplexer::create_pane(
                     client,
-                    termy_core::multiplexer::PaneLaunch {
+                    moonterm_core::multiplexer::PaneLaunch {
                         size,
                         working_directory,
                         shell_integration: tab_title_shell_integration.cloned(),
                         config,
                         launch: launch.cloned(),
-                        environment: Some(termy_core::multiplexer::PaneLaunch::client_environment()),
+                        environment: Some(moonterm_core::multiplexer::PaneLaunch::client_environment()),
                     },
                     Some(notifier.clone()),
                 );
@@ -547,10 +547,10 @@ impl Terminal {
                     }
                     // No host could be reached or started: open a regular
                     // terminal rather than fail the tab or window (audit B12).
-                    Err(error) if termy_core::multiplexer::is_connection_error(&error) => {
+                    Err(error) if moonterm_core::multiplexer::is_connection_error(&error) => {
                         log::error!("Cannot start a multiplexer terminal: {error:#}");
                         crate::ui::toast::error(format!(
-                            "The built-in multiplexer is unavailable, so this terminal ends when Termy quits: {}",
+                            "The built-in multiplexer is unavailable, so this terminal ends when MoonTerm quits: {}",
                             format!("{error:#}").lines().next().unwrap_or_default()
                         ));
                     }
@@ -583,7 +583,7 @@ impl Terminal {
         wakeup_router: Option<&NativeTerminalWakeupRouter>,
         tab_title_shell_integration: Option<&TabTitleShellIntegration>,
         runtime_config: Option<&TerminalRuntimeConfig>,
-        multiplexer: Option<&termy_core::multiplexer::SessionClient>,
+        multiplexer: Option<&moonterm_core::multiplexer::SessionClient>,
         restored_output: &[u8],
     ) -> anyhow::Result<Self> {
         if multiplexer.is_some() {
@@ -613,14 +613,14 @@ impl Terminal {
 
     fn attach_native_session(
         id: &str,
-        client: &termy_core::multiplexer::SessionClient,
+        client: &moonterm_core::multiplexer::SessionClient,
         wakeup_router: &NativeTerminalWakeupRouter,
         runtime: &TerminalRuntimeConfig,
     ) -> anyhow::Result<Self> {
         Self::build_native(Some(wakeup_router), |notifier| {
             let mut terminal = client.attach(id, Some(notifier))?;
             terminal.set_query_colors(runtime.query_colors);
-            terminal.set_term_options(termy_core::TerminalOptions {
+            terminal.set_term_options(moonterm_core::TerminalOptions {
                 scrollback_history: runtime.scrollback_history,
                 default_cursor_style: runtime.default_cursor_style,
             });
@@ -1070,7 +1070,7 @@ impl Terminal {
     }
 
     /// The OSC 8 hyperlink under the given viewport cell, if any.
-    fn hyperlink_at(&self, row: usize, col: usize) -> Option<termy_core::DetectedLink> {
+    fn hyperlink_at(&self, row: usize, col: usize) -> Option<moonterm_core::DetectedLink> {
         match self {
             Self::Tmux(terminal) => terminal.hyperlink_at(row, col),
             Self::Native(terminal) => terminal
@@ -1082,7 +1082,7 @@ impl Terminal {
 
     /// The OSC 8 or detected text link under the given viewport cell,
     /// including links spanning soft-wrapped rows.
-    fn link_at(&self, row: usize, col: usize) -> Option<termy_core::DetectedViewportLink> {
+    fn link_at(&self, row: usize, col: usize) -> Option<moonterm_core::DetectedViewportLink> {
         match self {
             Self::Tmux(terminal) => terminal.link_at(row, col),
             Self::Native(terminal) => terminal
@@ -1147,11 +1147,11 @@ impl Terminal {
     }
 
     /// Take render damage and read the cells it names under one core lock;
-    /// see `termy_core::Terminal::with_render_damage`. `read` must not call
+    /// see `moonterm_core::Terminal::with_render_damage`. `read` must not call
     /// back into this terminal.
     fn with_render_damage<R>(
         &self,
-        read: impl FnOnce(TerminalRenderDamageSnapshot, termy_core::TerminalDamageCells<'_>) -> R,
+        read: impl FnOnce(TerminalRenderDamageSnapshot, moonterm_core::TerminalDamageCells<'_>) -> R,
     ) -> Option<R> {
         self.with_core_terminal(|terminal| {
             terminal.with_render_damage(|damage, cells| {
@@ -1201,7 +1201,7 @@ struct TerminalPane {
     // Progress reported by this pane's shell via OSC 9;4; the tab strip shows
     // the per-tab aggregate (TerminalTab::aggregate_progress_state).
     progress_state: ProgressState,
-    program_status: Vec<termy_core::ProgramStatusRecord>,
+    program_status: Vec<moonterm_core::ProgramStatusRecord>,
     render_cache: RefCell<TerminalPaneRenderCache>,
     /// Tracks the previous alternate-screen state so that transitions can be
     /// detected during `sync_terminal_size` and a SIGWINCH nudge sent.
@@ -1468,7 +1468,7 @@ pub struct TerminalView {
     new_tab_animation_tab_id: Option<TabId>,
     new_tab_animation_start: Option<Instant>,
     new_tab_animation_scheduled: bool,
-    show_termy_in_titlebar: bool,
+    show_moonterm_in_titlebar: bool,
     tab_shell_integration: TabTitleShellIntegration,
     shell_integration_enabled: bool,
     macos_option_as_alt: bool,
@@ -1546,7 +1546,7 @@ pub struct TerminalView {
     /// Window-space top-left of the "+" dropdown for platform-specific tab
     /// choices; `None` while closed.
     new_tab_menu_anchor: Option<(f32, f32)>,
-    saved_ssh_hosts: Vec<termy_core::ssh_core::SshHost>,
+    saved_ssh_hosts: Vec<moonterm_core::ssh_core::SshHost>,
     hovered_link: Option<HoveredLink>,
     hovered_toast: Option<u64>,
     copied_toast_feedback: Option<(u64, Instant)>,
@@ -1608,7 +1608,7 @@ pub struct TerminalView {
     search_work: search::SearchWork,
     search_scan_incomplete: bool,
     search_options_open: bool,
-    /// AppKit find bar shown instead of Termy's in native tab windows.
+    /// AppKit find bar shown instead of MoonTerm's in native tab windows.
     #[cfg(target_os = "macos")]
     native_search_bar: Option<macos_native_search::NativeSearchBar>,
     #[cfg(target_os = "macos")]
@@ -1656,7 +1656,7 @@ impl TerminalView {
             .max(1);
         let geometry: Vec<_> = panes
             .iter()
-            .map(|pane| termy_core::session_model::NativePaneInfo {
+            .map(|pane| moonterm_core::session_model::NativePaneInfo {
                 id: pane.id.clone(),
                 left: pane.left,
                 top: pane.top,
@@ -1728,7 +1728,7 @@ impl TerminalView {
     }
 
     fn install_cli_available_from_system() -> bool {
-        Self::install_cli_availability_from_probe(termy_core::cli_install_core::is_cli_installed())
+        Self::install_cli_availability_from_probe(moonterm_core::cli_install_core::is_cli_installed())
     }
 
     fn refreshed_install_cli_availability(
@@ -1755,7 +1755,7 @@ impl TerminalView {
     pub(super) fn refresh_install_cli_availability(&mut self) -> bool {
         let (next_available, changed) = Self::refreshed_install_cli_availability(
             self.install_cli_available,
-            termy_core::cli_install_core::is_cli_installed(),
+            moonterm_core::cli_install_core::is_cli_installed(),
         );
         self.install_cli_available = next_available;
         changed
@@ -1765,7 +1765,7 @@ impl TerminalView {
         config: &AppConfig,
         colors: &TerminalColors,
     ) -> TerminalRuntimeConfig {
-        termy_core::runtime_config_from_app_config_with_query_colors(
+        moonterm_core::runtime_config_from_app_config_with_query_colors(
             config,
             Self::terminal_query_colors(colors),
         )
@@ -3327,13 +3327,13 @@ impl TerminalView {
         let benchmark_config = match BenchmarkConfig::from_env() {
             Ok(config) => config,
             Err(error) => {
-                eprintln!("Termy startup blocked: {error}");
+                eprintln!("MoonTerm startup blocked: {error}");
                 std::process::exit(1);
             }
         };
         let configured_runtime_kind = RuntimeKind::from_app_config(&config);
         if benchmark_config.is_some() && configured_runtime_kind == RuntimeKind::Tmux {
-            eprintln!("Termy startup blocked: benchmark mode requires native runtime");
+            eprintln!("MoonTerm startup blocked: benchmark mode requires native runtime");
             std::process::exit(1);
         }
         let tab_title = config.tab_title.clone();
@@ -3433,7 +3433,7 @@ impl TerminalView {
             new_tab_animation_tab_id: None,
             new_tab_animation_start: None,
             new_tab_animation_scheduled: false,
-            show_termy_in_titlebar: config.show_termy_in_titlebar,
+            show_moonterm_in_titlebar: config.show_moonterm_in_titlebar,
             tab_shell_integration,
             shell_integration_enabled: config.shell_integration_enabled,
             macos_option_as_alt: config.macos_option_as_alt,
@@ -3901,8 +3901,8 @@ impl TerminalView {
             .tab_strip
             .switch_hints
             .sync_enabled(config.tab_switch_modifier_hints);
-        let show_termy_in_titlebar_changed =
-            self.show_termy_in_titlebar != config.show_termy_in_titlebar;
+        let show_moonterm_in_titlebar_changed =
+            self.show_moonterm_in_titlebar != config.show_moonterm_in_titlebar;
         let show_debug_overlay_changed = self.show_debug_overlay != config.show_debug_overlay;
         let simple_mode_changed = self.simple_mode != config.simple_mode;
         let auto_hide_tabbar_changed = self.auto_hide_tabbar != config.auto_hide_tabbar;
@@ -3924,7 +3924,7 @@ impl TerminalView {
         self.tab_bar_position = config.tab_bar_position;
         self.windows_native_tab_style = windows_native_tab_style;
         self.auto_hide_tabbar = config.auto_hide_tabbar;
-        self.show_termy_in_titlebar = config.show_termy_in_titlebar;
+        self.show_moonterm_in_titlebar = config.show_moonterm_in_titlebar;
         self.show_debug_overlay = config.show_debug_overlay;
         if self.sync_inspector_height_from_config(config.inspector_height) {
             cx.notify();
@@ -4083,7 +4083,7 @@ impl TerminalView {
             || tab_width_mode_changed
             || tab_bar_position_changed
             || windows_native_tab_style_changed
-            || show_termy_in_titlebar_changed
+            || show_moonterm_in_titlebar_changed
             || simple_mode_changed
             || auto_hide_tabbar_changed
             || workspace_sidebar_changed
@@ -5313,7 +5313,7 @@ mod tests {
             None,
             None,
             None,
-            Some("/definitely/not/a/real/termy/path"),
+            Some("/definitely/not/a/real/moonterm/path"),
             RuntimeWorkingDirFallback::Process,
         );
         assert_eq!(cwd.as_deref(), Some(fallback.as_str()));
@@ -5386,7 +5386,7 @@ mod tests {
         assert!(TerminalView::overlay_banner_visible_for_state(Some(
             &UpdateState::Available {
                 version: "1.2.3".to_string(),
-                asset_name: "Termy-v1.2.3-macos-arm64.dmg".to_string(),
+                asset_name: "MoonTerm-v1.2.3-macos-arm64.dmg".to_string(),
                 url: "https://example.com/installer".to_string(),
                 checksum_asset_name: Some("checksums.txt".to_string()),
                 checksum_url: Some("https://example.com/checksums.txt".to_string()),
@@ -5403,7 +5403,7 @@ mod tests {
         assert!(TerminalView::overlay_banner_visible_for_state(Some(
             &UpdateState::Downloaded {
                 version: "1.2.3".to_string(),
-                installer_path: std::path::PathBuf::from("/tmp/termy-installer.dmg"),
+                installer_path: std::path::PathBuf::from("/tmp/moonterm-installer.dmg"),
             }
         )));
         assert!(TerminalView::overlay_banner_visible_for_state(Some(

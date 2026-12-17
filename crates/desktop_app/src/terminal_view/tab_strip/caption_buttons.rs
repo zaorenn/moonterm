@@ -1,6 +1,6 @@
 //! Client-side titlebar pieces for Windows.
 //!
-//! The Termy window hides the OS titlebar there (`appears_transparent`), so
+//! The MoonTerm window hides the OS titlebar there (`appears_transparent`), so
 //! the tab strip doubles as the caption. GPUI reports elements tagged with a
 //! `WindowControlArea` to Windows' non-client hit test: empty strip space
 //! answers `HTCAPTION` (native drag, Aero Snap, double-click maximize/restore,
@@ -28,7 +28,7 @@ pub(crate) struct WindowsTitlebarDragInput {
 impl TerminalView {
     /// Whether a titlebar press at `x`/`y` lands on an element tagged
     /// `WindowControlArea::Drag`. Windows then moves the window itself, so
-    /// Termy must let the press through instead of handling it.
+    /// MoonTerm must let the press through instead of handling it.
     #[cfg(any(target_os = "windows", test))]
     pub(crate) fn windows_titlebar_os_drag_hit_test(
         x: f32,
@@ -307,7 +307,7 @@ mod tests {
     }
 
     #[test]
-    fn tabs_and_action_rail_stay_with_termy() {
+    fn tabs_and_action_rail_stay_with_moonterm() {
         let geometry = geometry();
         for x in [
             geometry.row_start_x + 1.0,

@@ -898,7 +898,7 @@ fn frame_updates_are_built_from_mirrored_frames_without_asking_the_host() {
 
     let mut frames = crate::remote::frame::FrameEncoder::default();
     let mut images = graphics::GraphicsEncoder::default();
-    let mut shown: Vec<TermyCell> = Vec::new();
+    let mut shown: Vec<MoonTermCell> = Vec::new();
     let mut patches = 0;
     let wide = "\u{4e2d}\u{6587} e\u{301}";
     let outputs: Vec<Vec<u8>> = vec![
@@ -986,7 +986,7 @@ fn mirrored_frame_updates_carry_the_scrolls_of_their_deltas() {
 
     let mut frames = crate::remote::frame::FrameEncoder::default();
     let mut images = graphics::GraphicsEncoder::default();
-    let mut shown: Vec<TermyCell> = Vec::new();
+    let mut shown: Vec<MoonTermCell> = Vec::new();
     let mut scrolled_rows = 0;
     let outputs: Vec<Vec<u8>> = vec![
         b"one\r\ntwo\r\nthree".to_vec(),

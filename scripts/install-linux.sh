@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Termy Linux Installer
-# Usage: curl -fsSL https://raw.githubusercontent.com/lassejlv/termy/main/scripts/install-linux.sh | bash
+# MoonTerm Linux Installer
+# Usage: curl -fsSL https://raw.githubusercontent.com/zaorenn/moonterm/main/scripts/install-linux.sh | bash
 
-REPO="lassejlv/termy"
-INSTALL_DIR="${TERMY_INSTALL_DIR:-$HOME/.local/bin}"
+REPO="zaorenn/moonterm"
+INSTALL_DIR="${MOONTERM_INSTALL_DIR:-$HOME/.local/bin}"
 
 die() {
   echo "Error: $*" >&2
@@ -118,9 +118,9 @@ fi
 TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
-TARBALL_PATH="$TEMP_DIR/termy.tar.gz"
+TARBALL_PATH="$TEMP_DIR/moonterm.tar.gz"
 
-log "Downloading Termy $TAG..."
+log "Downloading MoonTerm $TAG..."
 curl -fsSL "$DOWNLOAD_URL" -o "$TARBALL_PATH"
 
 log "Verifying checksum..."
@@ -141,52 +141,52 @@ log "Extracting..."
 tar -xzf "$TARBALL_PATH" -C "$TEMP_DIR"
 
 BINARY_PATH=""
-if [[ -f "$TEMP_DIR/termy/termy-bin" ]]; then
-  BINARY_PATH="$TEMP_DIR/termy/termy-bin"
-elif [[ -f "$TEMP_DIR/termy/termy" ]]; then
-  BINARY_PATH="$TEMP_DIR/termy/termy"
-elif [[ -f "$TEMP_DIR/termy-bin" ]]; then
-  BINARY_PATH="$TEMP_DIR/termy-bin"
-elif [[ -f "$TEMP_DIR/termy" ]]; then
-  BINARY_PATH="$TEMP_DIR/termy"
+if [[ -f "$TEMP_DIR/moonterm/moonterm-bin" ]]; then
+  BINARY_PATH="$TEMP_DIR/moonterm/moonterm-bin"
+elif [[ -f "$TEMP_DIR/moonterm/moonterm" ]]; then
+  BINARY_PATH="$TEMP_DIR/moonterm/moonterm"
+elif [[ -f "$TEMP_DIR/moonterm-bin" ]]; then
+  BINARY_PATH="$TEMP_DIR/moonterm-bin"
+elif [[ -f "$TEMP_DIR/moonterm" ]]; then
+  BINARY_PATH="$TEMP_DIR/moonterm"
 else
-  BINARY_PATH="$(find "$TEMP_DIR" \( -name "termy-bin" -o -name "termy" \) -type f -executable 2>/dev/null | head -n1)"
+  BINARY_PATH="$(find "$TEMP_DIR" \( -name "moonterm-bin" -o -name "moonterm" \) -type f -executable 2>/dev/null | head -n1)"
 fi
 
 if [[ -z "$BINARY_PATH" || ! -f "$BINARY_PATH" ]]; then
-  die "Could not find termy binary in downloaded tarball"
+  die "Could not find moonterm binary in downloaded tarball"
 fi
 
 CLI_BINARY_PATH=""
-if [[ -f "$TEMP_DIR/termy/termy-cli" ]]; then
-  CLI_BINARY_PATH="$TEMP_DIR/termy/termy-cli"
+if [[ -f "$TEMP_DIR/moonterm/moonterm-cli" ]]; then
+  CLI_BINARY_PATH="$TEMP_DIR/moonterm/moonterm-cli"
 else
-  CLI_BINARY_PATH="$(find "$TEMP_DIR" -name "termy-cli" -type f -executable 2>/dev/null | head -n1)"
+  CLI_BINARY_PATH="$(find "$TEMP_DIR" -name "moonterm-cli" -type f -executable 2>/dev/null | head -n1)"
 fi
 
 if [[ -z "$CLI_BINARY_PATH" || ! -f "$CLI_BINARY_PATH" ]]; then
-  die "Could not find termy-cli binary in downloaded tarball"
+  die "Could not find moonterm-cli binary in downloaded tarball"
 fi
 
 mkdir -p "$INSTALL_DIR"
 
-log "Installing to $INSTALL_DIR/termy..."
-rm -f "$INSTALL_DIR/termy" "$INSTALL_DIR/termy-bin" "$INSTALL_DIR/termy-cli"
-cp "$BINARY_PATH" "$INSTALL_DIR/termy-bin"
-cp "$CLI_BINARY_PATH" "$INSTALL_DIR/termy-cli"
-cat > "$INSTALL_DIR/termy" <<'LAUNCHER'
+log "Installing to $INSTALL_DIR/moonterm..."
+rm -f "$INSTALL_DIR/moonterm" "$INSTALL_DIR/moonterm-bin" "$INSTALL_DIR/moonterm-cli"
+cp "$BINARY_PATH" "$INSTALL_DIR/moonterm-bin"
+cp "$CLI_BINARY_PATH" "$INSTALL_DIR/moonterm-cli"
+cat > "$INSTALL_DIR/moonterm" <<'LAUNCHER'
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ "${TERMY_LINUX_BACKEND:-x11}" == "x11" && -n "${DISPLAY:-}" ]]; then
+if [[ "${MOONTERM_LINUX_BACKEND:-x11}" == "x11" && -n "${DISPLAY:-}" ]]; then
   unset WAYLAND_DISPLAY
 fi
 
-exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/termy-bin" "$@"
+exec "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/moonterm-bin" "$@"
 LAUNCHER
-chmod +x "$INSTALL_DIR/termy" "$INSTALL_DIR/termy-bin" "$INSTALL_DIR/termy-cli"
+chmod +x "$INSTALL_DIR/moonterm" "$INSTALL_DIR/moonterm-bin" "$INSTALL_DIR/moonterm-cli"
 
-if [[ -d "$TEMP_DIR/termy/file-manager" ]]; then
+if [[ -d "$TEMP_DIR/moonterm/file-manager" ]]; then
   SHARE_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
   mkdir -p \
     "$SHARE_HOME/applications" \
@@ -195,23 +195,23 @@ if [[ -d "$TEMP_DIR/termy/file-manager" ]]; then
     "$SHARE_HOME/nemo/actions" \
     "$SHARE_HOME/nautilus/scripts" \
     "$SHARE_HOME/caja/scripts"
-  if [[ -f "$TEMP_DIR/termy/file-manager/termy.desktop" ]]; then
-    cp "$TEMP_DIR/termy/file-manager/termy.desktop" "$SHARE_HOME/applications/termy.desktop"
+  if [[ -f "$TEMP_DIR/moonterm/file-manager/moonterm.desktop" ]]; then
+    cp "$TEMP_DIR/moonterm/file-manager/moonterm.desktop" "$SHARE_HOME/applications/moonterm.desktop"
   fi
-  if [[ -f "$TEMP_DIR/termy/file-manager/termy-open-tab.desktop" ]]; then
-    cp "$TEMP_DIR/termy/file-manager/termy-open-tab.desktop" "$SHARE_HOME/kio/servicemenus/termy-open-tab.desktop"
-    cp "$TEMP_DIR/termy/file-manager/termy-open-tab.desktop" "$SHARE_HOME/kservices5/ServiceMenus/termy-open-tab.desktop"
+  if [[ -f "$TEMP_DIR/moonterm/file-manager/moonterm-open-tab.desktop" ]]; then
+    cp "$TEMP_DIR/moonterm/file-manager/moonterm-open-tab.desktop" "$SHARE_HOME/kio/servicemenus/moonterm-open-tab.desktop"
+    cp "$TEMP_DIR/moonterm/file-manager/moonterm-open-tab.desktop" "$SHARE_HOME/kservices5/ServiceMenus/moonterm-open-tab.desktop"
   fi
-  if [[ -f "$TEMP_DIR/termy/file-manager/termy-open-tab.nemo_action" ]]; then
-    cp "$TEMP_DIR/termy/file-manager/termy-open-tab.nemo_action" "$SHARE_HOME/nemo/actions/termy-open-tab.nemo_action"
+  if [[ -f "$TEMP_DIR/moonterm/file-manager/moonterm-open-tab.nemo_action" ]]; then
+    cp "$TEMP_DIR/moonterm/file-manager/moonterm-open-tab.nemo_action" "$SHARE_HOME/nemo/actions/moonterm-open-tab.nemo_action"
   fi
-  if [[ -f "$TEMP_DIR/termy/file-manager/nautilus-open-tab.sh" ]]; then
-    install -m 755 "$TEMP_DIR/termy/file-manager/nautilus-open-tab.sh" "$SHARE_HOME/nautilus/scripts/Open new Termy tab here"
-    install -m 755 "$TEMP_DIR/termy/file-manager/nautilus-open-tab.sh" "$SHARE_HOME/caja/scripts/Open new Termy tab here"
+  if [[ -f "$TEMP_DIR/moonterm/file-manager/nautilus-open-tab.sh" ]]; then
+    install -m 755 "$TEMP_DIR/moonterm/file-manager/nautilus-open-tab.sh" "$SHARE_HOME/nautilus/scripts/Open new MoonTerm tab here"
+    install -m 755 "$TEMP_DIR/moonterm/file-manager/nautilus-open-tab.sh" "$SHARE_HOME/caja/scripts/Open new MoonTerm tab here"
   fi
 fi
 
-log "Termy $TAG installed successfully!"
+log "MoonTerm $TAG installed successfully!"
 
 if [[ ":$PATH:" != *":$INSTALL_DIR:"* ]]; then
   echo ""
@@ -230,4 +230,4 @@ if [[ ":$PATH:" != *":$INSTALL_DIR:"* ]]; then
 fi
 
 echo ""
-echo "Run 'termy' to start the terminal."
+echo "Run 'moonterm' to start the terminal."

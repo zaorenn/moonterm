@@ -27,20 +27,20 @@ impl TerminalView {
             .into_any_element()
     }
 
-    pub(super) fn render_termy_branding(
+    pub(super) fn render_moonterm_branding(
         font_family: &SharedString,
-        termy_branding_slot_start_x: f32,
-        termy_branding_slot_width: f32,
-        termy_branding_text_color: gpui_kit::Rgba,
+        moonterm_branding_slot_start_x: f32,
+        moonterm_branding_slot_width: f32,
+        moonterm_branding_text_color: gpui_kit::Rgba,
     ) -> Option<AnyElement> {
-        (termy_branding_slot_width > f32::EPSILON).then(|| {
+        (moonterm_branding_slot_width > f32::EPSILON).then(|| {
             div()
-                .id("tabbar-termy-branding")
+                .id("tabbar-moonterm-branding")
                 .absolute()
-                .left(px(termy_branding_slot_start_x.max(0.0)))
+                .left(px(moonterm_branding_slot_start_x.max(0.0)))
                 .top_0()
                 .bottom_0()
-                .w(px(termy_branding_slot_width.max(0.0)))
+                .w(px(moonterm_branding_slot_width.max(0.0)))
                 .overflow_hidden()
                 .flex()
                 .items_center()
@@ -48,9 +48,9 @@ impl TerminalView {
                 .child(
                     div()
                         .font_family(font_family.clone())
-                        .text_size(px(TOP_STRIP_TERMY_BRANDING_FONT_SIZE))
-                        .text_color(termy_branding_text_color)
-                        .child(TOP_STRIP_TERMY_BRANDING_TEXT),
+                        .text_size(px(TOP_STRIP_MOONTERM_BRANDING_FONT_SIZE))
+                        .text_color(moonterm_branding_text_color)
+                        .child(TOP_STRIP_MOONTERM_BRANDING_TEXT),
                 )
                 .into_any_element()
         })
@@ -67,13 +67,13 @@ impl TerminalView {
     ) -> Option<AnyElement> {
         let font_family_key = font_family.as_ref();
         let branding_width =
-            self.termy_branding_reserved_width(window, font_family, font_family_key);
+            self.moonterm_branding_reserved_width(window, font_family, font_family_key);
         if branding_width <= f32::EPSILON {
             return None;
         }
 
         let leading_inset_width = Self::titlebar_left_padding_for_platform();
-        let lane_width = leading_inset_width + branding_width + TOP_STRIP_TERMY_BRANDING_TAB_GAP;
+        let lane_width = leading_inset_width + branding_width + TOP_STRIP_MOONTERM_BRANDING_TAB_GAP;
         let palette = self.resolve_tab_strip_palette(colors, tabbar_bg);
         let branding_text_color = resolve_branding_text_color(&palette);
 
@@ -84,7 +84,7 @@ impl TerminalView {
                 .flex_none()
                 .w(px(lane_width))
                 .h(px(TABBAR_HEIGHT))
-                .children(Self::render_termy_branding(
+                .children(Self::render_moonterm_branding(
                     font_family,
                     leading_inset_width,
                     branding_width,
@@ -98,9 +98,9 @@ impl TerminalView {
     fn render_left_inset_lane(
         width: f32,
         font_family: &SharedString,
-        termy_branding_slot_start_x: f32,
-        termy_branding_slot_width: f32,
-        termy_branding_text_color: gpui_kit::Rgba,
+        moonterm_branding_slot_start_x: f32,
+        moonterm_branding_slot_width: f32,
+        moonterm_branding_text_color: gpui_kit::Rgba,
         workspace_actions: Option<AnyElement>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -121,11 +121,11 @@ impl TerminalView {
         } else {
             lane
         };
-        lane.children(Self::render_termy_branding(
+        lane.children(Self::render_moonterm_branding(
             font_family,
-            termy_branding_slot_start_x,
-            termy_branding_slot_width,
-            termy_branding_text_color,
+            moonterm_branding_slot_start_x,
+            moonterm_branding_slot_width,
+            moonterm_branding_text_color,
         ))
         .children(workspace_actions)
         .into_any_element()
@@ -145,7 +145,7 @@ impl TerminalView {
     }
 
     /// The WinUI strip spans from the first tab to the caption buttons; it
-    /// lays out its own tabs, so Termy's tab widths do not apply.
+    /// lays out its own tabs, so MoonTerm's tab widths do not apply.
     pub(super) fn winui_tab_lane_width(geometry: &super::layout::TabStripGeometry) -> f32 {
         (geometry.window_width - geometry.row_start_x - Self::winui_right_inset_width(geometry))
             .max(0.0)
@@ -673,28 +673,28 @@ impl TerminalView {
         // With the workspace sidebar, the inset lane hosts its actions and
         // the first tab stays flush with the sidebar edge, so the titlebar
         // branding is suppressed.
-        let termy_branding_reserved_width = if workspace_sidebar_visible {
+        let moonterm_branding_reserved_width = if workspace_sidebar_visible {
             0.0
         } else {
-            self.termy_branding_reserved_width(window, font_family, font_family_key)
+            self.moonterm_branding_reserved_width(window, font_family, font_family_key)
         };
-        let termy_branding_tab_gap = if termy_branding_reserved_width > f32::EPSILON {
-            TOP_STRIP_TERMY_BRANDING_TAB_GAP
+        let moonterm_branding_tab_gap = if moonterm_branding_reserved_width > f32::EPSILON {
+            TOP_STRIP_MOONTERM_BRANDING_TAB_GAP
         } else {
             0.0
         };
         let state = self.build_tab_strip_render_state(
             window,
-            base_left_inset_width + termy_branding_reserved_width + termy_branding_tab_gap,
+            base_left_inset_width + moonterm_branding_reserved_width + moonterm_branding_tab_gap,
         );
         let palette = self.resolve_horizontal_tab_strip_palette(colors, tabbar_bg, style);
-        let termy_branding_slot_start_x =
+        let moonterm_branding_slot_start_x =
             base_left_inset_width.min(state.geometry.left_inset_width);
-        let termy_branding_slot_width = (state.geometry.left_inset_width
-            - termy_branding_slot_start_x)
+        let moonterm_branding_slot_width = (state.geometry.left_inset_width
+            - moonterm_branding_slot_start_x)
             .max(0.0)
-            .min(termy_branding_reserved_width.max(0.0));
-        let termy_branding_text_color =
+            .min(moonterm_branding_reserved_width.max(0.0));
+        let moonterm_branding_text_color =
             super::render_palette::resolve_branding_text_color(&palette);
         #[cfg(target_os = "windows")]
         let winui_strip = style.is_windows_11()
@@ -728,9 +728,9 @@ impl TerminalView {
                 Self::render_left_inset_lane(
                     state.geometry.left_inset_width,
                     font_family,
-                    termy_branding_slot_start_x,
-                    termy_branding_slot_width,
-                    termy_branding_text_color,
+                    moonterm_branding_slot_start_x,
+                    moonterm_branding_slot_width,
+                    moonterm_branding_text_color,
                     workspace_actions,
                     cx,
                 )

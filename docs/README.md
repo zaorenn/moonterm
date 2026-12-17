@@ -28,7 +28,7 @@ scorecard, testing strategy, and decomposition plans.
 
 - [Configuration](configuration.md) — generated; do not edit directly.
 - [Keybindings](keybindings.md) — generated; do not edit directly.
-- [libtermy](libtermy.md)
+- [libmoonterm](libmoonterm.md)
 - [Program status (OSC 7501)](program-status.md): reporting task state, desktop indicators, and embedding APIs.
 - [Plugin runtime](plugins.md)
 - [Terminal protocols](../website/content/docs/reference/terminal-protocols.mdx): supported escape sequences, modes, queries, and extensions. Update it when the engine's dispatch or queries change.

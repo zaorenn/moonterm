@@ -1,5 +1,5 @@
 //! Legacy frame cells: engine cells with their colors and attributes
-//! resolved for hosts that draw `TermyCell`s (the C ABI's frame updates).
+//! resolved for hosts that draw `MoonTermCell`s (the C ABI's frame updates).
 use super::*;
 use std::mem::MaybeUninit;
 
@@ -14,7 +14,7 @@ pub(super) struct LegacyCells<'a> {
     quads: [Option<Quad>; 2],
     // The erase blank on a background, and four of it as stored; see
     // `extend_row`.
-    blank: Option<(engine::Color, TermyCell, Blocks)>,
+    blank: Option<(engine::Color, MoonTermCell, Blocks)>,
 }
 
 impl<'a> LegacyCells<'a> {
@@ -30,7 +30,7 @@ impl<'a> LegacyCells<'a> {
 
     /// Append `line`, whose last cell ends a wrapped row when `wrapped`.
     #[cfg(test)]
-    fn extend(&mut self, cells: &mut Vec<TermyCell>, line: &[engine::Cell], wrapped: bool) {
+    fn extend(&mut self, cells: &mut Vec<MoonTermCell>, line: &[engine::Cell], wrapped: bool) {
         self.extend_row(cells, line, wrapped, line.len(), engine::Color::DEFAULT);
     }
 
@@ -39,7 +39,7 @@ impl<'a> LegacyCells<'a> {
     /// so they are stored from one template without being read.
     pub(super) fn extend_row(
         &mut self,
-        cells: &mut Vec<TermyCell>,
+        cells: &mut Vec<MoonTermCell>,
         line: &[engine::Cell],
         wrapped: bool,
         blanks: usize,
@@ -74,7 +74,7 @@ impl<'a> LegacyCells<'a> {
     }
 
     /// Store the frame cells of `line` into `slots`, its length.
-    fn store_text(&mut self, slots: &mut [MaybeUninit<TermyCell>], line: &[engine::Cell]) {
+    fn store_text(&mut self, slots: &mut [MaybeUninit<MoonTermCell>], line: &[engine::Cell]) {
         let mut done = 0;
         while let Some(cell) = line.get(done) {
             let style = cell.style;
@@ -99,7 +99,7 @@ impl<'a> LegacyCells<'a> {
 
     /// The erase blank on `background`, and four of it as stored.
     #[inline(never)]
-    fn blank(&mut self, background: engine::Color) -> (TermyCell, Blocks) {
+    fn blank(&mut self, background: engine::Color) -> (MoonTermCell, Blocks) {
         let blank = engine::Cell {
             style: engine::Style {
                 background,
@@ -133,18 +133,18 @@ impl<'a> LegacyCells<'a> {
 // foreground, the background and four flags (`render_text` and the spacer
 // flag last), then the other four flags.
 const _: () = assert!(
-    size_of::<TermyCell>() == 20
-        && std::mem::offset_of!(TermyCell, char) == 0
-        && std::mem::offset_of!(TermyCell, fg) == 4
-        && std::mem::offset_of!(TermyCell, bg) == 8
-        && std::mem::offset_of!(TermyCell, uses_terminal_default_bg) == 12
-        && std::mem::offset_of!(TermyCell, bold) == 13
-        && std::mem::offset_of!(TermyCell, render_text) == 14
-        && std::mem::offset_of!(TermyCell, wide_character_spacer) == 15
-        && std::mem::offset_of!(TermyCell, line_wrapped) == 16
-        && std::mem::offset_of!(TermyCell, italic) == 17
-        && std::mem::offset_of!(TermyCell, underline) == 18
-        && std::mem::offset_of!(TermyCell, strikethrough) == 19
+    size_of::<MoonTermCell>() == 20
+        && std::mem::offset_of!(MoonTermCell, char) == 0
+        && std::mem::offset_of!(MoonTermCell, fg) == 4
+        && std::mem::offset_of!(MoonTermCell, bg) == 8
+        && std::mem::offset_of!(MoonTermCell, uses_terminal_default_bg) == 12
+        && std::mem::offset_of!(MoonTermCell, bold) == 13
+        && std::mem::offset_of!(MoonTermCell, render_text) == 14
+        && std::mem::offset_of!(MoonTermCell, wide_character_spacer) == 15
+        && std::mem::offset_of!(MoonTermCell, line_wrapped) == 16
+        && std::mem::offset_of!(MoonTermCell, italic) == 17
+        && std::mem::offset_of!(MoonTermCell, underline) == 18
+        && std::mem::offset_of!(MoonTermCell, strikethrough) == 19
 );
 
 /// A style's frame cell as the words it is stored with, so each cell is
@@ -159,10 +159,10 @@ pub(super) struct Template {
 }
 
 /// A frame cell's bytes.
-fn cell_bytes(cell: TermyCell) -> [u8; 20] {
-    // SAFETY: `TermyCell` is `repr(C)` with no padding (asserted above):
+fn cell_bytes(cell: MoonTermCell) -> [u8; 20] {
+    // SAFETY: `MoonTermCell` is `repr(C)` with no padding (asserted above):
     // every byte of a valid cell is initialized.
-    unsafe { std::mem::transmute::<TermyCell, [u8; 20]>(cell) }
+    unsafe { std::mem::transmute::<MoonTermCell, [u8; 20]>(cell) }
 }
 
 /// Four frame cells as the five 16-byte blocks they are stored in.
@@ -179,7 +179,7 @@ fn blocks(bytes: &[u8; 80]) -> Blocks {
 
 /// Fill `slots` with `cell`, four of which are `blocks`.
 #[inline]
-fn fill(slots: &mut [MaybeUninit<TermyCell>], cell: TermyCell, blocks: &Blocks) {
+fn fill(slots: &mut [MaybeUninit<MoonTermCell>], cell: MoonTermCell, blocks: &Blocks) {
     let (groups, rest) = slots.as_chunks_mut::<4>();
     // SAFETY: SSE2 is part of the x86_64 baseline. Four slots are 80 bytes,
     // the five blocks, which hold four copies of `cell`'s bytes.
@@ -224,7 +224,7 @@ fn fill(slots: &mut [MaybeUninit<TermyCell>], cell: TermyCell, blocks: &Blocks) 
 }
 
 impl Template {
-    fn new(cell: TermyCell) -> Self {
+    fn new(cell: MoonTermCell) -> Self {
         let bytes = cell_bytes(cell);
         let word = |range: std::ops::Range<usize>| {
             let mut word = [0; 8];
@@ -252,7 +252,7 @@ impl Template {
     #[inline(never)]
     fn store_run(
         self,
-        slots: &mut [MaybeUninit<TermyCell>],
+        slots: &mut [MaybeUninit<MoonTermCell>],
         line: &[engine::Cell],
         key: (u64, u16),
         quads: &mut [Option<Quad>; 2],
@@ -328,7 +328,7 @@ impl Template {
     /// Store a cell of `character` whose middle word, the template's with
     /// its `render_text` and spacer bytes set, is `middle`.
     #[inline(always)]
-    fn store(self, slot: &mut MaybeUninit<TermyCell>, character: char, middle: u64) {
+    fn store(self, slot: &mut MaybeUninit<MoonTermCell>, character: char, middle: u64) {
         let [c0, c1, c2, c3] = u32::from(character).to_ne_bytes();
         let low = self.low | u64::from_ne_bytes([c0, c1, c2, c3, 0, 0, 0, 0]);
         let cell = slot.as_mut_ptr().cast::<u8>();
@@ -391,7 +391,7 @@ impl Quad {
     /// of block `k`: cell `k`'s character field.
     #[cfg(target_arch = "x86_64")]
     #[inline(always)]
-    fn store(&self, slots: &mut [MaybeUninit<TermyCell>], line: &[engine::Cell]) -> usize {
+    fn store(&self, slots: &mut [MaybeUninit<MoonTermCell>], line: &[engine::Cell]) -> usize {
         use std::arch::x86_64::{
             __m128i, _mm_and_si128, _mm_cmpeq_epi32, _mm_cmpgt_epi32, _mm_cmplt_epi32,
             _mm_load_si128, _mm_loadu_si128, _mm_movemask_epi8, _mm_or_si128, _mm_set_epi32,
@@ -462,7 +462,7 @@ impl Quad {
 
     #[cfg(all(target_arch = "aarch64", target_endian = "little"))]
     #[inline(always)]
-    fn store(&self, slots: &mut [MaybeUninit<TermyCell>], line: &[engine::Cell]) -> usize {
+    fn store(&self, slots: &mut [MaybeUninit<MoonTermCell>], line: &[engine::Cell]) -> usize {
         use std::arch::aarch64::{
             vandq_u32, vceqq_u32, vcgtq_u32, vcltq_u32, vdupq_n_u32, vld1q_u32, vmaxvq_u32,
             vminvq_u32, vorrq_u32, vreinterpretq_u32_u64, vreinterpretq_u64_u32, vst1q_u32,
@@ -523,7 +523,7 @@ impl Quad {
         all(target_arch = "aarch64", target_endian = "little")
     )))]
     #[inline(always)]
-    fn store(&self, _slots: &mut [MaybeUninit<TermyCell>], _line: &[engine::Cell]) -> usize {
+    fn store(&self, _slots: &mut [MaybeUninit<MoonTermCell>], _line: &[engine::Cell]) -> usize {
         0
     }
 }
@@ -533,7 +533,7 @@ fn legacy_cell(
     wrapped: bool,
     palette: &TerminalPalette,
     fallback: TerminalQueryColors,
-) -> TermyCell {
+) -> MoonTermCell {
     let attributes = cell.style.attributes;
     let bold = attributes & engine::Style::BOLD != 0;
     let inverse = attributes & engine::Style::INVERSE != 0;
@@ -554,7 +554,7 @@ fn legacy_cell(
         fg.b /= 2;
     }
     let spacer = cell.flags & (engine::Cell::WIDE_SPACER | engine::Cell::LEADING_WIDE_SPACER) != 0;
-    TermyCell {
+    MoonTermCell {
         char: cell.character,
         fg,
         bg: resolve_color(background, palette, fallback),
@@ -580,7 +580,7 @@ fn legacy_render_cell(
     cell: &TerminalRenderCell,
     palette: &TerminalPalette,
     fallback: TerminalQueryColors,
-) -> TermyCell {
+) -> MoonTermCell {
     let (mut foreground, background) = if cell.inverse {
         (cell.background, cell.foreground)
     } else {
@@ -599,7 +599,7 @@ fn legacy_render_cell(
     }
     let character = cell.text.chars().next().unwrap_or(' ');
     let spacer = cell.wide_character_spacer || cell.leading_wide_character_spacer;
-    TermyCell {
+    MoonTermCell {
         char: character,
         fg,
         bg: resolve_color(background, palette, fallback),
@@ -622,7 +622,7 @@ pub(crate) fn legacy_frame_update(
     read: &TerminalRenderRead,
     update: TerminalRenderDamageSnapshot,
     fallback: TerminalQueryColors,
-) -> TermyFrameUpdate {
+) -> MoonTermFrameUpdate {
     legacy_frame_update_with_scrolls(read, update, fallback, false).0
 }
 
@@ -633,7 +633,7 @@ pub(crate) fn legacy_frame_update_with_scrolls(
     mut update: TerminalRenderDamageSnapshot,
     fallback: TerminalQueryColors,
     replay_scrolls: bool,
-) -> (TermyFrameUpdate, Vec<TerminalViewportScroll>) {
+) -> (MoonTermFrameUpdate, Vec<TerminalViewportScroll>) {
     let metadata = read.metadata;
     let cols = usize::from(metadata.cols);
     let rows = usize::from(metadata.rows);
@@ -685,7 +685,7 @@ pub(crate) fn legacy_frame_update_with_scrolls(
             cells
         }
     };
-    let update = TermyFrameUpdate {
+    let update = MoonTermFrameUpdate {
         cols: metadata.cols,
         rows: metadata.rows,
         cells,

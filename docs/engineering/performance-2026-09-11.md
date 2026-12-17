@@ -76,7 +76,7 @@ Kitty image, and background tests also run.
 Native QA uses an isolated packaged app and a synthetic alternate-screen fixture:
 240 scroll updates, fixed header and footer, bold and underlined text, wide and
 combining characters, selection, and window resizing. Screenshots are retained
-in `/tmp/termy-performance-qa/`. This is a synthetic check, not an authenticated
+in `/tmp/moonterm-performance-qa/`. This is a synthetic check, not an authenticated
 OpenCode, Cursor, or Grok session.
 
 Automated desktop frame-rate runs can become occluded and stop painting while
@@ -89,14 +89,14 @@ the same multiplier for overall application CPU or GPU rendering.
 ## Reproduction
 
 ```sh
-cargo test --locked -p termy -p termy -p termy_core
-cargo clippy --locked -p termy -p termy -p termy_core --all-targets -- -D warnings
-cargo build --locked --release -p termy --bin termy
-cargo test --locked --release -p termy repeated_full_damage_scrolling -- --nocapture
+cargo test --locked -p moonterm -p moonterm -p moonterm_core
+cargo clippy --locked -p moonterm -p moonterm -p moonterm_core --all-targets -- -D warnings
+cargo build --locked --release -p moonterm --bin moonterm
+cargo test --locked --release -p moonterm repeated_full_damage_scrolling -- --nocapture
 bash scripts/check-boundaries.sh
 ```
 
-Use `scripts/check-gpui-launch-idle.sh --binary /path/to/Termy.app/Contents/MacOS/termy`
+Use `scripts/check-gpui-launch-idle.sh --binary /path/to/MoonTerm.app/Contents/MacOS/moonterm`
 for packaged startup and idle measurements. Preserve its default thresholds for
 normal acceptance runs; the comparative experiment permits larger limits so
 both baseline and candidate measurements are recorded rather than truncated by

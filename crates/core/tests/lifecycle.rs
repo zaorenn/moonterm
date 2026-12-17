@@ -6,8 +6,8 @@ use std::{
     process::Command,
     time::{Duration, Instant},
 };
-use termy_core::multiplexer::{PaneLaunch, SessionClient, connect_or_start};
-use termy_core::*;
+use moonterm_core::multiplexer::{PaneLaunch, SessionClient, connect_or_start};
+use moonterm_core::*;
 
 #[track_caller]
 fn wait_until(mut condition: impl FnMut() -> bool) {
@@ -75,13 +75,13 @@ done
 // Each phase exits the complete client process, including all UI-side threads.
 #[test]
 fn child_client() {
-    let Ok(root) = std::env::var("TERMY_MUX_TEST_ROOT") else {
+    let Ok(root) = std::env::var("MOONTERM_MUX_TEST_ROOT") else {
         return;
     };
     let root = Path::new(&root);
-    let phase = std::env::var("TERMY_MUX_TEST_PHASE").unwrap();
-    let executable = std::env::var_os("TERMY_MUX_TEST_HOST_BINARY").map_or_else(
-        || Path::new(env!("CARGO_BIN_EXE_termy-session-host")).to_owned(),
+    let phase = std::env::var("MOONTERM_MUX_TEST_PHASE").unwrap();
+    let executable = std::env::var_os("MOONTERM_MUX_TEST_HOST_BINARY").map_or_else(
+        || Path::new(env!("CARGO_BIN_EXE_moonterm-session-host")).to_owned(),
         std::path::PathBuf::from,
     );
     let client = connect_or_start(root, &executable).unwrap();
@@ -173,7 +173,7 @@ fn child_client() {
             !history
                 .search_with_options(
                     "^42$",
-                    TermySearchOptions {
+                    MoonTermSearchOptions {
                         regex: true,
                         case_sensitive: true
                     }
@@ -217,8 +217,8 @@ fn processes_and_terminal_state_survive_client_process_exit() {
     let run = |phase| {
         let output = Command::new(std::env::current_exe().unwrap())
             .args(["--exact", "child_client", "--nocapture"])
-            .env("TERMY_MUX_TEST_ROOT", root.as_path())
-            .env("TERMY_MUX_TEST_PHASE", phase)
+            .env("MOONTERM_MUX_TEST_ROOT", root.as_path())
+            .env("MOONTERM_MUX_TEST_PHASE", phase)
             .output()
             .unwrap();
         assert!(
