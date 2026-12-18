@@ -51,3 +51,27 @@ pub(crate) const DEFAULT_WARN_ON_QUIT_WITH_RUNNING_PROCESS: bool = true;
 pub const VALID_SECTIONS: &[&str] = &["colors", "tab_title"];
 
 pub const SHELL_DECIDE_THEME_ID: &str = "shell-decide";
+
+/// The terminal font when none was chosen: a Nerd Font installed on this PC comes first, since prompts such as Oh My Posh and
+/// Starship draw their signs with it and show boxes without it; Windows' own Cascadia Code otherwise.
+pub fn default_font_family() -> String {
+    #[cfg(target_os = "windows")]
+    {
+        const NERD: [(&str, &str); 3] = [
+            ("CaskaydiaCoveNerdFontMono-Regular.ttf", "CaskaydiaCove Nerd Font Mono"),
+            ("CaskaydiaMonoNerdFontMono-Regular.ttf", "CaskaydiaMono Nerd Font Mono"),
+            ("JetBrainsMonoNerdFontMono-Regular.ttf", "JetBrainsMono Nerd Font Mono"),
+        ];
+        let dirs: Vec<std::path::PathBuf> = [
+            std::env::var_os("WINDIR").map(|w| std::path::Path::new(&w).join("Fonts")),
+            std::env::var_os("LOCALAPPDATA").map(|l| std::path::Path::new(&l).join(r"Microsoft\Windows\Fonts")),
+        ]
+        .into_iter()
+        .flatten()
+        .collect();
+        if let Some((_, family)) = NERD.iter().find(|(file, _)| dirs.iter().any(|d| d.join(file).is_file())) {
+            return (*family).to_string();
+        }
+    }
+    DEFAULT_FONT_FAMILY.to_string()
+}

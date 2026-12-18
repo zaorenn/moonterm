@@ -138,6 +138,28 @@ impl TerminalView {
             .overflow_hidden()
             .flex()
             .justify_end()
+            // Settings, where the eye looks for it: without a tab strip the window showed nothing that led there, and the
+            // shortcut alone was not found ("it has no settings").
+            .child(
+                div()
+                    .id("windows-caption-settings")
+                    .flex_none()
+                    .w(px(WINDOWS_CAPTION_BUTTON_WIDTH))
+                    .h_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .font_family(font_family)
+                    .text_size(px(WINDOWS_CAPTION_BUTTON_GLYPH_SIZE + 2.0))
+                    .text_color(glyph_color)
+                    .cursor_pointer()
+                    .hover(move |style| style.bg(hover_bg).text_color(hover_glyph_color))
+                    .active(move |style| style.bg(pressed_bg).text_color(hover_glyph_color))
+                    .on_click(|_, _, cx| {
+                        let _ = crate::app_actions::open_settings_or_config_file(cx);
+                    })
+                    .child("\u{E713}"),
+            )
             .child(Self::render_windows_caption_button(
                 "windows-caption-minimize",
                 "\u{E921}",

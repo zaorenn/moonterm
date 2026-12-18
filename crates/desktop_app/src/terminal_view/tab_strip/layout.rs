@@ -6,7 +6,8 @@ const TAB_STRIP_LAYOUT_EPSILON: f32 = 0.001;
 /// Minimize, maximize/restore and close, drawn by MoonTerm in the client-side
 /// titlebar and hit-tested by Windows as caption buttons.
 #[cfg(target_os = "windows")]
-const WINDOWS_CAPTION_BUTTONS_RESERVED_WIDTH: f32 = 3.0 * WINDOWS_CAPTION_BUTTON_WIDTH;
+// Settings, then minimize, maximize and close (caption_buttons.rs).
+const WINDOWS_CAPTION_BUTTONS_RESERVED_WIDTH: f32 = 4.0 * WINDOWS_CAPTION_BUTTON_WIDTH;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct TabStripGeometry {
