@@ -519,3 +519,14 @@ fn empty_query_hides_tasks_in_scored_lists_but_keeps_them_in_browsers() {
         "the Tasks browser still lists tasks with an empty query"
     );
 }
+
+#[test]
+fn copied_code_is_offered_by_its_first_line_and_found_by_any_of_it() {
+    let one = CommandPaletteItem::paste_clip("git status".into(), "Code");
+    assert_eq!(one.title, "Paste “git status”");
+    assert_eq!(one.status_hint.as_deref(), Some("Copied from Code"));
+    let many = CommandPaletteItem::paste_clip("cd D:\\work\ncargo build --release".into(), "");
+    assert_eq!(many.title, "Paste “cd D:\\work…”");
+    assert!(many.keywords.contains("cargo build"));
+    assert!(matches!(many.kind, CommandPaletteItemKind::PasteClip { ref text } if text.ends_with("--release")));
+}

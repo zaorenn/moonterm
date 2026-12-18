@@ -270,6 +270,7 @@ impl TerminalView {
                 );
                 items.extend(self.command_palette_plugin_items(cx));
                 items.extend(self.command_palette_visible_task_items());
+                items.extend(family_clips().into_iter().map(|(text, app)| CommandPaletteItem::paste_clip(text, &app)));
                 items
             }
             CommandPaletteMode::Themes => self.command_palette_theme_items(),
@@ -1260,6 +1261,10 @@ impl TerminalView {
                 self.close_command_palette(cx);
                 self.add_ssh_tab(&host_id, cx);
             }
+            CommandPaletteItemKind::PasteClip { text } => {
+                self.close_command_palette(cx);
+                self.write_terminal_paste_input(text.as_bytes(), cx);
+            }
             CommandPaletteItemKind::ManageSshHosts => {
                 self.close_command_palette(cx);
                 if let Err(error) = crate::app_actions::open_settings_section(
@@ -1762,6 +1767,25 @@ impl TerminalView {
                 | CommandAction::BrowseReleaseNotes
         )
     }
+}
+
+/// Tek pano geçmişi: the code copied lately anywhere, from the launcher's clipboard history over its pipe (this user's programs,
+/// this PC). Nothing when the launcher is not running or keeps no history; it answers in a few milliseconds, and is given at
+/// most a quarter of a second.
+fn family_clips() -> Vec<(String, String)> {
+    #[cfg(windows)]
+    {
+        #[derive(serde::Deserialize)]
+        struct Recent {
+            text: String,
+            #[serde(default)]
+            app: String,
+        }
+        let said = foolmoon_core::pipe::ask(r"\\.\pipe\FoolMoon.Launcher.Clips", "recent code 5", std::time::Duration::from_millis(250));
+        return said.ok().and_then(|s| serde_json::from_str::<Vec<Recent>>(&s).ok()).unwrap_or_default().into_iter().filter(|r| !r.text.trim().is_empty() && r.text.len() <= 4000).map(|r| (r.text, r.app)).collect();
+    }
+    #[allow(unreachable_code)]
+    Vec::new()
 }
 
 #[cfg(test)]

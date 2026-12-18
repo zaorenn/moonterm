@@ -87,6 +87,10 @@ pub(super) enum CommandPaletteItemKind {
         host_id: String,
     },
     ManageSshHosts,
+    /// Tek pano geçmişi: code copied lately anywhere (the launcher's clipboard history), typed in without Enter.
+    PasteClip {
+        text: String,
+    },
     Theme(String),
     TmuxSessionAttachOrSwitch {
         session_name: String,
@@ -227,6 +231,20 @@ impl CommandPaletteItem {
             kind: CommandPaletteItemKind::SshHost {
                 host_id: host.id.clone(),
             },
+        }
+    }
+
+    pub(super) fn paste_clip(text: String, app: &str) -> Self {
+        let line = text.lines().find(|l| !l.trim().is_empty()).unwrap_or("").trim();
+        let short: String = line.chars().take(60).collect();
+        let more = if short.len() < line.len() || text.trim().lines().count() > 1 { "…" } else { "" };
+        Self {
+            title: format!("Paste “{short}{more}”"),
+            keywords: format!("clipboard paste copied code history {text}").to_lowercase(),
+            enabled: true,
+            status_hint: Some(if app.is_empty() { "Copied".to_string() } else { format!("Copied from {app}") }),
+            tmux_status_hint: None,
+            kind: CommandPaletteItemKind::PasteClip { text },
         }
     }
 

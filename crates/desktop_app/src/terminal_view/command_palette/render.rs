@@ -314,6 +314,7 @@ impl TerminalView {
                 CommandPaletteItemKind::Theme(_)
                 | CommandPaletteItemKind::SshHost { .. }
                 | CommandPaletteItemKind::ManageSshHosts
+                | CommandPaletteItemKind::PasteClip { .. }
                 | CommandPaletteItemKind::PluginInputSubmit { .. }
                 | CommandPaletteItemKind::PluginInputOption { .. }
                 | CommandPaletteItemKind::TmuxSessionAttachOrSwitch { .. }

@@ -74,6 +74,7 @@ pub(super) fn palette_item_icon_path(item: &CommandPaletteItem) -> &'static str 
             plugins::plugin_icon_path(*icon)
         }
         CommandPaletteItemKind::Theme(_) => "icons/settings/themes.svg",
+        CommandPaletteItemKind::PasteClip { .. } => "icons/command_palette/clipboard.svg",
         CommandPaletteItemKind::SshHost { .. } | CommandPaletteItemKind::ManageSshHosts => {
             "icons/settings/ssh.svg"
         }
@@ -224,6 +225,7 @@ pub(super) fn palette_item_category(item: &CommandPaletteItem) -> Option<String>
         CommandPaletteItemKind::SshHost { .. } | CommandPaletteItemKind::ManageSshHosts => {
             Some("SSH".to_string())
         }
+        CommandPaletteItemKind::PasteClip { .. } => Some("Clipboard".to_string()),
         CommandPaletteItemKind::Task { .. } => Some("Tasks".to_string()),
         _ => None,
     }
@@ -239,6 +241,7 @@ pub(super) fn palette_item_tint_category(item: &CommandPaletteItem) -> &'static 
         | CommandPaletteItemKind::PluginInputOption { .. } => "Plugins",
         CommandPaletteItemKind::Theme(_) => "Appearance",
         CommandPaletteItemKind::SshHost { .. } | CommandPaletteItemKind::ManageSshHosts => "SSH",
+        CommandPaletteItemKind::PasteClip { .. } => "Edit",
         CommandPaletteItemKind::TmuxSessionAttachOrSwitch { .. }
         | CommandPaletteItemKind::TmuxSessionCreateAndAttach { .. }
         | CommandPaletteItemKind::TmuxSessionDetachCurrent
