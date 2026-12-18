@@ -271,6 +271,12 @@ impl TerminalView {
                 items.extend(self.command_palette_plugin_items(cx));
                 items.extend(self.command_palette_visible_task_items());
                 items.extend(family_clips().into_iter().map(|(text, app)| CommandPaletteItem::paste_clip(text, &app)));
+                if let Some(text) = self.selected_text().filter(|t| !t.trim().is_empty())
+                    && foolmoon_core::apps::find("moonnotes").is_some()
+                {
+                    let cwd = self.session.tabs.get(self.session.active_tab).and_then(|t| t.last_prompt_cwd.clone()).unwrap_or_default();
+                    items.insert(0, CommandPaletteItem::send_to_notes(text, cwd));
+                }
                 items
             }
             CommandPaletteMode::Themes => self.command_palette_theme_items(),
@@ -1265,6 +1271,10 @@ impl TerminalView {
                 self.close_command_palette(cx);
                 self.write_terminal_paste_input(text.as_bytes(), cx);
             }
+            CommandPaletteItemKind::SendToNotes { text, cwd } => {
+                self.close_command_palette(cx);
+                send_to_notes(text, cwd);
+            }
             CommandPaletteItemKind::ManageSshHosts => {
                 self.close_command_palette(cx);
                 if let Err(error) = crate::app_actions::open_settings_section(
@@ -1772,6 +1782,14 @@ impl TerminalView {
 /// Tek pano geçmişi: the code copied lately anywhere, from the launcher's clipboard history over its pipe (this user's programs,
 /// this PC). Nothing when the launcher is not running or keeps no history; it answers in a few milliseconds, and is given at
 /// most a quarter of a second.
+/// Not her yerde: through the launcher (`foolmoon.exe --note moonterm <folder> <text>`), which writes it as code in MoonNotes' Inbox.
+fn send_to_notes(text: String, cwd: String) {
+    std::thread::spawn(move || {
+        let Some(exe) = foolmoon_core::apps::find("launcher").map(|a| std::path::PathBuf::from(a.exe)).filter(|e| e.is_file()) else { return };
+        let _ = std::process::Command::new(exe).args(["--note", "moonterm", &cwd, &text]).spawn();
+    });
+}
+
 fn family_clips() -> Vec<(String, String)> {
     #[cfg(windows)]
     {

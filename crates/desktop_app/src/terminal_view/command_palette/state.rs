@@ -91,6 +91,11 @@ pub(super) enum CommandPaletteItemKind {
     PasteClip {
         text: String,
     },
+    /// Not her yerde: the selected lines to MoonNotes, as code, with the folder they came from.
+    SendToNotes {
+        text: String,
+        cwd: String,
+    },
     Theme(String),
     TmuxSessionAttachOrSwitch {
         session_name: String,
@@ -245,6 +250,19 @@ impl CommandPaletteItem {
             status_hint: Some(if app.is_empty() { "Copied".to_string() } else { format!("Copied from {app}") }),
             tmux_status_hint: None,
             kind: CommandPaletteItemKind::PasteClip { text },
+        }
+    }
+
+    /// Not her yerde: shown while something is selected and MoonNotes is on this PC.
+    pub(super) fn send_to_notes(text: String, cwd: String) -> Self {
+        let lines = text.trim().lines().count();
+        Self {
+            title: "Send Selection to MoonNotes".to_string(),
+            keywords: "moonnotes note notes send selection output not gönder".to_string(),
+            enabled: true,
+            status_hint: Some(if lines == 1 { "1 line".to_string() } else { format!("{lines} lines") }),
+            tmux_status_hint: None,
+            kind: CommandPaletteItemKind::SendToNotes { text, cwd },
         }
     }
 

@@ -75,6 +75,7 @@ pub(super) fn palette_item_icon_path(item: &CommandPaletteItem) -> &'static str 
         }
         CommandPaletteItemKind::Theme(_) => "icons/settings/themes.svg",
         CommandPaletteItemKind::PasteClip { .. } => "icons/command_palette/clipboard.svg",
+        CommandPaletteItemKind::SendToNotes { .. } => "icons/command_palette/clipboard.svg",
         CommandPaletteItemKind::SshHost { .. } | CommandPaletteItemKind::ManageSshHosts => {
             "icons/settings/ssh.svg"
         }
@@ -226,6 +227,7 @@ pub(super) fn palette_item_category(item: &CommandPaletteItem) -> Option<String>
             Some("SSH".to_string())
         }
         CommandPaletteItemKind::PasteClip { .. } => Some("Clipboard".to_string()),
+        CommandPaletteItemKind::SendToNotes { .. } => Some("MoonNotes".to_string()),
         CommandPaletteItemKind::Task { .. } => Some("Tasks".to_string()),
         _ => None,
     }
@@ -242,6 +244,7 @@ pub(super) fn palette_item_tint_category(item: &CommandPaletteItem) -> &'static 
         CommandPaletteItemKind::Theme(_) => "Appearance",
         CommandPaletteItemKind::SshHost { .. } | CommandPaletteItemKind::ManageSshHosts => "SSH",
         CommandPaletteItemKind::PasteClip { .. } => "Edit",
+        CommandPaletteItemKind::SendToNotes { .. } => "Edit",
         CommandPaletteItemKind::TmuxSessionAttachOrSwitch { .. }
         | CommandPaletteItemKind::TmuxSessionCreateAndAttach { .. }
         | CommandPaletteItemKind::TmuxSessionDetachCurrent

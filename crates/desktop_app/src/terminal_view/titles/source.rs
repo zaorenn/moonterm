@@ -306,6 +306,10 @@ impl TerminalView {
                     self.set_explicit_title(index, prompt_title)
                 }
                 ExplicitTitlePayload::Command { title, command } => {
+                    // Ekosistem araması and the day's line: the command, with the folder it ran in (foolmoon_core::recent)
+                    let cwd = self.session.tabs[index].last_prompt_cwd.clone().unwrap_or_default();
+                    let args = if folder_said(&cwd) { vec![cwd.clone()] } else { Vec::new() };
+                    foolmoon_core::recent::note("moonterm", "command", &command, &cwd, args);
                     self.session.tabs[index].running_process = true;
                     self.session.tabs[index].current_command = Some(command);
                     let tab_id = self.session.tabs[index].id;

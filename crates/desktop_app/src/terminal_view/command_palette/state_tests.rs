@@ -530,3 +530,11 @@ fn copied_code_is_offered_by_its_first_line_and_found_by_any_of_it() {
     assert!(many.keywords.contains("cargo build"));
     assert!(matches!(many.kind, CommandPaletteItemKind::PasteClip { ref text } if text.ends_with("--release")));
 }
+
+#[test]
+fn selected_lines_go_to_moonnotes_said_by_their_count() {
+    let item = CommandPaletteItem::send_to_notes("error: one\nnote: two\n".to_string(), "C:\\src".to_string());
+    assert_eq!(item.status_hint.as_deref(), Some("2 lines"));
+    assert!(item.keywords.contains("moonnotes"));
+    assert!(matches!(item.kind, CommandPaletteItemKind::SendToNotes { ref cwd, .. } if cwd == "C:\\src"));
+}
