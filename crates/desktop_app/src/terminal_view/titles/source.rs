@@ -293,6 +293,7 @@ impl TerminalView {
         if let Some(explicit_payload) = self.parse_explicit_title(title) {
             return match explicit_payload {
                 ExplicitTitlePayload::Prompt { title, cwd } => {
+                    tell_family_folder(&cwd);
                     self.session.tabs[index].last_prompt_cwd = Some(cwd);
                     self.session.tabs[index].running_process = false;
                     self.session.tabs[index].current_command = None;
@@ -318,6 +319,8 @@ impl TerminalView {
         if self.session.tabs[index].shell_title.as_deref() == Some(shell_title.as_str()) {
             return false;
         }
+        // cmd and PowerShell name the window by the folder they are in
+        tell_family_folder(title.trim_start_matches("Administrator: ").trim_start_matches("Yönetici: "));
 
         self.session.tabs[index].shell_title = Some(shell_title);
         self.refresh_tab_title(index)
@@ -343,10 +346,35 @@ impl TerminalView {
     }
 }
 
+/// Ay Akışı: the folder the shell is in, for the notch's "go on with it" (foolmoon_core::handoff). Only a folder that is there:
+/// a title such as "npm run dev" is not one.
+fn tell_family_folder(cwd: &str) {
+    let cwd = cwd.trim();
+    if !folder_said(cwd) || !Path::new(cwd).is_dir() {
+        return;
+    }
+    let name = Path::new(cwd).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| cwd.to_string());
+    foolmoon_core::handoff::tell("moonterm", &name, cwd, vec![cwd.to_string()]);
+}
+
+/// Whether a title is an absolute folder path (`C:\…`, `\\server\…`, `/…`). Pure.
+pub(crate) fn folder_said(s: &str) -> bool {
+    let b = s.as_bytes();
+    (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')) || s.starts_with("\\\\") || (s.starts_with('/') && !s.contains(' '))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::config::{TabTitleConfig, TabTitleSource};
+
+    #[test]
+    fn only_a_folder_path_is_told_to_the_family() {
+        assert!(folder_said("C:\\Users\\ada\\code"));
+        assert!(folder_said("D:/work"));
+        assert!(!folder_said("npm run dev"));
+        assert!(!folder_said("Windows PowerShell"));
+    }
 
     fn expected_home_relative_path(parts: &[&str]) -> String {
         if parts.is_empty() {
