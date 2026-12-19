@@ -61,6 +61,10 @@ pub struct RuntimeConfigLoad {
 
 pub(crate) const DEFAULT_CONFIG: &str = moonterm_core::config_core::DEFAULT_CONFIG_TEMPLATE;
 
+pub(crate) fn notify_config_changed() {
+    io::notify_config_changed();
+}
+
 fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
     let original_contents =
         fs::read_to_string(&path).map_err(|source| ConfigIoError::ReadConfig {
@@ -74,7 +78,7 @@ fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
     }
     let fingerprint = config_fingerprint_from_bytes(contents.as_bytes());
     let mut report = AppConfig::from_contents_with_report(&contents);
-    follow_foolmoon_glass(&mut report.config);
+    follow_foolmoon_glass(&mut report.config, &contents);
 
     Ok(LoadedConfig {
         path,
@@ -84,17 +88,39 @@ fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
     })
 }
 
-/// (MoonTerm) With the FoolMoon theme and an opacity left at 1, a clear
-/// FoolMoon material (Glass, Crystal) makes the window see-through and
-/// blurred like the other FoolMoon windows. An opacity the user set wins.
-fn follow_foolmoon_glass(config: &mut AppConfig) {
+fn raw_sets_key(contents: &str, key: &str) -> bool {
+    contents.lines().any(|line| {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            return false;
+        }
+        trimmed
+            .strip_prefix(key)
+            .is_some_and(|rest| rest.starts_with('=') || rest.starts_with(char::is_whitespace))
+    })
+}
+
+/// (MoonTerm) With the FoolMoon theme and an opacity the user did not explicitly set,
+/// a clear FoolMoon material (Glass, Crystal) makes the window see-through and blurred
+/// like the other FoolMoon windows. An explicit `background_opacity` (even `1.0`) wins.
+/// If no `theme` is explicitly configured and FoolMoon has a shared/own theme file, adopt `"foolmoon"`.
+fn follow_foolmoon_glass(config: &mut AppConfig, contents: &str) {
+    let explicit_opacity = raw_sets_key(contents, "background_opacity");
+    let explicit_theme = raw_sets_key(contents, "theme");
+    if !explicit_theme && (foolmoon_core::Theme::load_for("moonterm").is_some() || foolmoon_core::Theme::load_shared().is_some()) {
+        config.theme = "foolmoon".to_string();
+    }
+    if explicit_opacity {
+        return;
+    }
+    let active = moonterm_core::themes::normalize_theme_id(&config.theme);
     // FoolMoon Neon is a dark acrylic window, 85% of its ground over the blurred desktop
-    if moonterm_core::themes::normalize_theme_id(&config.theme) == "foolmoon-neon" && config.background_opacity >= 1.0 {
+    if active == "foolmoon-neon" && config.background_opacity >= 1.0 {
         config.background_opacity = 0.85;
         config.background_blur = true;
         return;
     }
-    let follows = moonterm_core::themes::normalize_theme_id(&config.theme) == "foolmoon" && config.background_opacity >= 1.0;
+    let follows = active == "foolmoon" && config.background_opacity >= 1.0;
     if !follows {
         return;
     }
@@ -636,5 +662,20 @@ mod tests {
             &HashSet::from([String::from("one-dark")]),
         );
         assert_eq!(output, "theme = one-dark\nfont_size = 14\n");
+    }
+
+    #[test]
+    fn explicit_background_opacity_is_never_overwritten_by_foolmoon_glass() {
+        assert!(raw_sets_key("background_opacity = 1.0\n", "background_opacity"));
+        assert!(!raw_sets_key("# background_opacity = 0.8\nfont_size = 13\n", "background_opacity"));
+        let mut cfg = AppConfig::from_contents_with_report("theme = foolmoon-neon\nbackground_opacity = 1.0\n").config;
+        follow_foolmoon_glass(&mut cfg, "theme = foolmoon-neon\nbackground_opacity = 1.0\n");
+        assert_eq!(cfg.background_opacity, 1.0);
+        assert!(!cfg.background_blur);
+
+        let mut neon = AppConfig::from_contents_with_report("theme = foolmoon-neon\n").config;
+        follow_foolmoon_glass(&mut neon, "theme = foolmoon-neon\n");
+        assert_eq!(neon.background_opacity, 0.85);
+        assert!(neon.background_blur);
     }
 }

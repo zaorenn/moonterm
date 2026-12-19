@@ -893,6 +893,12 @@ fn main() {
                 log::debug!("FoolMoon apps list: {error}");
             }
         });
+        // Live theme reload when FoolMoon Launcher updates theme.json or MoonTerm's own theme file.
+        if let Ok(watcher) = foolmoon_core::shared::watch(&["theme.json", "theme.moonterm.json"], |_| {
+            config::notify_config_changed();
+        }) {
+            std::mem::forget(watcher);
+        }
 
         let mut startup_config_error = None;
         let startup_load =
