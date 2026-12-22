@@ -3225,8 +3225,6 @@ dependencies = [
 [[package]]
 name = "gpui-pre-windows"
 version = "0.3.7"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f05592a6f9e3e6bb7a9f2a0d4779271cf747a948db1c07b02448de777ffff8f3"
 dependencies = [
  "accesskit",
  "accesskit_windows",
@@ -4591,7 +4589,7 @@ dependencies = [
 
 [[package]]
 name = "moonterm"
-version = "1.1.1"
+version = "1.1.2"
 dependencies = [
  "anyhow",
  "cc",

@@ -3276,7 +3276,8 @@ impl TerminalView {
                         let window_active = window.is_window_active();
                         this.update(cx, |view, cx| {
                             if !window_active {
-                                view.cursor_blink_visible = true;
+                                // it blinks again once the window is back
+                                view.reset_cursor_blink_phase();
                                 return;
                             }
                             if view.tick_cursor_blink()
@@ -3471,7 +3472,7 @@ impl TerminalView {
             cursor_style: config.cursor_style,
             cursor_blink: config.cursor_blink,
             cursor_blink_visible: true,
-            last_cursor_input_at: None,
+            last_cursor_input_at: Some(Instant::now()),
             background_opacity: config.background_opacity,
             chrome_contrast: config.chrome_contrast,
             background_opacity_cells: config.background_opacity_cells,
@@ -4198,8 +4199,9 @@ impl TerminalView {
 
         // Hold the cursor solid for one blink interval after the last keystroke
         // so sustained typing doesn't fight the 530ms toggle. Matches xterm.
+        // Nobody types any more: it stays lit as well.
         if let Some(t) = self.last_cursor_input_at
-            && t.elapsed() < Duration::from_millis(CURSOR_BLINK_INTERVAL_MS)
+            && !cursor_blinks_after(t.elapsed())
         {
             if !self.cursor_blink_visible {
                 self.cursor_blink_visible = true;

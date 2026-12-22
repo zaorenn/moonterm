@@ -11,6 +11,8 @@ pub(super) const MAX_TAB_TITLE_CHARS: usize = 96;
 pub(super) const DEFAULT_TAB_TITLE: &str = "Terminal";
 pub(super) const COMMAND_TITLE_DELAY_MS: u64 = 250;
 pub(super) const CURSOR_BLINK_INTERVAL_MS: u64 = 530;
+/// The cursor blinks to be found again; when nobody has typed for this long it stays lit, so a terminal left open draws nothing.
+pub(super) const CURSOR_REST_AFTER: std::time::Duration = std::time::Duration::from_secs(20);
 pub(super) const TMUX_TITLE_REFRESH_DEBOUNCE_MS: u64 = 120;
 pub(super) const SELECTION_BG_ALPHA: f32 = 0.35;
 pub(super) const DIM_TEXT_FACTOR: f32 = 0.66;
@@ -147,3 +149,21 @@ pub(super) const UPDATE_BANNER_PROGRESS_HEIGHT: f32 = 6.0;
 pub(super) const RELEASE_NOTES_PANEL_WIDTH: f32 = 560.0;
 pub(super) const RELEASE_NOTES_PANEL_MAX_HEIGHT: f32 = 560.0;
 pub(super) const RELEASE_NOTES_SCRIM_ALPHA: f32 = 0.28;
+
+/// Whether the cursor blinks this long after the last key: not while typing, not once nobody is there.
+pub(super) fn cursor_blinks_after(quiet: std::time::Duration) -> bool {
+    quiet >= std::time::Duration::from_millis(CURSOR_BLINK_INTERVAL_MS) && quiet < CURSOR_REST_AFTER
+}
+
+#[cfg(test)]
+mod cursor_tests {
+    use super::*;
+    use std::time::Duration;
+
+    #[test]
+    fn the_cursor_is_lit_while_typing_and_once_nobody_types_any_more() {
+        assert!(!cursor_blinks_after(Duration::from_millis(100)));
+        assert!(cursor_blinks_after(Duration::from_secs(3)));
+        assert!(!cursor_blinks_after(Duration::from_secs(21)));
+    }
+}

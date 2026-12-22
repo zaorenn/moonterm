@@ -6,6 +6,11 @@ members = [
   "crates/pty",
 ]
 resolver = "2"
+exclude = ["vendor"]
+
+# GPUI's Windows platform with frames on demand (vendor/gpui-pre-windows/MOONTERM.md)
+[patch.crates-io]
+gpui-pre-windows = { path = "vendor/gpui-pre-windows" }
 
 [workspace.dependencies]
 anyhow = "1.0"
