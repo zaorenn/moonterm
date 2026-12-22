@@ -1,108 +1,46 @@
-<p align="center">
-  <img alt="MoonTerm — The terminal, at full speed" src="./assets/moonterm-readme-hero-v2.png" width="900" />
-</p>
+<p align="center"><img src="assets/moonterm_icon.png" width="104" alt=""></p>
+<h1 align="center">MoonTerm</h1>
 
-<p align="center">
-  <a href="https://github.com/zaorenn/moonterm/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/zaorenn/moonterm?style=flat-square&color=7aa2f7&labelColor=16161e" /></a>
-  <a href="https://github.com/zaorenn/moonterm/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/zaorenn/moonterm?style=flat-square&color=9ece6a&labelColor=16161e" /></a>
-  <a href="./LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-c0caf5?style=flat-square&labelColor=16161e" /></a>
-</p>
+<p align="center">A terminal for Windows, written in Rust and drawn on the graphics card. Part of FoolMoon.<br>
+<a href="#türkçe">Türkçe</a></p>
 
-<p align="center">
-  <a href="https://github.com/zaorenn/moonterm"><strong>Download</strong></a> ·
-  <a href="https://github.com/zaorenn/moonterm"><strong>Documentation</strong></a> ·
-  <a href="https://github.com/zaorenn/moonterm/releases"><strong>Releases</strong></a> ·
-  <a href="./CONTRIBUTING.md"><strong>Contribute</strong></a>
-</p>
+## What it does
 
-MoonTerm is a fast, native terminal for macOS, Linux, and Windows. It combines GPU-accelerated rendering with the terminal workflows you use every day—tabs, splits, search, tasks, layouts, themes, and optional tmux sessions—without turning the interface into a control panel.
+- **Draws only what changed.** Rows that stay the same are kept, so long output stays smooth.
+- **Tabs, splits and layouts** that can be saved and opened again.
+- **Search, tasks and a command palette**, with keys you can change.
+- **Themes, fonts and colours**, in one plain settings file: see [the settings](docs/configuration.md) and [the keys](docs/keybindings.md).
+- **tmux**, if you want your sessions kept.
 
-- Damage-scoped GPU rendering with dirty-span cell caching
-- Tabs, splits, search, tasks, and reusable layouts
-- Configurable keybindings, colors, themes, and terminal behavior
-- Optional tmux control-mode sessions
-- Native platform integration with a reusable headless runtime and FFI
+## With the other FoolMoon apps
 
-## Install
+MoonTerm wears the look chosen in FoolMoon the moment it changes, offers the code you copied lately in its palette, and sends selected
+lines to MoonNotes.
+It is installed and updated from [FoolMoon](https://github.com/zaorenn/foolmoon-launcher) → Apps, and works the same without FoolMoon.
 
-Download the latest build from **[moonterm.sh/download](https://github.com/zaorenn/moonterm)** or browse every artifact on **[GitHub Releases](https://github.com/zaorenn/moonterm/releases)**.
+## Build
 
-macOS DMGs from v0.2.75 onward are signed and notarized. Open the DMG and drag
-MoonTerm to `/Applications`. See [macOS troubleshooting](https://github.com/zaorenn/moonterm)
-if the app still does not open.
-
-On Windows, run `MoonTerm-<version>-windows-x64-Setup.exe` (or the `arm64` one on
-ARM64 PCs). It installs for the current user without an administrator prompt;
-pass `/ALLUSERS` or pick **Install for all users** to install under Program
-Files. See the [installation guide](https://github.com/zaorenn/moonterm)
-for SmartScreen and winget notes.
-
-### Build from source
-
-MoonTerm is a Rust workspace. Build and launch the desktop app with:
-
-```bash
+```powershell
 cargo run --release -p moonterm
 ```
 
-See the [installation guide](https://github.com/zaorenn/moonterm) for platform-specific steps.
+The repository keeps parts of the original for macOS and Linux; MoonTerm is made and tried on Windows.
 
-## What you can shape
+## Licence
 
-MoonTerm keeps its behavior in plain configuration rather than burying it in hidden application state.
+MIT, see [LICENSE](LICENSE). MoonTerm is made from [Termy](https://github.com/lassejlv/termy) by Lasse Vestergaard, MIT; the copyright of that
+work stays with its author. [NOTICE](NOTICE) says what was taken and what was left out.
 
-| Surface | What you control |
-| --- | --- |
-| Appearance | Themes, colors, fonts, chrome contrast, and tab presentation |
-| Input | Keybindings, terminal behavior, mouse reporting, and shortcuts |
-| Workspace | Tabs, split panes, tasks, reusable layouts, and working directories |
-| Sessions | Local shells and optional tmux-backed sessions |
+---
 
-Start with [Customize MoonTerm](https://github.com/zaorenn/moonterm) or use the complete [configuration reference](https://github.com/zaorenn/moonterm).
+## Türkçe
 
-## Architecture
+Windows için, Rust ile yazılmış, ekran kartıyla çizilen bir terminal. FoolMoon'un parçası.
 
-MoonTerm is more than a window around a PTY. Its terminal emulation uses MoonTerm's own streaming parser, screen storage, and native PTY runtime. The repository also contains a GPUI desktop application, CLI, native FFI, website, and release tooling.
+- **Yalnızca değişeni çizer**; uzun çıktılar akıcı kalır.
+- **Sekmeler, bölmeler** ve kaydedilip yeniden açılan düzenler.
+- **Arama, görevler ve komut paleti**; tuşlar değiştirilebilir.
+- **Temalar, yazı tipleri, renkler** tek bir ayar dosyasında.
+- FoolMoon'da seçtiğin görünümü anında giyer, son kopyaladığın kodları paletinde sunar, seçtiğin satırları MoonNotes'a gönderir.
 
-```text
-desktop / embedding hosts
-        │
-        ├── terminal UI and platform integration
-        │
-        ├── reusable command, search, theme, and release crates
-        │
-        └── terminal runtime, PTY, parser, and rendering snapshots
-```
-
-Read [Project Layout](./docs/architecture/project-layout.md) for ownership boundaries and [Release Packaging](./docs/architecture/release-packaging.md) for artifact flow.
-
-## Sponsors
-
-MoonTerm is supported by companies and people who care about fast, native developer tools.
-
-<p align="center">
-  <a href="https://neon.tech">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="./assets/legends/neon-logo-dark-color.svg" />
-      <source media="(prefers-color-scheme: light)" srcset="./assets/legends/neon-logo-light-color.svg" />
-      <img alt="Neon" src="./assets/legends/neon-logo-light-color.svg" width="157" />
-    </picture>
-  </a>
-  &nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="https://github.com/mezotv">
-    <img alt="Dominik Koch" src="https://github.com/mezotv.png" width="64" />
-  </a>
-</p>
-
-<p align="center">Analytics by <a href="https://kobbe.io">Kobbe</a>.</p>
-
-## Roadmap and contributing
-
-- [Engineering quality roadmap](./docs/engineering/roadmap.md)
-- [Contributor setup and validation](./CONTRIBUTING.md)
-
-Contributions are welcome. Keep changes scoped, run the nearest validation command, and preserve the boundaries documented in the architecture guide.
-
-<p align="center">
-  <sub>MIT licensed · Built in Rust · <a href="https://github.com/zaorenn/moonterm">moonterm.sh</a></sub>
-</p>
+**Kurulum:** FoolMoon → Uygulamalar. **Lisans:** MIT; Lasse Vestergaard'ın [Termy](https://github.com/lassejlv/termy) projesi üzerine kuruludur.
