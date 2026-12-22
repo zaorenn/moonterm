@@ -2,6 +2,7 @@ mod catppuccin_mocha;
 mod dracula;
 pub mod foolmoon;
 pub mod foolmoon_neon;
+pub mod moon_looks;
 mod gruvbox_dark;
 mod material_dark;
 mod monokai;
@@ -42,7 +43,10 @@ pub struct BuiltinTheme {
 const COLLECTION_THEMES: &str = include_str!("collection/themes.tsv");
 
 /// MoonTerm's own themes, which [`builtin_themes`] lists first.
-pub const MOONTERM_THEME_IDS: [&str; 4] = ["foolmoon-neon", "foolmoon", "moonterm", "moonterm-light"];
+pub const MOONTERM_THEME_IDS: [&str; 15] = [
+    "foolmoon", "foolmoon-neon", "moonterm", "moonterm-light", "moon-dusk", "moon-tape", "moon-amber", "moon-phosphor", "moon-grid",
+    "moon-sunset", "moon-aurora", "moon-stars", "moon-rain", "moon-noir", "moon-blueprint",
+];
 
 /// MoonTerm's own themes first ([`MOONTERM_THEME_IDS`]), then the collection in
 /// name order. The other palettes
@@ -52,17 +56,17 @@ pub fn builtin_themes() -> &'static [BuiltinTheme] {
     static THEMES: OnceLock<Vec<BuiltinTheme>> = OnceLock::new();
     THEMES.get_or_init(|| {
         let mut themes = vec![
-            // dark acrylic and neon under the retro effect: MoonTerm's default
-            BuiltinTheme {
-                id: "foolmoon-neon",
-                name: "FoolMoon Neon",
-                colors: foolmoon_neon::theme(),
-            },
-            // the look of every FoolMoon app; read again whenever it is asked for by id (see builtin_theme)
+            // the look of every FoolMoon app, MoonTerm's default; read again whenever it is asked for by id (see builtin_theme)
             BuiltinTheme {
                 id: "foolmoon",
                 name: "FoolMoon",
                 colors: foolmoon::theme(),
+            },
+            // dark acrylic and neon
+            BuiltinTheme {
+                id: "foolmoon-neon",
+                name: "FoolMoon Neon",
+                colors: foolmoon_neon::theme(),
             },
             BuiltinTheme {
                 id: "moonterm",
@@ -75,6 +79,7 @@ pub fn builtin_themes() -> &'static [BuiltinTheme] {
                 colors: moonterm_light(),
             },
         ];
+        themes.extend(moon_looks::themes());
         let mut collection: Vec<BuiltinTheme> = COLLECTION_THEMES
             .lines()
             .filter_map(parse_collection_theme)

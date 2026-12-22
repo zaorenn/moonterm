@@ -146,7 +146,6 @@ fn tab_actions_are_always_palette_visible() {
 fn file_menu_includes_requested_pane_actions() {
     let file_entries = CommandAction::menu_entries_for_root(MenuRoot::File);
 
-    #[cfg(not(target_os = "windows"))]
     for action in [
         CommandAction::ClosePaneOrTab,
         CommandAction::SplitPaneVertical,
@@ -159,17 +158,10 @@ fn file_menu_includes_requested_pane_actions() {
         );
     }
     #[cfg(target_os = "windows")]
-    for action in [
-        CommandAction::ManageTmuxSessions,
-        CommandAction::SplitPaneVertical,
-        CommandAction::SplitPaneHorizontal,
-        CommandAction::FocusPaneNext,
-    ] {
-        assert!(
-            !file_entries.iter().any(|entry| entry.action == action),
-            "unexpected {action:?} in File menu on Windows"
-        );
-    }
+    assert!(
+        !file_entries.iter().any(|entry| entry.action == CommandAction::ManageTmuxSessions),
+        "tmux sessions in the File menu on Windows"
+    );
 
     let close_pane_or_tab = file_entries
         .iter()
@@ -211,7 +203,7 @@ fn file_menu_section_order_is_stable() {
     #[cfg(not(target_os = "windows"))]
     assert_eq!(sections, [0, 0, 0, 1, 1, 1, 1, 1]);
     #[cfg(target_os = "windows")]
-    assert_eq!(sections, [0, 0, 0, 1]);
+    assert_eq!(sections, [0, 0, 0, 1, 1, 1, 1]);
 }
 
 #[test]
@@ -271,12 +263,10 @@ fn palette_visibility_filters_by_platform() {
 }
 
 #[test]
-fn windows_hides_tmux_commands_from_palette_without_tmux_runtime() {
+fn the_palette_offers_panes_everywhere_and_tmux_sessions_not_on_windows() {
     let entries = CommandAction::palette_entries();
-    #[cfg(target_os = "windows")]
     {
         for action in [
-            CommandAction::ManageTmuxSessions,
             CommandAction::SplitPaneVertical,
             CommandAction::SplitPaneHorizontal,
             CommandAction::ClosePane,
@@ -293,25 +283,16 @@ fn windows_hides_tmux_commands_from_palette_without_tmux_runtime() {
             CommandAction::TogglePaneZoom,
         ] {
             assert!(
-                !entries.iter().any(|entry| entry.action == action),
-                "unexpected tmux palette action {action:?} on Windows"
+                entries.iter().any(|entry| entry.action == action),
+                "missing palette action {action:?}"
             );
         }
     }
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        assert!(
-            entries
-                .iter()
-                .any(|entry| entry.action == CommandAction::ManageTmuxSessions)
-        );
-        assert!(
-            entries
-                .iter()
-                .any(|entry| entry.action == CommandAction::SplitPaneVertical)
-        );
-    }
+    assert_eq!(
+        entries.iter().any(|entry| entry.action == CommandAction::ManageTmuxSessions),
+        !cfg!(target_os = "windows")
+    );
 }
 
 #[cfg(target_os = "windows")]

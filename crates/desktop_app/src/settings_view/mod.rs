@@ -31,6 +31,7 @@ mod components;
 mod default_terminal;
 mod input_mode;
 mod keybinds;
+mod looks;
 mod plugins;
 mod search;
 mod sections;

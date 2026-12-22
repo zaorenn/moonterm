@@ -1,6 +1,6 @@
 # Main settings
-# Current color scheme name (foolmoon: the look chosen in the FoolMoon launcher)
-theme = foolmoon-neon
+# Current color scheme name
+theme = foolmoon
 # Use a single theme or switch with system appearance
 theme_mode = manual
 # Theme applied when system appearance is light
@@ -109,18 +109,28 @@ line_height = 1.40
 cursor_style = block
 # Enable blinking cursor animation
 cursor_blink = true
-# Window background opacity (0.0 to 1.0). Left at 1, theme = foolmoon-neon is 85% and blurred, and with theme = foolmoon a clear FoolMoon material (Glass, Crystal) makes the window see-through
+# Window background opacity (0.0 to 1.0)
 background_opacity = 1
 # Apply window transparency to explicit terminal cell backgrounds
 background_opacity_cells = false
 # Enable blur effect for transparent backgrounds
 background_blur = false
-# Scanlines and a soft vignette over the terminal, like an old CRT or a VHS tape
-retro_effect = true
+# Painted behind the text, which stays as bright as the theme makes it
+screen_effect = off
+# How much of the effect shows (0 to 100)
+screen_effect_strength = 60
+# A PNG, JPG, GIF, WebP or SVG file shown behind the text; none for no picture
+background_image = none
+# Size of the picture in percent of the window
+background_image_size = 40
+# How much the picture shows (0 to 100); low values keep the text easy to read
+background_image_opacity = 20
+# Where the picture stands
+background_image_position = center
 # Left and right terminal padding
-padding_x = 24
+padding_x = 10
 # Top and bottom terminal padding
-padding_y = 16
+padding_y = 6
 # Mouse wheel scroll speed multiplier
 mouse_scroll_multiplier = 3
 # Terminal scrollbar visibility behavior

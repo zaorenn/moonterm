@@ -1,4 +1,4 @@
-//! FoolMoon Neon: a near-black ground with pink and violet neon, made to sit under the retro effect (scanlines, vignette) on an
+//! FoolMoon Neon: a near-black ground with pink and violet neon, made for an
 //! 85% acrylic window. No picture behind the text: the light is the words'. Every colour reads at least 3:1 on the ground, text
 //! 4.5:1 (tests below).
 

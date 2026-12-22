@@ -20,7 +20,7 @@ pub(crate) use io::write_atomic_unsynced;
 pub use io::{ensure_config_file, open_config_file, subscribe_config_changes};
 pub use mutate::{
     import_colors_from_json, prettify_config_file, remove_root_setting, set_color_setting,
-    set_keybind_lines, set_root_setting, set_theme_in_config, upsert_task,
+    set_keybind_lines, set_root_setting, set_root_settings, set_theme_in_config, upsert_task,
 };
 pub use preview::{
     BackgroundOpacityPreview, current_background_opacity_preview, effective_background_opacity,
@@ -71,7 +71,7 @@ fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
             path: path.clone(),
             source,
         })?;
-    let contents = migrate_legacy_builtin_theme_in_contents(&original_contents);
+    let contents = migrate_old_first_look(&migrate_legacy_builtin_theme_in_contents(&original_contents));
     if contents != original_contents {
         io::write_atomic(&path, &contents)?;
         io::notify_config_changed();
@@ -86,6 +86,29 @@ fn load_from_path(path: PathBuf) -> Result<LoadedConfig, ConfigIoError> {
         diagnostics: report.diagnostics,
         fingerprint,
     })
+}
+
+/// A config written before `screen_effect` holds the look MoonTerm used to start with, spelled out: neon, a wide padding and
+/// lines over the text. It moves to the look of the launcher once; whatever the user had changed stays.
+fn migrate_old_first_look(contents: &str) -> String {
+    use moonterm_core::config_core::{RootSettingId, upsert_root_setting};
+    if contents.trim().is_empty() || raw_sets_key(contents, "screen_effect") {
+        return contents.to_string();
+    }
+    let old = AppConfig::from_contents(contents);
+    let mut next = upsert_root_setting(contents, RootSettingId::ScreenEffect, "off");
+    let paddings = raw_sets_key(contents, "padding_x") && raw_sets_key(contents, "padding_y");
+    // the very first files had `moonterm` with 12 by 8
+    let first = paddings && (old.padding_x, old.padding_y) == (12.0, 8.0) && moonterm_core::themes::normalize_theme_id(&old.theme) == "moonterm";
+    if raw_sets_key(contents, "theme") && (first || moonterm_core::themes::normalize_theme_id(&old.theme) == "foolmoon-neon") {
+        next = upsert_root_setting(&next, RootSettingId::Theme, "foolmoon");
+    }
+    if first || paddings && (old.padding_x, old.padding_y) == (24.0, 16.0) {
+        let new = AppConfig::default();
+        next = upsert_root_setting(&next, RootSettingId::PaddingX, &new.padding_x.to_string());
+        next = upsert_root_setting(&next, RootSettingId::PaddingY, &new.padding_y.to_string());
+    }
+    next
 }
 
 fn raw_sets_key(contents: &str, key: &str) -> bool {
@@ -662,6 +685,24 @@ mod tests {
             &HashSet::from([String::from("one-dark")]),
         );
         assert_eq!(output, "theme = one-dark\nfont_size = 14\n");
+    }
+
+    #[test]
+    fn the_old_first_look_moves_to_the_launchers_once_and_a_chosen_one_stays() {
+        let moved = migrate_old_first_look("theme = foolmoon-neon\nretro_effect = true\npadding_x = 24\npadding_y = 16\n");
+        let config = AppConfig::from_contents(&moved);
+        assert_eq!((config.theme.as_str(), config.padding_x, config.padding_y), ("foolmoon", 10.0, 6.0));
+        assert_eq!(migrate_old_first_look(&moved), moved);
+
+        let oldest = AppConfig::from_contents(&migrate_old_first_look("theme = moonterm\npadding_x = 12\npadding_y = 8\n"));
+        assert_eq!((oldest.theme.as_str(), oldest.padding_x, oldest.padding_y), ("foolmoon", 10.0, 6.0));
+
+        let own = AppConfig::from_contents(&migrate_old_first_look("theme = nord\npadding_x = 24\npadding_y = 4\n"));
+        assert_eq!((own.theme.as_str(), own.padding_x, own.padding_y), ("nord", 24.0, 4.0));
+
+        // neon picked again later is the user's choice
+        let again = "theme = foolmoon-neon\nscreen_effect = vhs\n";
+        assert_eq!(migrate_old_first_look(again), again);
     }
 
     #[test]

@@ -201,6 +201,14 @@ pub fn set_theme_in_config(theme_id: &str) -> Result<String, String> {
     Ok(format!("Theme set to {theme}"))
 }
 
+/// Several settings in one write, so that a look arrives whole.
+pub fn set_root_settings(settings: &[(RootSettingId, &str)]) -> Result<(), String> {
+    update_config_contents(|existing| {
+        let contents = settings.iter().fold(existing.to_string(), |contents, (setting, value)| upsert_root_setting(&contents, *setting, value));
+        Ok((contents, ()))
+    })
+}
+
 pub fn set_color_setting(color: ColorSettingId, value: Option<&str>) -> Result<(), String> {
     if let Some(value) = value
         && Rgb8::from_hex(value).is_none()

@@ -132,7 +132,12 @@ pub(super) fn urls_to_forward_for_platform(
 }
 
 pub(crate) fn claim_or_forward(urls: &[String]) -> io::Result<InstanceClaim> {
-    claim_or_forward_in(&instance_home()?, urls)
+    let home = instance_home()?;
+    let claim = claim_or_forward_in(&home, urls)?;
+    if matches!(claim, InstanceClaim::Primary(_)) && std::env::var_os("MOONTERM_INSTANCE_HOME").is_none() {
+        sweep_other_builds(&home);
+    }
+    Ok(claim)
 }
 
 pub(crate) fn claim_or_forward_in(home: &Path, urls: &[String]) -> io::Result<InstanceClaim> {
@@ -380,7 +385,36 @@ fn instance_home() -> io::Result<PathBuf> {
     let base = dirs::data_local_dir()
         .or_else(dirs::runtime_dir)
         .ok_or_else(|| io::Error::other("could not resolve MoonTerm instance directory"))?;
-    Ok(base.join("moonterm").join("instance"))
+    Ok(build_home(&base.join("moonterm").join("instance"), &std::env::current_exe()?))
+}
+
+/// Each build has a place of its own. An update leaves the open windows (and what runs in them) with the program they started
+/// with; were a launch handed to that one, the new version would not be seen until every old window is closed.
+fn build_home(base: &Path, exe: &Path) -> PathBuf {
+    let stamp = fs::metadata(exe).ok().and_then(|meta| {
+        let written = meta.modified().ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
+        Some(format!("{:x}-{:x}", written.as_secs(), meta.len()))
+    });
+    base.join(stamp.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string()))
+}
+
+/// Takes away the places of builds that no longer run.
+fn sweep_other_builds(home: &Path) {
+    let Some(entries) = home.parent().and_then(|base| fs::read_dir(base).ok()) else {
+        return;
+    };
+    for dir in entries.flatten().map(|entry| entry.path()).filter(|dir| dir != home) {
+        let Ok(lock) = File::open(dir.join("instance.lock")) else {
+            continue;
+        };
+        if matches!(lock.try_lock_exclusive(), Ok(true)) {
+            drop(lock);
+            for file in ["instance.json", "instance.lock"] {
+                let _ = fs::remove_file(dir.join(file));
+            }
+            let _ = fs::remove_dir(&dir);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -394,6 +428,28 @@ mod tests {
     use std::fs;
     use std::net::TcpListener;
     use std::time::{Duration, Instant};
+
+    #[test]
+    fn an_update_does_not_hand_its_windows_to_the_old_program() {
+        let dir = tempfile::tempdir().unwrap();
+        let (base, exe) = (dir.path().join("instance"), dir.path().join("moonterm.exe"));
+        fs::write(&exe, "old").unwrap();
+        let old = super::build_home(&base, &exe);
+        assert_eq!(old, super::build_home(&base, &exe));
+        let InstanceClaim::Primary(running) = claim_or_forward_in(&old, &[]).unwrap() else {
+            panic!("nothing runs yet");
+        };
+        fs::write(&exe, "the new one").unwrap();
+        let new = super::build_home(&base, &exe);
+        assert_ne!(old, new);
+        assert!(matches!(claim_or_forward_in(&new, &[]).unwrap(), InstanceClaim::Primary(_)));
+        // what still runs keeps its place; once it is closed the place goes
+        super::sweep_other_builds(&new);
+        assert!(old.exists());
+        drop(running);
+        super::sweep_other_builds(&new);
+        assert!(!old.exists() && new.exists());
+    }
 
     #[test]
     fn stale_instance_files_do_not_delay_startup() {

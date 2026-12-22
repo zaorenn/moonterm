@@ -783,11 +783,44 @@ impl AppConfig {
                         config.background_blur = parsed;
                     }
                 }
-                RootSettingId::RetroEffect => {
+                RootSettingId::ScreenEffect => {
+                    if let Ok(parsed) = value.parse::<super::types::ScreenEffect>() {
+                        config.screen_effect = parsed;
+                    } else {
+                        let known = super::types::ScreenEffect::CHOICES.iter().map(|c| c.0).collect::<Vec<_>>().join(", ");
+                        push_invalid_value(&mut diagnostics, line_number, key, value, &format!("one of: {known}"));
+                    }
+                }
+                RootSettingId::ScreenEffectStrength => {
                     if let Some(parsed) =
-                        parse_bool_field(&mut diagnostics, line_number, key, value)
+                        parse_non_negative_f32_field(&mut diagnostics, line_number, key, value)
                     {
-                        config.retro_effect = parsed;
+                        config.screen_effect_strength = parsed.min(100.0);
+                    }
+                }
+                RootSettingId::BackgroundImage => {
+                    config.background_image = parse_optional_string_value(value);
+                }
+                RootSettingId::BackgroundImageSize => {
+                    if let Some(parsed) =
+                        parse_non_negative_f32_field(&mut diagnostics, line_number, key, value)
+                    {
+                        config.background_image_size = parsed.min(100.0);
+                    }
+                }
+                RootSettingId::BackgroundImageOpacity => {
+                    if let Some(parsed) =
+                        parse_non_negative_f32_field(&mut diagnostics, line_number, key, value)
+                    {
+                        config.background_image_opacity = parsed.min(100.0);
+                    }
+                }
+                RootSettingId::BackgroundImagePosition => {
+                    if let Ok(parsed) = value.parse::<super::types::BackgroundImagePosition>() {
+                        config.background_image_position = parsed;
+                    } else {
+                        let known = super::types::BackgroundImagePosition::CHOICES.iter().map(|c| c.0).collect::<Vec<_>>().join(", ");
+                        push_invalid_value(&mut diagnostics, line_number, key, value, &format!("one of: {known}"));
                     }
                 }
                 RootSettingId::PaddingX => {
@@ -1012,6 +1045,7 @@ fn is_ignored_removed_root_key(key: &str) -> bool {
             | "notifications_enabled"
             | "notification_min_duration"
             | "notify_only_unfocused"
+            | "retro_effect"
     )
 }
 

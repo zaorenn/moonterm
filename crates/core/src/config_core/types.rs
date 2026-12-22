@@ -311,6 +311,70 @@ impl PaneFocusEffect {
     }
 }
 
+/// The most an effect lights up a spot behind the words, as a share of its color over the ground.
+pub const MAX_EFFECT_TINT: f32 = 0.24;
+
+macro_rules! named_choices {
+    ($(#[$meta:meta])* $name:ident { $($variant:ident => $value:literal, $label:literal;)+ }) => {
+        $(#[$meta])*
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+        pub enum $name { $($variant),+ }
+
+        impl $name {
+            pub const ALL: &'static [Self] = &[$(Self::$variant),+];
+            pub(crate) const CHOICES: &'static [(&'static str, &'static str)] = &[$(($value, $label)),+];
+
+            pub fn as_str(self) -> &'static str {
+                match self { $(Self::$variant => $value),+ }
+            }
+
+            pub fn label(self) -> &'static str {
+                match self { $(Self::$variant => $label),+ }
+            }
+        }
+
+        impl std::str::FromStr for $name {
+            type Err = ();
+
+            fn from_str(value: &str) -> Result<Self, ()> {
+                let value = value.trim().to_ascii_lowercase().replace('-', "_");
+                Self::ALL.iter().copied().find(|it| it.as_str() == value).ok_or(())
+            }
+        }
+    };
+}
+
+named_choices! {
+    /// What is painted on the ground behind the words. Never over them: they stay as bright as the theme makes them.
+    ScreenEffect {
+        Off => "off", "Off";
+        Moonlight => "moonlight", "Moonlight";
+        Scanlines => "scanlines", "Scanlines";
+        Vhs => "vhs", "VHS";
+        Crt => "crt", "CRT";
+        Phosphor => "phosphor", "Phosphor";
+        Grid => "grid", "Night Grid";
+        Sunset => "sunset", "Sunset";
+        Aurora => "aurora", "Aurora";
+        Stars => "stars", "Stars";
+        Rain => "rain", "Rain";
+        Film => "film", "Film";
+        Blueprint => "blueprint", "Blueprint";
+    }
+}
+
+named_choices! {
+    /// Where the picture behind the words stands.
+    BackgroundImagePosition {
+        Center => "center", "Center";
+        TopLeft => "top_left", "Top left";
+        TopRight => "top_right", "Top right";
+        BottomLeft => "bottom_left", "Bottom left";
+        BottomRight => "bottom_right", "Bottom right";
+        Fill => "fill", "Fill the window";
+    }
+}
+
 /// Policy for OSC 52 clipboard reads, which any program (including one on
 /// a remote host) can request by writing `ESC ] 52 ; c ; ? ST`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -407,8 +471,14 @@ pub struct AppConfig {
     pub background_opacity: f32,
     pub background_opacity_cells: bool,
     pub background_blur: bool,
-    /// Scanlines and a soft vignette over the terminal, the look of an old CRT or a VHS tape.
-    pub retro_effect: bool,
+    /// What is painted behind the words, and how strongly (0 to 100).
+    pub screen_effect: ScreenEffect,
+    pub screen_effect_strength: f32,
+    /// A picture behind the words, such as a logo: its file, its size and how much it shows (0 to 100), and its place.
+    pub background_image: Option<String>,
+    pub background_image_size: f32,
+    pub background_image_opacity: f32,
+    pub background_image_position: BackgroundImagePosition,
     pub padding_x: f32,
     pub padding_y: f32,
     pub mouse_scroll_multiplier: f32,
@@ -459,7 +529,7 @@ impl AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            theme: "foolmoon-neon".to_string(),
+            theme: "foolmoon".to_string(),
             theme_mode: AppearanceMode::default(),
             theme_light: "moonterm-light".to_string(),
             theme_dark: "moonterm".to_string(),
@@ -509,9 +579,14 @@ impl Default for AppConfig {
             background_opacity: 1.0,
             background_opacity_cells: false,
             background_blur: false,
-            retro_effect: true,
-            padding_x: 24.0,
-            padding_y: 16.0,
+            screen_effect: ScreenEffect::Off,
+            screen_effect_strength: 60.0,
+            background_image: None,
+            background_image_size: 40.0,
+            background_image_opacity: 20.0,
+            background_image_position: BackgroundImagePosition::Center,
+            padding_x: 10.0,
+            padding_y: 6.0,
             mouse_scroll_multiplier: DEFAULT_MOUSE_SCROLL_MULTIPLIER,
             terminal_scrollbar_visibility: TerminalScrollbarVisibility::default(),
             terminal_scrollbar_style: TerminalScrollbarStyle::default(),

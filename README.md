@@ -7,9 +7,13 @@
 ## What it does
 
 - **Draws only what changed.** Rows that stay the same are kept, so long output stays smooth.
-- **Tabs, splits and layouts** that can be saved and opened again.
+- **Tabs, splits and layouts** that can be saved and opened again. The + in the tab strip opens a tab, a window, or a terminal beside or
+  under the one you are in; Ctrl+Shift+D and Ctrl+Alt+Shift+D do the same.
+- **Screen effects** behind the text, never over it, so words stay as bright as the theme makes them: scan lines, VHS and more, each with its
+  strength, and ready sets that change theme and effect together.
+- **A picture or logo of yours** behind the text, at the size, place and strength you give it.
 - **Search, tasks and a command palette**, with keys you can change.
-- **Themes, fonts and colours**, in one plain settings file: see [the settings](docs/configuration.md) and [the keys](docs/keybindings.md).
+- **Themes, fonts and colours**: the FoolMoon theme to begin with, many others to pick, all in one plain settings file: see [the settings](docs/configuration.md) and [the keys](docs/keybindings.md).
 - **tmux**, if you want your sessions kept.
 
 ## With the other FoolMoon apps
@@ -38,9 +42,13 @@ work stays with its author. [NOTICE](NOTICE) says what was taken and what was le
 Windows için, Rust ile yazılmış, ekran kartıyla çizilen bir terminal. FoolMoon'un parçası.
 
 - **Yalnızca değişeni çizer**; uzun çıktılar akıcı kalır.
-- **Sekmeler, bölmeler** ve kaydedilip yeniden açılan düzenler.
+- **Sekmeler, bölmeler** ve kaydedilip yeniden açılan düzenler. Sekme çubuğundaki + yeni sekme, yeni pencere ya da yanına, altına bir
+  terminal açar (Ctrl+Shift+D, Ctrl+Alt+Shift+D).
+- **Ekran efektleri** yazının üstüne değil arkasına çizilir, yazı parlak kalır: tarama çizgileri, VHS ve daha fazlası; hazır takımlar temayı ve
+  efekti birlikte değiştirir.
+- İstersen **kendi resmin ya da logon** yazının arkasında durur.
 - **Arama, görevler ve komut paleti**; tuşlar değiştirilebilir.
-- **Temalar, yazı tipleri, renkler** tek bir ayar dosyasında.
+- **Temalar, yazı tipleri, renkler**: başta FoolMoon teması, yanında bir sürü tema; hepsi tek bir ayar dosyasında.
 - FoolMoon'da seçtiğin görünümü anında giyer, son kopyaladığın kodları paletinde sunar, seçtiğin satırları MoonNotes'a gönderir.
 
 **Kurulum:** FoolMoon → Uygulamalar. **Lisans:** MIT; Lasse Vestergaard'ın [Termy](https://github.com/lassejlv/termy) projesi üzerine kuruludur.

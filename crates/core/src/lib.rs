@@ -139,6 +139,8 @@ pub mod ffi;
 #[cfg(feature = "native")]
 pub mod multiplexer;
 
+pub mod looks;
+
 #[cfg(feature = "native")]
 pub mod plugin_runtime;
 

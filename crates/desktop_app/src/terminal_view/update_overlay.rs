@@ -97,7 +97,24 @@ impl TerminalView {
             }
             WhatsNewAction::Open { version } => {
                 crate::ui::release_notes::store_seen_release_notes_version(&version);
-                self.open_release_notes(version, cx);
+                // nobody asked for it, so it only comes up when there are notes to show
+                let asked = version.clone();
+                let bg = cx.background_executor().spawn(async move {
+                    crate::ui::release_notes::fetch_release_notes(&asked).is_ok()
+                });
+                cx.spawn(async move |this, cx| {
+                    if !bg.await {
+                        return;
+                    }
+                    let _ = cx.update(|cx| {
+                        this.update(cx, |view, cx| {
+                            if !view.release_notes_open() {
+                                view.open_release_notes(version, cx);
+                            }
+                        })
+                    });
+                })
+                .detach();
             }
         }
     }

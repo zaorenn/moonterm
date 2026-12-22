@@ -19,7 +19,10 @@ pub enum WhatsNewAction {
 }
 
 pub fn fetch_release_notes(version: &str) -> Result<ReleaseNotes, String> {
-    release_core::fetch_release_notes(version).map_err(user_facing_error)
+    release_core::fetch_release_notes(version).map_err(|_| {
+        "The notes of this version could not be loaded. It may not be published yet, or there is no connection."
+            .to_string()
+    })
 }
 
 pub fn fetch_release_list() -> Result<Vec<ReleaseSummary>, String> {

@@ -1,3 +1,4 @@
+pub(crate) mod backdrop;
 pub(crate) mod markdown;
 pub(crate) mod motion;
 pub(crate) mod native;

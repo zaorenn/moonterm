@@ -52,7 +52,6 @@ impl SettingsWindow {
 
     pub(super) fn render_appearance_section(&mut self, cx: &mut Context<Self>) -> impl IntoElement {
         let background_blur = self.config.background_blur;
-        let retro_effect = self.config.retro_effect;
         let background_opacity_cells = self.config.background_opacity_cells;
         let theme = self.config.theme.clone();
         let theme_mode_value = self.editable_field_value(EditableField::ThemeMode);
@@ -153,13 +152,6 @@ impl SettingsWindow {
                 background_blur,
                 cx,
             ),
-            self.render_root_bool_setting_row(
-                "retro_effect",
-                "retro-toggle",
-                RootSettingId::RetroEffect,
-                retro_effect,
-                cx,
-            ),
             self.render_background_opacity_row(
                 "background_opacity",
                 opacity_meta.title,
@@ -175,6 +167,8 @@ impl SettingsWindow {
             ),
         ]);
         let window_group = self.render_settings_group("Window", window_rows);
+        let looks = self.render_looks(cx);
+        let background_group = self.render_background_group(cx);
 
         let font_rows = vec![
             self.render_editable_row(
@@ -238,7 +232,9 @@ impl SettingsWindow {
                 SettingsSection::Appearance,
                 cx,
             ))
+            .child(looks)
             .child(theme_group)
+            .child(background_group)
             .child(window_group)
             .child(typography_group)
     }

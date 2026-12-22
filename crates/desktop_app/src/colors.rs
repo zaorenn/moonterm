@@ -66,7 +66,7 @@ impl TerminalColors {
         colors
     }
 
-    fn from_theme_colors(theme: themes::ThemeColors) -> Self {
+    pub(crate) fn from_theme_colors(theme: themes::ThemeColors) -> Self {
         Self {
             ansi: theme.ansi.map(rgba_from_theme_rgb),
             foreground: rgba_from_theme_rgb(theme.foreground),

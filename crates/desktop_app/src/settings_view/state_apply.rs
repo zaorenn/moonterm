@@ -1,5 +1,16 @@
 use super::*;
 
+fn percent_value(value: &str) -> Result<f32, String> {
+    value
+        .trim_end_matches('%')
+        .trim()
+        .parse::<f32>()
+        .ok()
+        .filter(|number| number.is_finite())
+        .map(|number| number.clamp(0.0, 100.0))
+        .ok_or_else(|| "Enter a number from 0 to 100".to_string())
+}
+
 impl SettingsWindow {
     pub(super) fn apply_editable_field(
         &mut self,
@@ -18,6 +29,12 @@ impl SettingsWindow {
             | EditableField::UiFontFamily
             | EditableField::FontSize
             | EditableField::LineHeight
+            | EditableField::ScreenEffect
+            | EditableField::ScreenEffectStrength
+            | EditableField::BackgroundImage
+            | EditableField::BackgroundImageSize
+            | EditableField::BackgroundImageOpacity
+            | EditableField::BackgroundImagePosition
             | EditableField::PaddingX
             | EditableField::PaddingY => self.apply_appearance_field(field, value),
             EditableField::WindowsShell
@@ -227,6 +244,47 @@ impl SettingsWindow {
                     moonterm_core::config_core::RootSettingId::PaddingY,
                     &format!("{parsed}"),
                 )
+            }
+            EditableField::ScreenEffect => {
+                let parsed = value
+                    .parse::<moonterm_core::config_core::ScreenEffect>()
+                    .map_err(|()| "There is no effect of this name".to_string())?;
+                self.config.screen_effect = parsed;
+                config::set_root_setting(RootSettingId::ScreenEffect, parsed.as_str())
+            }
+            EditableField::BackgroundImagePosition => {
+                let parsed = value
+                    .parse::<moonterm_core::config_core::BackgroundImagePosition>()
+                    .map_err(|()| "There is no place of this name".to_string())?;
+                self.config.background_image_position = parsed;
+                config::set_root_setting(RootSettingId::BackgroundImagePosition, parsed.as_str())
+            }
+            EditableField::BackgroundImage => {
+                let path = value.trim_matches('"').trim();
+                if path.is_empty() || path.eq_ignore_ascii_case("none") {
+                    self.config.background_image = None;
+                    return config::set_root_setting(RootSettingId::BackgroundImage, "none");
+                }
+                if !std::path::Path::new(path).is_file() {
+                    return Err("This file is not there".to_string());
+                }
+                self.config.background_image = Some(path.to_string());
+                config::set_root_setting(RootSettingId::BackgroundImage, path)
+            }
+            EditableField::ScreenEffectStrength => {
+                let parsed = percent_value(value)?.max(0.0);
+                self.config.screen_effect_strength = parsed;
+                config::set_root_setting(RootSettingId::ScreenEffectStrength, &parsed.to_string())
+            }
+            EditableField::BackgroundImageSize => {
+                let parsed = percent_value(value)?.max(2.0);
+                self.config.background_image_size = parsed;
+                config::set_root_setting(RootSettingId::BackgroundImageSize, &parsed.to_string())
+            }
+            EditableField::BackgroundImageOpacity => {
+                let parsed = percent_value(value)?.max(0.0);
+                self.config.background_image_opacity = parsed;
+                config::set_root_setting(RootSettingId::BackgroundImageOpacity, &parsed.to_string())
             }
             _ => unreachable!("invalid appearance field"),
         }

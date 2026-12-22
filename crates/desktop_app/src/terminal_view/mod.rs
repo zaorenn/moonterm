@@ -1510,7 +1510,7 @@ pub struct TerminalView {
     background_opacity_cells: bool,
     preview_background_opacity: Option<config::BackgroundOpacityPreview>,
     background_blur: bool,
-    retro_effect: bool,
+    backdrop: crate::ui::backdrop::Backdrop,
     background_support_context: BackgroundSupportContext,
     last_window_background_appearance: Option<WindowBackgroundAppearance>,
     native_titlebar: crate::native_titlebar::NativeTitlebarTheme,
@@ -3465,7 +3465,7 @@ impl TerminalView {
             },
             cached_tmux_command_prefix: config.tmux_command_prefix_argv(),
             font_family: effective_font_family,
-            ui_font_family: config.ui_font_family.into(),
+            ui_font_family: config.ui_font_family.clone().into(),
             base_font_size,
             font_size: px(base_font_size),
             cursor_style: config.cursor_style,
@@ -3477,7 +3477,7 @@ impl TerminalView {
             background_opacity_cells: config.background_opacity_cells,
             preview_background_opacity: config::current_background_opacity_preview(),
             background_blur: config.background_blur,
-            retro_effect: config.retro_effect,
+            backdrop: crate::ui::backdrop::Backdrop::from_config(&config),
             background_support_context,
             last_window_background_appearance: None,
             native_titlebar: crate::native_titlebar::NativeTitlebarTheme::for_window(window),
@@ -4031,7 +4031,7 @@ impl TerminalView {
             self.tmux_runtime_mut().applied_snapshot = None;
         }
         self.font_family = effective_font_family;
-        self.ui_font_family = config.ui_font_family.into();
+        self.ui_font_family = config.ui_font_family.clone().into();
         self.base_font_size = config.font_size.clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
         self.font_size = px(self.base_font_size);
         self.line_height = config.line_height.clamp(MIN_LINE_HEIGHT, MAX_LINE_HEIGHT);
@@ -4051,7 +4051,7 @@ impl TerminalView {
             self.preview_background_opacity,
         );
         self.background_blur = config.background_blur;
-        self.retro_effect = config.retro_effect;
+        self.backdrop = crate::ui::backdrop::Backdrop::from_config(&config);
         self.padding_x = config.padding_x.max(0.0);
         self.padding_y = config.padding_y.max(0.0);
         self.copy_on_select = config.copy_on_select;

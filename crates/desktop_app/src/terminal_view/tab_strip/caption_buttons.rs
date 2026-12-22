@@ -51,14 +51,17 @@ impl TerminalView {
     #[cfg(target_os = "windows")]
     pub(crate) fn windows_titlebar_drag_input(&self, window: &Window) -> WindowsTitlebarDragInput {
         let geometry = self.tab_strip_geometry(window);
+        let tabs_row_rendered = self.should_render_tab_strip_chrome()
+            && self.tab_strip_orientation()
+                == crate::terminal_view::tab_strip::state::TabStripOrientation::Horizontal;
         WindowsTitlebarDragInput {
-            tabs_row_rendered: self.should_render_tab_strip_chrome()
-                && self.tab_strip_orientation()
-                    == crate::terminal_view::tab_strip::state::TabStripOrientation::Horizontal,
+            tabs_row_rendered,
             left_inset_draggable: !self.workspace_sidebar_visible(),
-            caption_buttons_width: geometry
-                .right_inset_width
-                .min(Self::titlebar_right_padding_for_platform()),
+            caption_buttons_width: if tabs_row_rendered {
+                geometry.right_inset_width.min(Self::titlebar_right_padding_for_platform())
+            } else {
+                Self::titlebar_right_padding_for_platform() + WINDOWS_CAPTION_BUTTON_WIDTH // the "+"
+            },
         }
     }
 
@@ -99,6 +102,7 @@ impl TerminalView {
         window: &Window,
         foreground: gpui_kit::Rgba,
         width: f32,
+        add: Option<WeakEntity<Self>>,
     ) -> AnyElement {
         use gpui_kit::WindowControlArea;
 
@@ -138,6 +142,31 @@ impl TerminalView {
             .overflow_hidden()
             .flex()
             .justify_end()
+            // One more shell: beside this one, under it, or in a tab. The strip has a "+" of its own; without a strip nothing on
+            // the window said that there can be more than one.
+            .children(add.map(|view| {
+                div()
+                    .id("windows-caption-add")
+                    .flex_none()
+                    .w(px(WINDOWS_CAPTION_BUTTON_WIDTH))
+                    .h_full()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .font_family(font_family)
+                    .text_size(px(WINDOWS_CAPTION_BUTTON_GLYPH_SIZE + 2.0))
+                    .text_color(glyph_color)
+                    .cursor_pointer()
+                    .hover(move |style| style.bg(hover_bg).text_color(hover_glyph_color))
+                    .active(move |style| style.bg(pressed_bg).text_color(hover_glyph_color))
+                    .on_click(move |_, window, cx| {
+                        let right = f32::from(window.viewport_size().width) - Self::titlebar_right_padding_for_platform();
+                        let _ = view.update(cx, |view, cx| {
+                            view.handle_new_tab_menu_button(((right - NEW_TAB_MENU_WIDTH).max(4.0), TABBAR_HEIGHT + 2.0), cx);
+                        });
+                    })
+                    .child("\u{E710}")
+            }))
             // Settings, where the eye looks for it: without a tab strip the window showed nothing that led there, and the
             // shortcut alone was not found ("it has no settings").
             .child(
@@ -224,6 +253,7 @@ impl TerminalView {
                 window,
                 foreground,
                 caption_buttons_width,
+                None,
             ))
             .into_any_element()
     }
@@ -237,6 +267,7 @@ impl TerminalView {
         &self,
         window: &Window,
         colors: &TerminalColors,
+        cx: &mut Context<Self>,
     ) -> Option<AnyElement> {
         #[cfg(target_os = "windows")]
         {
@@ -258,14 +289,15 @@ impl TerminalView {
                     .child(Self::render_windows_caption_buttons(
                         window,
                         colors.foreground,
-                        Self::titlebar_right_padding_for_platform(),
+                        Self::titlebar_right_padding_for_platform() + WINDOWS_CAPTION_BUTTON_WIDTH,
+                        Some(cx.weak_entity()),
                     ))
                     .into_any_element(),
             )
         }
         #[cfg(not(target_os = "windows"))]
         {
-            let _ = (window, colors);
+            let _ = (window, colors, cx);
             None
         }
     }

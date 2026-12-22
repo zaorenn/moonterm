@@ -2122,17 +2122,10 @@ mod tests {
                 CommandPaletteItemKind::Command(CommandAction::ResizePaneLeft)
             )
         });
-        #[cfg(not(target_os = "windows"))]
-        {
-            let resize = resize.expect("missing resize pane command");
-            assert!(resize.enabled);
-            assert_eq!(resize.status_hint, None);
-        }
-        #[cfg(target_os = "windows")]
-        assert!(
-            resize.is_none(),
-            "resize pane command should be hidden from Windows command palette"
-        );
+        // panes are split on Windows as well, without tmux
+        let resize = resize.expect("missing resize pane command");
+        assert!(resize.enabled);
+        assert_eq!(resize.status_hint, None);
     }
 
     #[test]

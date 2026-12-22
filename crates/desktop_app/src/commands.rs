@@ -51,7 +51,7 @@ pub type MenuSection = u8;
 pub enum CommandVisibility {
     Always,
     MacOsOnly,
-    /// The tmux/pane command group is hidden on Windows until tmux is active.
+    /// The tmux session list is hidden on Windows until tmux is active. (Panes need no tmux.)
     NotWindows,
 }
 
@@ -566,13 +566,13 @@ define_commands!(
         Some(palette(
             "Split Pane Vertical",
             "split pane vertical right",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         Some(menu(
             MenuRoot::File,
             1,
             "Split Pane Vertical",
-            MenuVisibility::NotWindows,
+            MenuVisibility::Always,
             MenuActionRole::Normal
         ))
     ),
@@ -582,13 +582,13 @@ define_commands!(
         Some(palette(
             "Split Pane Horizontal",
             "split pane horizontal down",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         Some(menu(
             MenuRoot::File,
             1,
             "Split Pane Horizontal",
-            MenuVisibility::NotWindows,
+            MenuVisibility::Always,
             MenuActionRole::Normal
         ))
     ),
@@ -598,7 +598,7 @@ define_commands!(
         Some(palette(
             "Close Pane",
             "kill close pane",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -608,7 +608,7 @@ define_commands!(
         Some(palette(
             "Focus Pane Left",
             "focus pane left",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -618,7 +618,7 @@ define_commands!(
         Some(palette(
             "Focus Pane Right",
             "focus pane right",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -628,7 +628,7 @@ define_commands!(
         Some(palette(
             "Focus Pane Up",
             "focus pane up",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -638,7 +638,7 @@ define_commands!(
         Some(palette(
             "Focus Pane Down",
             "focus pane down",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -648,13 +648,13 @@ define_commands!(
         Some(palette(
             "Focus Next Pane",
             "focus pane next cycle",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         Some(menu(
             MenuRoot::File,
             1,
             "Focus Next Pane",
-            MenuVisibility::NotWindows,
+            MenuVisibility::Always,
             MenuActionRole::Normal
         ))
     ),
@@ -664,7 +664,7 @@ define_commands!(
         Some(palette(
             "Focus Previous Pane",
             "focus pane previous cycle",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -683,7 +683,7 @@ define_commands!(
         Some(palette(
             "Resize Pane Left",
             "resize pane left",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -693,7 +693,7 @@ define_commands!(
         Some(palette(
             "Resize Pane Right",
             "resize pane right",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -703,7 +703,7 @@ define_commands!(
         Some(palette(
             "Resize Pane Up",
             "resize pane up",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -713,7 +713,7 @@ define_commands!(
         Some(palette(
             "Resize Pane Down",
             "resize pane down",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         None
     ),
@@ -723,13 +723,13 @@ define_commands!(
         Some(palette(
             "Toggle Pane Zoom",
             "zoom pane maximize",
-            CommandPaletteVisibility::NotWindows
+            CommandPaletteVisibility::Always
         )),
         Some(menu(
             MenuRoot::View,
             1,
             "Toggle Pane Zoom",
-            MenuVisibility::NotWindows,
+            MenuVisibility::Always,
             MenuActionRole::Normal
         ))
     ),

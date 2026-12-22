@@ -19,6 +19,12 @@ pub(super) enum EditableField {
     LineHeight,
     PaddingX,
     PaddingY,
+    ScreenEffect,
+    ScreenEffectStrength,
+    BackgroundImage,
+    BackgroundImageSize,
+    BackgroundImageOpacity,
+    BackgroundImagePosition,
     #[cfg_attr(not(target_os = "windows"), allow(dead_code))]
     WindowsShell,
     Shell,
@@ -421,6 +427,12 @@ impl SettingsWindow {
             | EditableField::UiFontFamily
             | EditableField::FontSize
             | EditableField::LineHeight
+            | EditableField::ScreenEffect
+            | EditableField::ScreenEffectStrength
+            | EditableField::BackgroundImage
+            | EditableField::BackgroundImageSize
+            | EditableField::BackgroundImageOpacity
+            | EditableField::BackgroundImagePosition
             | EditableField::PaddingX
             | EditableField::PaddingY => Self::appearance_field_spec(field),
             EditableField::WindowsShell
@@ -485,6 +497,37 @@ impl SettingsWindow {
                 numeric_step: None,
             },
             EditableField::AppIcon => Self::enum_field_spec(RootSettingId::AppIcon),
+            EditableField::ScreenEffect => Self::enum_field_spec(RootSettingId::ScreenEffect),
+            EditableField::BackgroundImagePosition => {
+                Self::enum_field_spec(RootSettingId::BackgroundImagePosition)
+            }
+            EditableField::BackgroundImage => {
+                Self::text_field_spec(Some(RootSettingId::BackgroundImage))
+            }
+            EditableField::ScreenEffectStrength => Self::numeric_field_spec(
+                RootSettingId::ScreenEffectStrength,
+                NumericStepSpec {
+                    delta: 5.0,
+                    min: 0.0,
+                    max: 100.0,
+                },
+            ),
+            EditableField::BackgroundImageSize => Self::numeric_field_spec(
+                RootSettingId::BackgroundImageSize,
+                NumericStepSpec {
+                    delta: 5.0,
+                    min: 2.0,
+                    max: 100.0,
+                },
+            ),
+            EditableField::BackgroundImageOpacity => Self::numeric_field_spec(
+                RootSettingId::BackgroundImageOpacity,
+                NumericStepSpec {
+                    delta: 5.0,
+                    min: 0.0,
+                    max: 100.0,
+                },
+            ),
             EditableField::BackgroundOpacity => FieldSpec {
                 root_setting: Some(RootSettingId::BackgroundOpacity),
                 codec: FieldCodec::Numeric,
@@ -911,6 +954,14 @@ impl SettingsWindow {
             EditableField::LineHeight => format_line_height(self.config.line_height),
             EditableField::PaddingX => format!("{}", self.config.padding_x.round() as i32),
             EditableField::PaddingY => format!("{}", self.config.padding_y.round() as i32),
+            EditableField::ScreenEffect => self.config.screen_effect.as_str().to_string(),
+            EditableField::BackgroundImage => self.config.background_image.clone().unwrap_or_default(),
+            EditableField::BackgroundImagePosition => {
+                self.config.background_image_position.as_str().to_string()
+            }
+            EditableField::ScreenEffectStrength => format!("{}", self.config.screen_effect_strength.round() as i32),
+            EditableField::BackgroundImageSize => format!("{}", self.config.background_image_size.round() as i32),
+            EditableField::BackgroundImageOpacity => format!("{}", self.config.background_image_opacity.round() as i32),
             EditableField::WindowsShell => match self.config.windows_shell {
                 moonterm_core::config_core::WindowsShell::Auto => "auto",
                 moonterm_core::config_core::WindowsShell::Cmd => "cmd",
@@ -1105,6 +1156,21 @@ impl SettingsWindow {
                     &next.to_string(),
                 )
             }
+            EditableField::ScreenEffectStrength => {
+                let next = (self.config.screen_effect_strength + (delta as f32 * step.delta)).clamp(step.min, step.max);
+                self.config.screen_effect_strength = next;
+                config::set_root_setting(RootSettingId::ScreenEffectStrength, &next.to_string())
+            }
+            EditableField::BackgroundImageSize => {
+                let next = (self.config.background_image_size + (delta as f32 * step.delta)).clamp(step.min, step.max);
+                self.config.background_image_size = next;
+                config::set_root_setting(RootSettingId::BackgroundImageSize, &next.to_string())
+            }
+            EditableField::BackgroundImageOpacity => {
+                let next = (self.config.background_image_opacity + (delta as f32 * step.delta)).clamp(step.min, step.max);
+                self.config.background_image_opacity = next;
+                config::set_root_setting(RootSettingId::BackgroundImageOpacity, &next.to_string())
+            }
             EditableField::PaddingY => {
                 let next =
                     (self.config.padding_y + (delta as f32 * step.delta)).clamp(step.min, step.max);
@@ -1292,6 +1358,12 @@ mod tests {
             EditableField::LineHeight,
             EditableField::PaddingX,
             EditableField::PaddingY,
+            EditableField::ScreenEffect,
+            EditableField::ScreenEffectStrength,
+            EditableField::BackgroundImage,
+            EditableField::BackgroundImageSize,
+            EditableField::BackgroundImageOpacity,
+            EditableField::BackgroundImagePosition,
             EditableField::WindowsShell,
             EditableField::Shell,
             EditableField::Term,
@@ -1382,6 +1454,9 @@ mod tests {
             EditableField::LineHeight,
             EditableField::PaddingX,
             EditableField::PaddingY,
+            EditableField::ScreenEffectStrength,
+            EditableField::BackgroundImageSize,
+            EditableField::BackgroundImageOpacity,
             EditableField::ScrollbackHistory,
             EditableField::InactiveTabScrollback,
             EditableField::ScrollMultiplier,

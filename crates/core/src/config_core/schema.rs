@@ -1,5 +1,5 @@
 use crate::config_core::types::{
-    AppConfig, AppIcon, AppearanceMode, CursorStyle, PaneFocusEffect, TabBarPosition,
+    AppConfig, AppIcon, AppearanceMode, BackgroundImagePosition, CursorStyle, ScreenEffect, PaneFocusEffect, TabBarPosition,
     TabCloseVisibility, TabStyle, TabTitleMode, TabWidthMode, TerminalScrollbarStyle,
     TerminalScrollbarVisibility, WindowsShell, WorkingDirFallback,
 };
@@ -374,6 +374,22 @@ pub const TERM_PROGRAM_ENUM_CHOICES: &[EnumChoice] = &[
     },
 ];
 
+const fn choices_of<const N: usize>(list: &'static [(&'static str, &'static str)]) -> [EnumChoice; N] {
+    let mut out = [EnumChoice { value: "", label: "" }; N];
+    let mut i = 0;
+    while i < N {
+        out[i] = EnumChoice { value: list[i].0, label: list[i].1 };
+        i += 1;
+    }
+    out
+}
+
+pub const SCREEN_EFFECT_ENUM_CHOICES: &[EnumChoice] =
+    &choices_of::<{ ScreenEffect::CHOICES.len() }>(ScreenEffect::CHOICES);
+
+pub const BACKGROUND_IMAGE_POSITION_ENUM_CHOICES: &[EnumChoice] =
+    &choices_of::<{ BackgroundImagePosition::CHOICES.len() }>(BackgroundImagePosition::CHOICES);
+
 pub const PANE_FOCUS_EFFECT_ENUM_CHOICES: &[EnumChoice] = &[
     EnumChoice {
         value: "off",
@@ -452,7 +468,12 @@ define_root_settings! {
     (BackgroundOpacity, "background_opacity", [], Appearance, "WINDOW", "Background Opacity", "Window background opacity (0.0 to 1.0)", ["background", "opacity", "transparency"], RootSettingValueKind::Numeric, false),
     (BackgroundOpacityCells, "background_opacity_cells", [], Appearance, "WINDOW", "Opacity For Cell Backgrounds", "Apply window transparency to explicit terminal cell backgrounds", ["background", "opacity", "cells", "transparency"], RootSettingValueKind::Boolean, false),
     (BackgroundBlur, "background_blur", [], Appearance, "WINDOW", "Background Blur", "Enable blur effect for transparent backgrounds", ["background", "blur", "window"], RootSettingValueKind::Boolean, false),
-    (RetroEffect, "retro_effect", [], Appearance, "WINDOW", "Retro Effect", "Scanlines and a soft vignette over the terminal, like an old CRT or a VHS tape", ["retro", "vhs", "crt", "scanlines"], RootSettingValueKind::Boolean, false),
+    (ScreenEffect, "screen_effect", [], Appearance, "BACKGROUND", "Effect", "Painted behind the text, which stays as bright as the theme makes it", ["effect", "retro", "vhs", "crt", "scanlines", "stars", "aurora", "background"], RootSettingValueKind::Enum, false),
+    (ScreenEffectStrength, "screen_effect_strength", [], Appearance, "BACKGROUND", "Effect Strength", "How much of the effect shows (0 to 100)", ["effect", "strength", "intensity"], RootSettingValueKind::Numeric, false),
+    (BackgroundImage, "background_image", [], Appearance, "BACKGROUND", "Logo or Picture", "A PNG, JPG, GIF, WebP or SVG file shown behind the text; none for no picture", ["logo", "image", "picture", "wallpaper", "background"], RootSettingValueKind::Text, false),
+    (BackgroundImageSize, "background_image_size", [], Appearance, "BACKGROUND", "Picture Size", "Size of the picture in percent of the window", ["logo", "image", "picture", "size"], RootSettingValueKind::Numeric, false),
+    (BackgroundImageOpacity, "background_image_opacity", [], Appearance, "BACKGROUND", "Picture Visibility", "How much the picture shows (0 to 100); low values keep the text easy to read", ["logo", "image", "picture", "opacity", "transparency"], RootSettingValueKind::Numeric, false),
+    (BackgroundImagePosition, "background_image_position", [], Appearance, "BACKGROUND", "Picture Position", "Where the picture stands", ["logo", "image", "picture", "position", "corner"], RootSettingValueKind::Enum, false),
     (PaddingX, "padding_x", [], Appearance, "PADDING", "Horizontal Padding", "Left and right terminal padding", ["padding", "spacing", "horizontal"], RootSettingValueKind::Numeric, false),
     (PaddingY, "padding_y", [], Appearance, "PADDING", "Vertical Padding", "Top and bottom terminal padding", ["padding", "spacing", "vertical"], RootSettingValueKind::Numeric, false),
     (MouseScrollMultiplier, "mouse_scroll_multiplier", [], Terminal, "SCROLLING", "Scroll Multiplier", "Mouse wheel scroll speed multiplier", ["scroll", "mouse", "speed"], RootSettingValueKind::Numeric, false),
@@ -520,6 +541,8 @@ pub fn root_setting_enum_choices(id: RootSettingId) -> Option<&'static [EnumChoi
         RootSettingId::ScrollbarVisibility => Some(SCROLLBAR_VISIBILITY_ENUM_CHOICES),
         RootSettingId::ScrollbarStyle => Some(SCROLLBAR_STYLE_ENUM_CHOICES),
         RootSettingId::PaneFocusEffect => Some(PANE_FOCUS_EFFECT_ENUM_CHOICES),
+        RootSettingId::ScreenEffect => Some(SCREEN_EFFECT_ENUM_CHOICES),
+        RootSettingId::BackgroundImagePosition => Some(BACKGROUND_IMAGE_POSITION_ENUM_CHOICES),
         RootSettingId::ClipboardRead => Some(CLIPBOARD_READ_ENUM_CHOICES),
         RootSettingId::TermProgram => Some(TERM_PROGRAM_ENUM_CHOICES),
 
@@ -648,7 +671,14 @@ pub fn root_setting_default_value(config: &AppConfig, id: RootSettingId) -> Opti
         RootSettingId::BackgroundOpacity => Some(config.background_opacity.to_string()),
         RootSettingId::BackgroundOpacityCells => Some(config.background_opacity_cells.to_string()),
         RootSettingId::BackgroundBlur => Some(config.background_blur.to_string()),
-        RootSettingId::RetroEffect => Some(config.retro_effect.to_string()),
+        RootSettingId::ScreenEffect => Some(config.screen_effect.as_str().to_string()),
+        RootSettingId::ScreenEffectStrength => Some(config.screen_effect_strength.to_string()),
+        RootSettingId::BackgroundImage => config.background_image.clone(),
+        RootSettingId::BackgroundImageSize => Some(config.background_image_size.to_string()),
+        RootSettingId::BackgroundImageOpacity => Some(config.background_image_opacity.to_string()),
+        RootSettingId::BackgroundImagePosition => {
+            Some(config.background_image_position.as_str().to_string())
+        }
         RootSettingId::PaddingX => Some(config.padding_x.to_string()),
         RootSettingId::PaddingY => Some(config.padding_y.to_string()),
         RootSettingId::MouseScrollMultiplier => Some(config.mouse_scroll_multiplier.to_string()),

@@ -10,48 +10,6 @@ use std::time::Instant;
 use moonterm_core::terminal_ui_render_metrics_snapshot;
 use moonterm_core::{add_span_damage_compute_us, terminal_ui_render_metrics_enabled};
 
-/// The retro effect over a pane: a dark scanline every third pixel and a soft vignette at the edges, the look of an old CRT or
-/// a VHS tape. Plain quads (one instanced draw on the GPU, no texture, no extra pass); it takes no input, so text is still
-/// selected and clicked through it.
-fn retro_overlay(left: f32, top: f32, width: f32, height: f32) -> AnyElement {
-    const PITCH: f32 = 3.0;
-    canvas(
-        |_, _, _| (),
-        |bounds, _, window, _| {
-            let line = gpui_kit::hsla(0., 0., 0., 0.24);
-            let rows = (f32::from(bounds.size.height) / PITCH).ceil() as usize;
-            for row in 0..rows {
-                window.paint_quad(gpui_kit::fill(
-                    Bounds::new(
-                        point(bounds.origin.x, bounds.origin.y + px(row as f32 * PITCH)),
-                        gpui_kit::size(bounds.size.width, px(1.0)),
-                    ),
-                    line,
-                ));
-            }
-            // the vignette: each edge darkens toward the frame over a fifth of the pane
-            let (w, h) = (bounds.size.width, bounds.size.height);
-            let deep = gpui_kit::hsla(0., 0., 0., 0.38);
-            let clear = gpui_kit::hsla(0., 0., 0., 0.);
-            let edge = |angle: f32| gpui_kit::linear_gradient(angle, gpui_kit::linear_color_stop(deep, 0.), gpui_kit::linear_color_stop(clear, 1.));
-            for (origin, extent, angle) in [
-                (bounds.origin, gpui_kit::size(w, h * 0.2), 180.),
-                (point(bounds.origin.x, bounds.origin.y + h * 0.8), gpui_kit::size(w, h * 0.2), 0.),
-                (bounds.origin, gpui_kit::size(w * 0.14, h), 90.),
-                (point(bounds.origin.x + w * 0.86, bounds.origin.y), gpui_kit::size(w * 0.14, h), 270.),
-            ] {
-                window.paint_quad(gpui_kit::fill(Bounds::new(origin, extent), edge(angle)));
-            }
-        },
-    )
-    .absolute()
-    .left(px(left))
-    .top(px(top))
-    .w(px(width))
-    .h(px(height))
-    .into_any_element()
-}
-
 #[derive(Clone, Copy)]
 struct KittyGraphicsSelectionPaint<'a> {
     pane_id: &'a str,
@@ -1986,15 +1944,20 @@ impl TerminalView {
                 260.0
             };
             let row_height = 30.0;
+            let several_panes = self
+                .session
+                .tabs
+                .get(self.session.active_tab)
+                .is_some_and(|tab| tab.panes.len() > 1);
             let row_count =
-                3.0 + if state.buffer_position.is_some() {
+                5.0 + if several_panes { 1.0 } else { 0.0 } + if state.buffer_position.is_some() {
                     1.0
                 } else {
                     0.0
                 } + if state.image.is_some() { 1.0 } else { 0.0 }
                     + plugin_commands.len() as f32;
             let content_height =
-                row_height * row_count + 8.0 + if plugin_commands.is_empty() { 0.0 } else { 7.0 };
+                row_height * row_count + 8.0 + 7.0 + if plugin_commands.is_empty() { 0.0 } else { 7.0 };
             let menu_height = context_menu_visible_height(
                 content_height,
                 self.last_viewport_size_px.map(|(_, height)| height as f32),
@@ -2068,6 +2031,28 @@ impl TerminalView {
                         }),
                     )
                     .child("Open Search")
+                    .into_any_element()
+            };
+            let pane_item = |id: &'static str, label: &'static str, run: fn(&mut Self, &mut Context<Self>) -> bool| {
+                div()
+                    .id(id)
+                    .h(px(row_height))
+                    .px(px(10.0))
+                    .flex()
+                    .items_center()
+                    .text_size(px(13.0))
+                    .text_color(text_active)
+                    .cursor_pointer()
+                    .hover(|style| style.bg(hover_bg))
+                    .on_mouse_down(
+                        MouseButton::Left,
+                        cx.listener(move |view, _event: &MouseDownEvent, _window, cx| {
+                            let _ = view.close_terminal_context_menu(cx);
+                            let _ = run(view, cx);
+                            cx.stop_propagation();
+                        }),
+                    )
+                    .child(label)
                     .into_any_element()
             };
             let copy_image_item = || {
@@ -2209,6 +2194,12 @@ impl TerminalView {
                                 CommandAction::Paste,
                             ))
                             .child(open_search_item())
+                            .child(div().h(px(1.0)).my(px(3.0)).mx(px(8.0)).bg(panel_border))
+                            .child(pane_item("terminal-context-menu-split-right", "Add to the Right", Self::split_active_pane_vertical))
+                            .child(pane_item("terminal-context-menu-split-down", "Add Below", Self::split_active_pane_horizontal))
+                            .when(several_panes, |panel| {
+                                panel.child(pane_item("terminal-context-menu-close-pane", "Close This One", Self::close_active_pane))
+                            })
                             .when(!plugin_commands.is_empty(), |panel| {
                                 panel.child(
                                     div().h(px(1.0)).my(px(3.0)).mx(px(8.0)).bg(panel_border),
@@ -2257,6 +2248,32 @@ impl TerminalView {
                 )
                 .child(label)
         };
+        let keys = overlay_style.panel_foreground(0.5);
+        let with_keys = |row: gpui_kit::Stateful<gpui_kit::Div>, shortcut: &'static str| {
+            row.justify_between()
+                .child(div().text_size(px(11.0)).text_color(keys).child(shortcut))
+        };
+        let heading = |label: &'static str| {
+            div()
+                .h(px(22.0))
+                .px(px(10.0))
+                .flex()
+                .items_center()
+                .text_size(px(10.0))
+                .font_weight(gpui_kit::FontWeight::MEDIUM)
+                .text_color(overlay_style.panel_foreground(0.58))
+                .child(label)
+        };
+        let several_panes = self
+            .session
+            .tabs
+            .get(self.session.active_tab)
+            .is_some_and(|tab| tab.panes.len() > 1);
+        let (right_keys, down_keys) = if cfg!(target_os = "macos") {
+            ("\u{2318}D", "\u{21E7}\u{2318}D")
+        } else {
+            ("Ctrl+Shift+D", "Ctrl+Alt+Shift+D")
+        };
 
         let default_terminal_label = if cfg!(target_os = "windows") {
             "Default Shell"
@@ -2282,6 +2299,26 @@ impl TerminalView {
                     cx.stop_propagation();
                 }),
             )
+            .child(heading("IN THIS TAB"))
+            .child(with_keys(
+                menu_row("new-tab-menu-split-right", "Add to the Right", cx, |view, cx| {
+                    let _ = view.split_active_pane_vertical(cx);
+                }),
+                right_keys,
+            ))
+            .child(with_keys(
+                menu_row("new-tab-menu-split-down", "Add Below", cx, |view, cx| {
+                    let _ = view.split_active_pane_horizontal(cx);
+                }),
+                down_keys,
+            ))
+            .when(several_panes, |panel| {
+                panel.child(menu_row("new-tab-menu-close-pane", "Close This One", cx, |view, cx| {
+                    let _ = view.close_active_pane(cx);
+                }))
+            })
+            .child(div().mx(px(8.0)).my(px(4.0)).h(px(1.0)).bg(panel_border))
+            .child(heading("NEW TAB"))
             .child(menu_row(
                 "new-tab-menu-terminal",
                 default_terminal_label,
@@ -2947,6 +2984,9 @@ impl Render for TerminalView {
         divider_line_rgba.a = self.scaled_chrome_neutral_border_alpha(0.42);
         let divider_line_color: gpui_kit::Hsla = divider_line_rgba.into();
         let mut pane_layers = Vec::<AnyElement>::new();
+        let backdrop = self.backdrop.element(&colors);
+        let has_backdrop = backdrop.is_some();
+        pane_layers.extend(backdrop);
         let mut kitty_animation_deadline: Option<Instant> = None;
         let mut pane_dividers = Vec::<AnyElement>::new();
         let mut pane_resize_handles = Vec::<AnyElement>::new();
@@ -3311,7 +3351,8 @@ impl Render for TerminalView {
                     );
                 }
 
-                if multi_pane {
+                // (the window's own ground is under the panes already; painted again it would hide the backdrop)
+                if multi_pane && !(has_backdrop && pane_surface_bg == terminal_surface_bg) {
                     let pane_frame_bg: gpui_kit::Hsla = pane_surface_bg.into();
                     pane_layers.push(
                         div()
@@ -3345,9 +3386,6 @@ impl Render for TerminalView {
                         .children(kitty_above_text)
                         .into_any_element(),
                 );
-                if self.retro_effect {
-                    pane_layers.push(retro_overlay(pane_frame_left, pane_frame_top, pane_frame_width, pane_frame_height));
-                }
                 // Span the pane's full surface, like the scrollbar: the content
                 // box (and a lone pane's frame) is inset by terminal padding,
                 // which left a gap before the track.
@@ -3838,7 +3876,7 @@ impl Render for TerminalView {
         // Vertical-tab and hidden-strip layouts still need caption buttons and a
         // drag area on Windows, where MoonTerm draws its own titlebar.
         let windows_titlebar_controls = (!show_horizontal_tabbar)
-            .then(|| self.render_windows_titlebar_controls(window, &colors))
+            .then(|| self.render_windows_titlebar_controls(window, &colors, cx))
             .flatten();
         let titlebar_element: Option<AnyElement> = (titlebar_height > 0.0).then(|| {
             // The root already paints the shared translucent window background.

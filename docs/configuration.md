@@ -11,7 +11,7 @@ Platform note: the Agent Sidebar/Workspace is currently unavailable on Windows b
 ## Appearance
 
 `theme`
-- Default: `moonterm`
+- Default: `foolmoon`
 - Current color scheme name
 - Group: `THEME`
 
@@ -75,13 +75,43 @@ Platform note: the Agent Sidebar/Workspace is currently unavailable on Windows b
 - Enable blur effect for transparent backgrounds
 - Group: `WINDOW`
 
+`screen_effect`
+- Default: `off`
+- Painted behind the text, which stays as bright as the theme makes it
+- Group: `BACKGROUND`
+
+`screen_effect_strength`
+- Default: `60`
+- How much of the effect shows (0 to 100)
+- Group: `BACKGROUND`
+
+`background_image`
+- Default: unset
+- A PNG, JPG, GIF, WebP or SVG file shown behind the text; none for no picture
+- Group: `BACKGROUND`
+
+`background_image_size`
+- Default: `40`
+- Size of the picture in percent of the window
+- Group: `BACKGROUND`
+
+`background_image_opacity`
+- Default: `20`
+- How much the picture shows (0 to 100); low values keep the text easy to read
+- Group: `BACKGROUND`
+
+`background_image_position`
+- Default: `center`
+- Where the picture stands
+- Group: `BACKGROUND`
+
 `padding_x`
-- Default: `12`
+- Default: `10`
 - Left and right terminal padding
 - Group: `PADDING`
 
 `padding_y`
-- Default: `8`
+- Default: `6`
 - Top and bottom terminal padding
 - Group: `PADDING`
 

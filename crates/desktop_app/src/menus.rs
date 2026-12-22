@@ -316,6 +316,9 @@ mod tests {
                 "Rename Tab",
                 "<separator>",
                 "Close Pane or Tab",
+                "Split Pane Vertical",
+                "Split Pane Horizontal",
+                "Focus Next Pane",
             ]
             .into_iter()
             .map(ToString::to_string)

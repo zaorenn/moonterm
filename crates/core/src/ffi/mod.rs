@@ -4983,9 +4983,9 @@ mod tests {
             .filter_map(|choice| choice["value"].as_str())
             .collect();
         assert_eq!(
-            &values[..5],
-            ["foolmoon-neon", "foolmoon", "moonterm", "moonterm-light", cfg::SHELL_DECIDE_THEME_ID],
-            "FoolMoon's look, MoonTerm's themes and shell-decide lead the list"
+            &values[..4],
+            ["foolmoon", "foolmoon-neon", "moonterm", "moonterm-light"],
+            "FoolMoon's look and MoonTerm's themes lead the list"
         );
         assert!(
             values.contains(&"dracula"),

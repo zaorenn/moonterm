@@ -172,7 +172,19 @@ impl Host {
         if cfg!(windows) {
             // PSReadLine initializes asynchronously and can discard input sent
             // before its first prompt. Wait for readiness instead of sleeping.
-            self.ok(&["wait", &id, "PS ", "--timeout-ms", "15000"]);
+            // A profile may have a prompt of its own: then the plain one is put
+            // back. What is typed for it does not hold the words waited for.
+            let plain = "function prompt { 'P' + 'S ' + $PWD + '> ' }; Clear-Host";
+            let ready = (0..5).any(|_| {
+                let waited = self.call(&["wait", &id, "PS ", "--timeout-ms", "4000"]);
+                if !waited.status.success() {
+                    self.ok(&["send", &id, plain, "--enter"]);
+                }
+                waited.status.success()
+            });
+            if !ready {
+                self.ok(&["wait", &id, "PS ", "--timeout-ms", "4000"]);
+            }
         }
         id
     }
