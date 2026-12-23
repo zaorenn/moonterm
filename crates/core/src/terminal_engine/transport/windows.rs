@@ -1189,7 +1189,7 @@ fn run_reader(
     writer: WriterHandle,
     control_finished: mpsc::Receiver<()>,
 ) {
-    let mut buffer = [0u8; 32 * 1024];
+    let mut buffer = vec![0u8; 64 * 1024];
     loop {
         match read_handle(&reader, &mut buffer) {
             Ok(0) => break,

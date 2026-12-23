@@ -7,6 +7,8 @@
 ## What it does
 
 - **Draws only what changed.** Rows that stay the same are kept, so long output stays smooth.
+- **Long output at once.** It brings Microsoft's newer console host and a wide pipe to it; the one inside Windows held long output up.
+  How it does against Windows Terminal: [measured here](https://github.com/zaorenn/foolmoon-launcher/tree/main/bench).
 - **Tabs, splits and layouts** that can be saved and opened again. The + in the tab strip opens a tab, a window, or a terminal beside or
   under the one you are in; Ctrl+Shift+D and Ctrl+Alt+Shift+D do the same.
 - **Screen effects** behind the text, never over it, so words stay as bright as the theme makes them: scan lines, VHS and more, each with its
@@ -43,6 +45,8 @@ work stays with its author. [NOTICE](NOTICE) says what was taken and what was le
 Windows için, Rust ile yazılmış, ekran kartıyla çizilen bir terminal. FoolMoon'un parçası.
 
 - **Yalnızca değişeni çizer**; uzun çıktılar akıcı kalır.
+- **Uzun çıktı bekletmez:** Microsoft'un yeni konsol aracısı ve ona giden geniş bir yol içinde gelir. Windows Terminal ile karşılaştırması:
+  [ölçümler](https://github.com/zaorenn/foolmoon-launcher/tree/main/bench).
 - **Sekmeler, bölmeler** ve kaydedilip yeniden açılan düzenler. Sekme çubuğundaki + yeni sekme, yeni pencere ya da yanına, altına bir
   terminal açar (Ctrl+Shift+D, Ctrl+Alt+Shift+D).
 - **Ekran efektleri** yazının üstüne değil arkasına çizilir, yazı parlak kalır: tarama çizgileri, VHS ve daha fazlası; hazır takımlar temayı ve

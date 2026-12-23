@@ -163,12 +163,11 @@ just build-setup -- -Arch x64 -Target x86_64-pc-windows-msvc
 is dropped from the version Windows shows.
 
 Release CI also places `conpty.dll` and `OpenConsole.exe` from the
-`Microsoft.Windows.Console.ConPTY` NuGet package (version and SHA-512 pinned
-in `.github/workflows/release.yml`) beside `moonterm.exe` before packaging. To
-bundle them locally, copy `runtimes/win-<arch>/native/conpty.dll` and
-`build/native/runtimes/<arch>/OpenConsole.exe` from the package into
-`target/<target>/release/`; without them the installer skips both files and
-MoonTerm uses the system ConPTY.
+`Microsoft.Windows.Console.ConPTY` NuGet package beside `moonterm.exe` before
+packaging (`scripts/conpty.mjs`, which pins the version and the SHA-256 of both
+files). To bundle them locally: `node scripts/conpty.mjs target/release`.
+Without them MoonTerm uses the system ConPTY, which is many times slower with
+long output.
 
 The installer installs per user by default (`%LOCALAPPDATA%\Programs\MoonTerm`,
 no UAC prompt). The privileges dialog or `/ALLUSERS` installs for all users

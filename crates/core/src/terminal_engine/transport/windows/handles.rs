@@ -86,12 +86,16 @@ fn close_raw_handle(handle: Handle) {
     }
 }
 
+/// Room in a pipe. The default (4 KiB) makes the console host wait for the
+/// reader after every few lines; with this much both sides work at once.
+const PIPE_BYTES: Dword = 256 * 1024;
+
 fn create_pipe() -> io::Result<(OwnedHandle, OwnedHandle)> {
     let mut read = ptr::null_mut();
     let mut write = ptr::null_mut();
     // SAFETY: both output pointers are valid. Null security attributes produce
     // non-inheritable synchronous anonymous-pipe handles as required here.
-    if unsafe { CreatePipe(&mut read, &mut write, ptr::null_mut(), 0) } == FALSE {
+    if unsafe { CreatePipe(&mut read, &mut write, ptr::null_mut(), PIPE_BYTES) } == FALSE {
         return Err(io::Error::last_os_error());
     }
     let Some(read) = OwnedHandle::new(read) else {

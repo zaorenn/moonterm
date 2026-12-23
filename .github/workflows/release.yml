@@ -27,6 +27,7 @@ jobs:
         run: |
           mkdir -p dist/app dist/out
           (cd target/release && cp moonterm.exe Microsoft.UI.Xaml.dll resources.pri moonterm.manifest ../../dist/app/)
+          node scripts/conpty.mjs dist/app
           cp LICENSE dist/app/LICENSE.txt
           cp NOTICE dist/app/NOTICE.txt
 
