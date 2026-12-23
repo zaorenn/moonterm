@@ -19,7 +19,8 @@
 ## With the other FoolMoon apps
 
 MoonTerm wears the look chosen in FoolMoon the moment it changes, offers the code you copied lately in its palette, and sends selected
-lines to MoonNotes.
+lines to MoonNotes. When that look is liquid glass, its window is a live pane: it blurs what is behind it, bends it at the edge and
+catches the light there.
 It is installed and updated from [FoolMoon](https://github.com/zaorenn/foolmoon-launcher) → Apps, and works the same without FoolMoon.
 
 ## Build
@@ -49,6 +50,6 @@ Windows için, Rust ile yazılmış, ekran kartıyla çizilen bir terminal. Fool
 - İstersen **kendi resmin ya da logon** yazının arkasında durur.
 - **Arama, görevler ve komut paleti**; tuşlar değiştirilebilir.
 - **Temalar, yazı tipleri, renkler**: başta FoolMoon teması, yanında bir sürü tema; hepsi tek bir ayar dosyasında.
-- FoolMoon'da seçtiğin görünümü anında giyer, son kopyaladığın kodları paletinde sunar, seçtiğin satırları MoonNotes'a gönderir.
+- FoolMoon'da seçtiğin görünümü anında giyer (likit camda pencere arkasını canlı gösterir, kenarında büker), son kopyaladığın kodları paletinde sunar, seçtiğin satırları MoonNotes'a gönderir.
 
 **Kurulum:** FoolMoon → Uygulamalar. **Lisans:** MIT; Lasse Vestergaard'ın [Termy](https://github.com/lassejlv/termy) projesi üzerine kuruludur.

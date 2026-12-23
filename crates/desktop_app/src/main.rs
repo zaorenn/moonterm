@@ -18,6 +18,8 @@ mod instance;
 mod jump_list;
 mod keybindings;
 mod launch_probe;
+#[cfg(target_os = "windows")]
+mod liquid;
 #[cfg(any(target_os = "linux", test))]
 mod linux_prompt;
 #[cfg(target_os = "macos")]

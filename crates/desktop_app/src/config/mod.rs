@@ -123,13 +123,22 @@ fn raw_sets_key(contents: &str, key: &str) -> bool {
     })
 }
 
+/// Whether an opacity was chosen. MoonTerm writes every setting into a new file, so its own untouched `background_opacity = 1` is no
+/// choice: read as one, it kept every window solid, whatever the look. Any other value, and `1.0` written by hand, is.
+fn opacity_chosen(contents: &str) -> bool {
+    raw_sets_key(contents, "background_opacity")
+        && !contents.lines().any(|line| line.split_once('=').is_some_and(|(k, v)| k.trim() == "background_opacity" && v.trim() == "1"))
+}
+
 /// (MoonTerm) With the FoolMoon theme and an opacity the user did not explicitly set,
 /// a clear FoolMoon material (Glass, Crystal) makes the window see-through and blurred
 /// like the other FoolMoon windows. An explicit `background_opacity` (even `1.0`) wins.
 /// If no `theme` is explicitly configured and FoolMoon has a shared/own theme file, adopt `"foolmoon"`.
 fn follow_foolmoon_glass(config: &mut AppConfig, contents: &str) {
-    let explicit_opacity = raw_sets_key(contents, "background_opacity");
+    let explicit_opacity = opacity_chosen(contents);
     let explicit_theme = raw_sets_key(contents, "theme");
+    #[cfg(target_os = "windows")]
+    crate::liquid::follow(None);
     if !explicit_theme && (foolmoon_core::Theme::load_for("moonterm").is_some() || foolmoon_core::Theme::load_shared().is_some()) {
         config.theme = "foolmoon".to_string();
     }
@@ -151,6 +160,13 @@ fn follow_foolmoon_glass(config: &mut AppConfig, contents: &str) {
     if let Some((opacity, blur)) = moonterm_core::themes::foolmoon::window_of(&look) {
         config.background_opacity = opacity;
         config.background_blur = blur;
+    }
+    // liquid glass: the pane is laid under the window, live, and the terminal's ground is only a veil on it
+    #[cfg(target_os = "windows")]
+    if crate::liquid::wanted(&look) {
+        config.background_opacity = crate::liquid::GROUND;
+        config.background_blur = true;
+        crate::liquid::follow(Some(look));
     }
 }
 
@@ -713,6 +729,9 @@ mod tests {
         follow_foolmoon_glass(&mut cfg, "theme = foolmoon-neon\nbackground_opacity = 1.0\n");
         assert_eq!(cfg.background_opacity, 1.0);
         assert!(!cfg.background_blur);
+
+        // the line MoonTerm wrote itself is nobody's choice
+        assert!(!opacity_chosen(DEFAULT_CONFIG) && opacity_chosen("background_opacity = 0.9\n"));
 
         let mut neon = AppConfig::from_contents_with_report("theme = foolmoon-neon\n").config;
         follow_foolmoon_glass(&mut neon, "theme = foolmoon-neon\n");

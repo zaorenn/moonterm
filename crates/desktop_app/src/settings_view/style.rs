@@ -52,6 +52,8 @@ impl SettingsWindow {
         preview_config.background_opacity = self.effective_background_opacity();
         let appearance =
             crate::terminal_view::initial_window_background_appearance(&preview_config);
+        #[cfg(target_os = "windows")]
+        let appearance = crate::liquid::under(window, appearance);
         if self.last_window_background_appearance != Some(appearance) {
             window.set_background_appearance(appearance);
             self.last_window_background_appearance = Some(appearance);

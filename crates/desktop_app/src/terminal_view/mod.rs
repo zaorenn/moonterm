@@ -3091,6 +3091,11 @@ impl TerminalView {
             self.background_blur,
             self.background_support_context,
         );
+        #[cfg(target_os = "windows")]
+        let resolved = appearance::ResolvedBackgroundAppearance {
+            appearance: crate::liquid::under(window, resolved.appearance),
+            ..resolved
+        };
 
         if self.last_window_background_appearance != Some(resolved.appearance) {
             window.set_background_appearance(resolved.appearance);
