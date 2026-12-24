@@ -352,8 +352,13 @@ fn root_row(config: &AppConfig, id: RootSettingId, sources: &ModelSources<'_>) -
                     None
                 }
                 RootSettingId::FontFamily | RootSettingId::UiFontFamily => {
-                    let mut choices: Vec<Choice> = sources
-                        .fonts
+                    let fonts = match id {
+                        RootSettingId::FontFamily => {
+                            crate::font_families::for_the_terminal(sources.fonts)
+                        }
+                        _ => sources.fonts.to_vec(),
+                    };
+                    let mut choices: Vec<Choice> = fonts
                         .iter()
                         .map(|font| Choice {
                             value: font.clone(),

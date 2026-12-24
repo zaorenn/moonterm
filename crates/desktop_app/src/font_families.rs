@@ -46,6 +46,64 @@ pub(crate) fn available_font_families(fonts: Vec<String>) -> Vec<String> {
     fonts
 }
 
+/// The families a terminal can be drawn with, for its list in the settings: the others would only be replaced when chosen. They are
+/// measured with DirectWrite itself, once: GPUI would keep every font it measured in memory.
+pub(crate) fn for_the_terminal(fonts: &[String]) -> Vec<String> {
+    #[cfg(target_os = "windows")]
+    {
+        static PROPORTIONAL: std::sync::OnceLock<std::collections::HashSet<String>> = std::sync::OnceLock::new();
+        let out = PROPORTIONAL.get_or_init(|| proportional_families().unwrap_or_default());
+        fonts.iter().filter(|font| !out.contains(&font.to_lowercase())).cloned().collect()
+    }
+    #[cfg(not(target_os = "windows"))]
+    fonts.to_vec()
+}
+
+/// The installed families (in small letters) whose letters differ in width, or that have no letters.
+#[cfg(target_os = "windows")]
+fn proportional_families() -> windows::core::Result<std::collections::HashSet<String>> {
+    use windows::Win32::Graphics::DirectWrite::*;
+    let mut out = std::collections::HashSet::new();
+    // SAFETY: plain calls on objects that live to the end of the loop; the arrays are as long as the counts passed.
+    unsafe {
+        let factory: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_ISOLATED)?;
+        let mut collection = None;
+        factory.GetSystemFontCollection(&mut collection, false)?;
+        let Some(collection) = collection else { return Ok(out) };
+        for at in 0..collection.GetFontFamilyCount() {
+            let Ok(family) = collection.GetFontFamily(at) else { continue };
+            // (one that cannot be measured stays in the list)
+            let Ok(face) = family
+                .GetFirstMatchingFont(DWRITE_FONT_WEIGHT_NORMAL, DWRITE_FONT_STRETCH_NORMAL, DWRITE_FONT_STYLE_NORMAL)
+                .and_then(|font| font.CreateFontFace())
+            else {
+                continue;
+            };
+            const N: usize = TERMINAL_METRIC_GLYPHS.len();
+            let letters = TERMINAL_METRIC_GLYPHS.map(|c| c as u32);
+            let (mut glyphs, mut widths) = ([0u16; N], [DWRITE_GLYPH_METRICS::default(); N]);
+            if face.GetGlyphIndices(letters.as_ptr(), N as u32, glyphs.as_mut_ptr()).is_err()
+                || face.GetDesignGlyphMetrics(glyphs.as_ptr(), N as u32, widths.as_mut_ptr(), false).is_err()
+            {
+                continue;
+            }
+            let mut metrics = DWRITE_FONT_METRICS::default();
+            face.GetMetrics(&mut metrics);
+            let scale = TERMINAL_METRIC_FONT_SIZE / f32::from(metrics.designUnitsPerEm.max(1));
+            if !glyphs.contains(&0) && ascii_advances_are_fixed(&widths.map(|w| w.advanceWidth as f32 * scale)) {
+                continue;
+            }
+            let names = family.GetFamilyNames()?;
+            for i in 0..names.GetCount() {
+                let mut name = vec![0u16; names.GetStringLength(i)? as usize + 1];
+                names.GetString(i, &mut name)?;
+                out.insert(String::from_utf16_lossy(&name[..name.len() - 1]).to_lowercase());
+            }
+        }
+    }
+    Ok(out)
+}
+
 /// Return the installed spelling of a configured font family.
 ///
 /// GPUI's legacy Zed aliases are only accepted when their concrete family is
@@ -278,6 +336,15 @@ fn ascii_advances_are_fixed(advances: &[f32]) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn the_terminal_is_offered_only_fonts_of_one_width() {
+        let all = ["Arial", "Consolas", "Courier New", "Segoe UI", "Wingdings", "A font nobody has"].map(String::from);
+        let took = std::time::Instant::now();
+        assert_eq!(for_the_terminal(&all), ["Consolas", "Courier New", "A font nobody has"]);
+        println!("measured in {:?}", took.elapsed());
+    }
 
     #[test]
     fn font_resolution_is_reused_until_the_requested_family_changes() {

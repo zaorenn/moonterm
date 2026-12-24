@@ -863,7 +863,7 @@ impl SettingsWindow {
             EditableField::FontFamily | EditableField::UiFontFamily
         ) {
             return self
-                .filtered_font_suggestions(query)
+                .filtered_font_suggestions(query, field == EditableField::FontFamily)
                 .into_iter()
                 .map(DropdownOption::raw)
                 .collect();
@@ -1304,10 +1304,15 @@ impl SettingsWindow {
         matched.into_iter().take(MAX_THEME_SUGGESTIONS).collect()
     }
 
-    pub(super) fn filtered_font_suggestions(&self, query: &str) -> Vec<String> {
+    pub(super) fn filtered_font_suggestions(&self, query: &str, terminal: bool) -> Vec<String> {
         let normalized = query.trim().to_ascii_lowercase();
-        let fonts = self.ordered_font_families_for_settings();
-        let selected_font = self.config.font_family.trim().to_ascii_lowercase();
+        let all = self.ordered_font_families_for_settings();
+        let (fonts, selected) = if terminal {
+            (crate::font_families::for_the_terminal(&all), &self.config.font_family)
+        } else {
+            (all, &self.config.ui_font_family)
+        };
+        let selected_font = selected.trim().to_ascii_lowercase();
 
         // When the dropdown first opens, the input text equals the selected font.
         // Treat that like an empty query so users can browse the full installed list.
