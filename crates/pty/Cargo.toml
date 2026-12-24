@@ -2,7 +2,7 @@
 name = "moonterm_pty"
 version = "0.1.0"
 edition = "2024"
-license = "MIT"
+license = "AGPL-3.0-or-later"
 publish = false
 description = "Node-API addon behind the @moonterm/pty npm package."
 

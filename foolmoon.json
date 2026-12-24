@@ -1,1 +1,1 @@
-{ "id": "moonterm", "name": "MoonTerm", "dir": "MoonTerm", "exe": "moonterm.exe", "repo": "https://github.com/zaorenn/moonterm", "license": "MIT", "showLicense": false }
+{ "id": "moonterm", "name": "MoonTerm", "dir": "MoonTerm", "exe": "moonterm.exe", "repo": "https://github.com/zaorenn/moonterm", "license": "AGPL-3.0-or-later", "showLicense": false }

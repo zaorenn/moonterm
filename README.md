@@ -36,7 +36,11 @@ The repository keeps parts of the original for macOS and Linux; MoonTerm is made
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). MoonTerm is made from [Termy](https://github.com/lassejlv/termy) by Lasse Vestergaard, MIT; the copyright of that
+[AGPL-3.0-or-later](LICENSE), with the additional terms in [NOTICE](NOTICE): use it, change it and pass it on, also for money, but give the
+source of what you pass on or run for others under the same licence, say in it that it is based on MoonTerm by zaorenn, mark what you changed,
+and give it a name and a logo of your own.
+
+MoonTerm is made from [Termy](https://github.com/lassejlv/termy) by Lasse Vestergaard, MIT; the copyright of that
 work stays with its author. [NOTICE](NOTICE) says what was taken and what was left out.
 
 ---
@@ -58,4 +62,7 @@ Windows için, Rust ile yazılmış, ekran kartıyla çizilen bir terminal. Fool
 - **Ayarları FoolMoon'da da var**: Ayarlar > Uygulamalar'dan değişir; uygulama açıksa hemen, kapalıysa bir sonraki açılışında uygulanır.
 - FoolMoon'da seçtiğin görünümü anında giyer (likit camda pencere arkasını canlı gösterir, kenarında büker), son kopyaladığın kodları paletinde sunar, seçtiğin satırları MoonNotes'a gönderir.
 
-**Kurulum:** FoolMoon → Uygulamalar. **Lisans:** MIT; Lasse Vestergaard'ın [Termy](https://github.com/lassejlv/termy) projesi üzerine kuruludur.
+**Kurulum:** FoolMoon → Uygulamalar. **Lisans:** AGPL-3.0-or-later ve [NOTICE](NOTICE) dosyasındaki ek şartlar: kullanabilir, değiştirebilir ve dağıtabilirsin; dağıttığının kaynağını
+aynı lisansla verir, MoonTerm üzerine kurulu olduğunu yazar, değiştirdiğini belirtir ve kendi adını ve logonu kullanırsın.
+
+Lasse Vestergaard'ın [Termy](https://github.com/lassejlv/termy) projesi üzerine kuruludur.
