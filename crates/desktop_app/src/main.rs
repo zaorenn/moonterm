@@ -904,6 +904,7 @@ fn main() {
         }
 
         foolmoon_settings::start(cx);
+        cx.set_reduce_motion(foolmoon_core::Theme::calm());
 
         let mut startup_config_error = None;
         let startup_load =

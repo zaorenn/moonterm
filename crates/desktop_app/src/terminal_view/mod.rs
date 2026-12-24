@@ -4129,6 +4129,8 @@ impl TerminalView {
 
     #[cfg(not(test))]
     fn reload_config_if_changed(&mut self, cx: &mut Context<Self>) -> bool {
+        // (a look that changed comes this way too)
+        cx.set_reduce_motion(foolmoon_core::Theme::calm());
         let Some(path) = self.config_path.clone() else {
             let loaded = config::load_runtime_config(
                 &mut self.last_config_error_message,
