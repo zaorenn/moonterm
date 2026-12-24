@@ -821,3 +821,72 @@ fn windows_startup_commands_use_selected_shell() {
 
     assert_eq!(launch.args, vec!["-lc".to_string(), "echo hi".to_string()]);
 }
+
+/// A real Windows PowerShell in a real pseudoconsole: it says when a command
+/// starts, which one, and how it ended.
+#[cfg(target_os = "windows")]
+#[test]
+fn powershell_tells_when_a_command_starts_and_how_it_ended() {
+    struct NoHost;
+    impl TerminalReplyHost for NoHost {
+        fn load_clipboard(&mut self, _: crate::TerminalClipboardTarget) -> Option<String> {
+            None
+        }
+    }
+    let integration = TabTitleShellIntegration {
+        enabled: true,
+        explicit_prefix: String::new(),
+    };
+    let config = TerminalRuntimeConfig {
+        windows_shell: WindowsShell::PowerShell,
+        ..TerminalRuntimeConfig::default()
+    };
+    let terminal = Terminal::new(
+        TerminalSize::default(),
+        None,
+        None,
+        Some(&integration),
+        Some(&config),
+        None,
+    )
+    .unwrap();
+    let mut seen = Vec::new();
+    // Waits for an event after the ones already waited for.
+    let mut until = |what: &dyn Fn(&TerminalEvent) -> bool| {
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(30);
+        let from = seen.len();
+        while std::time::Instant::now() < deadline {
+            seen.extend(terminal.drain_events(&mut NoHost).0);
+            if seen[from..].iter().any(what) {
+                return seen[from..].to_vec();
+            }
+            std::thread::sleep(std::time::Duration::from_millis(30));
+        }
+        panic!("not seen; {:?}", &seen[from..]);
+    };
+    let finished = |event: &TerminalEvent| matches!(event, TerminalEvent::ShellCommandFinished(_));
+    until(&|event| matches!(event, TerminalEvent::ShellCommandStart));
+    for (line, code) in [("Start-Sleep -Milliseconds 700", 0), ("cmd /c exit 3", 3)] {
+        let began = std::time::Instant::now();
+        terminal.write(format!("{line}\r").as_bytes());
+        let events = until(&finished);
+        let title = format!("moonterm:tab:command:{line}");
+        assert!(
+            events.iter().any(|e| matches!(e, TerminalEvent::Title(t) if *t == title)),
+            "{events:?}"
+        );
+        let starts = events
+            .iter()
+            .position(|e| matches!(e, TerminalEvent::ShellCommandExecuting));
+        let ends = events.iter().position(finished);
+        assert!(starts.is_some() && starts < ends, "{events:?}");
+        assert!(
+            events.iter().any(|e| matches!(e, TerminalEvent::ShellCommandFinished(Some(c)) if *c == code)),
+            "{events:?}"
+        );
+        assert!(code != 0 || began.elapsed().as_millis() >= 700);
+        if !events[ends.unwrap()..].iter().any(|e| matches!(e, TerminalEvent::ShellCommandStart)) {
+            until(&|event| matches!(event, TerminalEvent::ShellCommandStart));
+        }
+    }
+}

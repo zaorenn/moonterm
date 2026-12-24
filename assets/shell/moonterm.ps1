@@ -14,6 +14,7 @@ if ($env:MOONTERM_SHELL_INTEGRATION -eq '1' -and -not $global:__MoonTermShellInt
     # OSC 133 markers:
     # A = Prompt start (shell is displaying prompt)
     # B = Command input start (user is typing)
+    # C = Command executing
     # D;code = Command finished with exit code
     function global:prompt {
         # Read the previous command's status before anything resets it.
@@ -50,6 +51,31 @@ if ($env:MOONTERM_SHELL_INTEGRATION -eq '1' -and -not $global:__MoonTermShellInt
         $original = -join $originalPrompt.Invoke()
         $global:LASTEXITCODE = $moontermExitCode
 
+        $prefix = $env:MOONTERM_TAB_TITLE_PREFIX
+        if ($prefix -and $location.Provider.Name -eq 'FileSystem') {
+            $markers += [string]$esc + ']2;' + $prefix + 'prompt:' + $location.ProviderPath + $st
+        }
+
         $markers + $original + [string]$esc + ']133;B' + $st
+    }
+
+    # PSReadLine reads the line through this function; once it has one, the
+    # command starts. The call to it comes first: it looks at $? itself.
+    if ($function:PSConsoleHostReadLine) {
+        $global:__MoonTermOriginalReadLine = $function:PSConsoleHostReadLine
+        function global:PSConsoleHostReadLine {
+            $line = & $global:__MoonTermOriginalReadLine
+            $text = ([string]$line -replace '[\x00-\x1f\x7f-\x9f]+', ' ').Trim()
+            if ($text) {
+                $esc = [char]27
+                $st = [string]$esc + '\'
+                $start = ''
+                if ($env:MOONTERM_TAB_TITLE_PREFIX) {
+                    $start = [string]$esc + ']2;' + $env:MOONTERM_TAB_TITLE_PREFIX + 'command:' + $text.Substring(0, [Math]::Min(300, $text.Length)) + $st
+                }
+                [Console]::Write($start + [string]$esc + ']133;C' + $st)
+            }
+            $line
+        }
     }
 }

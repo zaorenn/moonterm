@@ -19,6 +19,9 @@ pub struct CommandLifecycle {
     pub command_start: Option<Instant>,
     /// Last command exit code (from OSC 133;D)
     pub last_exit_code: Option<i32>,
+    /// The line that was submitted, when the shell said it. Kept until the
+    /// command has finished: the next prompt's title may come before that.
+    pub command: Option<String>,
 }
 
 impl CommandLifecycle {
@@ -47,6 +50,15 @@ impl CommandLifecycle {
         self.last_exit_code = exit_code;
         self.phase = CommandPhase::Idle;
         self.command_start = None;
+        self.command = None;
+    }
+
+    /// What a long command that has just finished is told with, asked before
+    /// [`Self::command_finished`]: the line and how long it ran.
+    pub fn long_command(&self, long: std::time::Duration) -> Option<(String, u64)> {
+        self.elapsed()
+            .filter(|ran| *ran >= long)
+            .map(|ran| (self.command.clone().unwrap_or_default(), ran.as_secs()))
     }
 
     /// Returns the duration since command started executing, if available

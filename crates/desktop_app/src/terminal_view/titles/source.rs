@@ -311,6 +311,7 @@ impl TerminalView {
                     let args = if folder_said(&cwd) { vec![cwd.clone()] } else { Vec::new() };
                     foolmoon_core::recent::note("moonterm", "command", &command, &cwd, args);
                     self.session.tabs[index].running_process = true;
+                    self.session.tabs[index].command_lifecycle.command = Some(command.clone());
                     self.session.tabs[index].current_command = Some(command);
                     let tab_id = self.session.tabs[index].id;
                     self.schedule_delayed_command_title(tab_id, title, COMMAND_TITLE_DELAY_MS, cx);

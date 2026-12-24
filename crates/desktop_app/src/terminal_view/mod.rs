@@ -1473,6 +1473,8 @@ pub struct TerminalView {
     shell_integration_enabled: bool,
     macos_option_as_alt: bool,
     progress_indicator_enabled: bool,
+    /// Whether this is the window in use: a long command that ends then needs no telling.
+    window_in_front: bool,
     progress_indicator_animation_scheduled: bool,
     configured_working_dir: Option<String>,
     terminal_runtime: TerminalRuntimeConfig,
@@ -3445,6 +3447,7 @@ impl TerminalView {
             shell_integration_enabled: config.shell_integration_enabled,
             macos_option_as_alt: config.macos_option_as_alt,
             progress_indicator_enabled: config.progress_indicator_enabled,
+            window_in_front: window.is_window_active(),
             progress_indicator_animation_scheduled: false,
             configured_working_dir,
             terminal_runtime,
@@ -3714,6 +3717,7 @@ impl TerminalView {
         })
         .detach();
         cx.observe_window_activation(window, |view, window, cx| {
+            view.window_in_front = window.is_window_active();
             if window.is_window_active() {
                 if view.refresh_install_cli_availability() {
                     view.refresh_command_palette_items_for_current_mode(cx);
@@ -4431,7 +4435,20 @@ impl TerminalView {
                         }
                         TerminalEvent::ShellCommandFinished(code) => {
                             if self.shell_integration_enabled {
-                                let command = self.session.tabs[tab_index].current_command.clone();
+                                let lifecycle = &self.session.tabs[tab_index].command_lifecycle;
+                                // Nobody was looking at it: FoolMoon's notch says it is over.
+                                if (tab_index != active_tab || !self.window_in_front)
+                                    && let Some((line, secs)) =
+                                        lifecycle.long_command(foolmoon_core::done::LONG)
+                                {
+                                    foolmoon_core::done::tell(
+                                        "moonterm",
+                                        &line,
+                                        code.unwrap_or(0) == 0,
+                                        secs,
+                                    );
+                                }
+                                let command = lifecycle.command.clone();
                                 let duration_ms = self.session.tabs[tab_index]
                                     .command_lifecycle
                                     .elapsed()
