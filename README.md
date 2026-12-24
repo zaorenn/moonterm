@@ -16,6 +16,7 @@
 - **A picture or logo of yours** behind the text, at the size, place and strength you give it.
 - **Search, tasks and a command palette**, with keys you can change.
 - **Themes, fonts and colours**: the FoolMoon theme to begin with, many others to pick, all in one plain settings file: see [the settings](docs/configuration.md) and [the keys](docs/keybindings.md).
+- **A long command that ends while you look elsewhere** (15 seconds or more) is told in FoolMoon's notch, with how long it took and whether it failed.
 - **Its settings are in FoolMoon too**: Settings > Apps changes them from there, at once while it runs and at its next start otherwise.
 - **tmux**, if you want your sessions kept.
 
