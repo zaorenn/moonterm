@@ -15,7 +15,7 @@ mod model;
 use crate::config;
 use crate::settings_view::SettingsSection;
 use gpui_kit::{App, AsyncApp, Global};
-use model::{Event, Model, ModelSources, ThemeEntry};
+use model::{Event, Model, ModelSources};
 use std::collections::HashMap;
 use std::ffi::{CStr, CString, c_char};
 use std::sync::OnceLock;
@@ -212,7 +212,7 @@ fn model_json(cx: &App) -> Option<CString> {
     )
     .config;
     let state = cx.global::<NativeSettings>();
-    let themes = theme_entries();
+    let themes = model::theme_entries();
     let model = Model::build(
         &config,
         &ModelSources {
@@ -226,48 +226,6 @@ fn model_json(cx: &App) -> Option<CString> {
         .map_err(|error| log::error!("Failed to encode the native settings model: {error}"))
         .ok()?;
     CString::new(json).ok()
-}
-
-/// MoonTerm's themes and the shell-decided theme, the rest of the built-in
-/// collection, then local themes. A local theme file replaces the colors of
-/// a built-in theme with the same id.
-fn theme_entries() -> Vec<ThemeEntry> {
-    let local_ids = crate::theme_library::local_theme_ids();
-    let local_colors = |id: &str| {
-        local_ids
-            .iter()
-            .any(|local| local == id)
-            .then(|| crate::theme_library::theme_colors(id))
-            .flatten()
-    };
-    let mut entries: Vec<ThemeEntry> = moonterm_core::themes::builtin_themes()
-        .iter()
-        .map(|theme| ThemeEntry {
-            id: theme.id.to_string(),
-            name: theme.name.to_string(),
-            colors: local_colors(theme.id).unwrap_or(theme.colors),
-        })
-        .collect();
-    entries.insert(
-        moonterm_core::themes::MOONTERM_THEME_IDS.len(),
-        ThemeEntry {
-            id: config::SHELL_DECIDE_THEME_ID.to_string(),
-            name: "Shell Decide".to_string(),
-            colors: moonterm_core::themes::moonterm(),
-        },
-    );
-    for id in &local_ids {
-        if moonterm_core::themes::builtin_theme(id).is_none()
-            && let Some(colors) = local_colors(id)
-        {
-            entries.push(ThemeEntry {
-                id: id.clone(),
-                name: model::theme_label(id),
-                colors,
-            });
-        }
-    }
-    entries
 }
 
 fn hash(json: &CString) -> u64 {

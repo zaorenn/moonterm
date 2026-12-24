@@ -250,14 +250,15 @@ impl Model {
 }
 
 /// Settings the window leaves out: bookkeeping values, the keybinding list
-/// (its own page), Windows-only options, and whichever theme rows the theme
+/// (its own page), what another system has, and whichever theme rows the theme
 /// mode does not use.
 fn root_setting_visible(config: &AppConfig, id: RootSettingId) -> bool {
     match id {
         RootSettingId::OnboardingComplete
         | RootSettingId::InspectorHeight
-        | RootSettingId::Keybind
-        | RootSettingId::WindowsShell => false,
+        | RootSettingId::Keybind => false,
+        RootSettingId::WindowsShell => cfg!(windows),
+        RootSettingId::AppIcon | RootSettingId::MacosOptionAsAlt => cfg!(target_os = "macos"),
         RootSettingId::Theme => config.theme_mode == AppearanceMode::Manual,
         RootSettingId::ThemeLight | RootSettingId::ThemeDark => {
             config.theme_mode == AppearanceMode::System
@@ -439,6 +440,48 @@ fn theme_name(themes: &[ThemeEntry], id: &str) -> String {
         .iter()
         .find(|theme| theme.id == id)
         .map_or_else(|| theme_label(id), |theme| theme.name.clone())
+}
+
+/// MoonTerm's themes and the shell-decided theme, the rest of the built-in
+/// collection, then local themes. A local theme file replaces the colors of
+/// a built-in theme with the same id.
+pub(in crate) fn theme_entries() -> Vec<ThemeEntry> {
+    let local_ids = crate::theme_library::local_theme_ids();
+    let local_colors = |id: &str| {
+        local_ids
+            .iter()
+            .any(|local| local == id)
+            .then(|| crate::theme_library::theme_colors(id))
+            .flatten()
+    };
+    let mut entries: Vec<ThemeEntry> = moonterm_core::themes::builtin_themes()
+        .iter()
+        .map(|theme| ThemeEntry {
+            id: theme.id.to_string(),
+            name: theme.name.to_string(),
+            colors: local_colors(theme.id).unwrap_or(theme.colors),
+        })
+        .collect();
+    entries.insert(
+        moonterm_core::themes::MOONTERM_THEME_IDS.len(),
+        ThemeEntry {
+            id: config::SHELL_DECIDE_THEME_ID.to_string(),
+            name: "Shell Decide".to_string(),
+            colors: moonterm_core::themes::moonterm(),
+        },
+    );
+    for id in &local_ids {
+        if moonterm_core::themes::builtin_theme(id).is_none()
+            && let Some(colors) = local_colors(id)
+        {
+            entries.push(ThemeEntry {
+                id: id.clone(),
+                name: theme_label(id),
+                colors,
+            });
+        }
+    }
+    entries
 }
 
 fn themes_page(config: &AppConfig, sources: &ModelSources<'_>) -> ThemesPage {

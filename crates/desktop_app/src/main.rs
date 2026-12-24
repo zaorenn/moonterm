@@ -32,6 +32,7 @@ mod multiplexer;
 // Tests keep MoonTerm's own Settings window, so the bridge's entry points go unused there.
 #[cfg_attr(test, allow(dead_code))]
 mod native_settings;
+mod foolmoon_settings;
 mod native_titlebar;
 mod native_window_tabs;
 mod settings_view;
@@ -901,6 +902,8 @@ fn main() {
         }) {
             std::mem::forget(watcher);
         }
+
+        foolmoon_settings::start(cx);
 
         let mut startup_config_error = None;
         let startup_load =

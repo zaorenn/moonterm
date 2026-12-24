@@ -16,6 +16,7 @@
 - **A picture or logo of yours** behind the text, at the size, place and strength you give it.
 - **Search, tasks and a command palette**, with keys you can change.
 - **Themes, fonts and colours**: the FoolMoon theme to begin with, many others to pick, all in one plain settings file: see [the settings](docs/configuration.md) and [the keys](docs/keybindings.md).
+- **Its settings are in FoolMoon too**: Settings > Apps changes them from there, at once while it runs and at its next start otherwise.
 - **tmux**, if you want your sessions kept.
 
 ## With the other FoolMoon apps
@@ -54,6 +55,7 @@ Windows için, Rust ile yazılmış, ekran kartıyla çizilen bir terminal. Fool
 - İstersen **kendi resmin ya da logon** yazının arkasında durur.
 - **Arama, görevler ve komut paleti**; tuşlar değiştirilebilir.
 - **Temalar, yazı tipleri, renkler**: başta FoolMoon teması, yanında bir sürü tema; hepsi tek bir ayar dosyasında.
+- **Ayarları FoolMoon'da da var**: Ayarlar > Uygulamalar'dan değişir; uygulama açıksa hemen, kapalıysa bir sonraki açılışında uygulanır.
 - FoolMoon'da seçtiğin görünümü anında giyer (likit camda pencere arkasını canlı gösterir, kenarında büker), son kopyaladığın kodları paletinde sunar, seçtiğin satırları MoonNotes'a gönderir.
 
 **Kurulum:** FoolMoon → Uygulamalar. **Lisans:** MIT; Lasse Vestergaard'ın [Termy](https://github.com/lassejlv/termy) projesi üzerine kuruludur.
