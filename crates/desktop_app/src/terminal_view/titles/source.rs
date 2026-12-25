@@ -362,10 +362,14 @@ fn tell_family_folder(cwd: &str) {
     foolmoon_core::handoff::tell("moonterm", &name, cwd, vec![cwd.to_string()]);
 }
 
-/// Whether a title is an absolute folder path (`C:\…`, `\\server\…`, `/…`). Pure.
+/// Whether a title is an absolute folder path on this computer (`C:\…`, `/…`). Pure.
 pub(crate) fn folder_said(s: &str) -> bool {
+    // (a program on another computer can name the window by a folder of a server: looking at it would send this PC's sign-in there)
+    if crate::deeplink::is_network_path(s) {
+        return false;
+    }
     let b = s.as_bytes();
-    (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')) || s.starts_with("\\\\") || (s.starts_with('/') && !s.contains(' '))
+    (b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && (b[2] == b'\\' || b[2] == b'/')) || (s.starts_with('/') && !s.contains(' '))
 }
 
 #[cfg(test)]
@@ -377,6 +381,8 @@ mod tests {
     fn only_a_folder_path_is_told_to_the_family() {
         assert!(folder_said("C:\\Users\\ada\\code"));
         assert!(folder_said("D:/work"));
+        assert!(!folder_said("\\\\server\\share"));
+        assert!(!folder_said("//server/share"));
         assert!(!folder_said("npm run dev"));
         assert!(!folder_said("Windows PowerShell"));
     }

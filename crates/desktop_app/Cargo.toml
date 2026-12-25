@@ -44,7 +44,6 @@ webbrowser = "1.0"
 sysinfo = "0.37"
 sqlx = { version = "0.9.1", default-features = false, features = ["sqlite-bundled", "runtime-tokio"] }
 tokio = { version = "1", default-features = false, features = ["rt"] }
-sha2 = { workspace = true }
 moonterm_core = { path = "../core" }
 
 

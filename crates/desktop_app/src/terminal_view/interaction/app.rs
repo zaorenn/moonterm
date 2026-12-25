@@ -159,13 +159,15 @@ impl TerminalView {
     #[cfg(not(target_os = "macos"))]
     fn check_for_updates_action(&mut self, cx: &mut Context<Self>) {
         let Some(updater) = self.ensure_auto_updater(cx) else {
-            crate::ui::toast::info("Auto updates are only available on macOS and Windows");
+            crate::ui::toast::info("Updates are only available on macOS and Windows");
             self.notify_overlay(cx);
             return;
         };
 
         AutoUpdater::check(updater.downgrade(), cx);
-        super::super::update_toasts::UpdateToasts::show_checking(cx);
+        if updater.read(cx).state == crate::auto_update::UpdateState::UpToDate {
+            crate::ui::toast::info(format!("MoonTerm {} is up to date", crate::APP_VERSION));
+        }
         self.notify_overlay(cx);
     }
 

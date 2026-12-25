@@ -18,7 +18,7 @@ pub fn run() {
             println!();
             println!("Download at: {}", release.release_url);
             println!();
-            println!("Or update via the MoonTerm app: Command Palette > Check for Updates");
+            println!("Or install it with the FoolMoon launcher: its Apps page checks the signature first");
         }
         Err(error) => {
             eprintln!("Failed to check for updates: {error}");

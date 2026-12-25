@@ -1,48 +1,38 @@
-use gpui_kit::{App, AppContext, AsyncApp, Entity, Global, WeakEntity};
+//! Updates of MoonTerm: the FoolMoon launcher looks for a newer version of every app of the family, checks its signature
+//! and installs it. MoonTerm reads what the launcher noted (`foolmoon_core::apps`) and opens the launcher's Apps page; it
+//! downloads nothing and starts no installer itself. (macOS: Sparkle.)
 
-mod engine;
+use gpui_kit::{App, AppContext, Entity, Global, WeakEntity};
+use moonterm_core::release_core::{VersionComparison, compare_versions};
+
 #[cfg(target_os = "macos")]
 pub mod sparkle;
 
-pub use engine::{InstallOutcome, ReleaseInfo, UpdateCheck, UpdateState};
+#[derive(Clone, Debug, PartialEq)]
+pub enum UpdateState {
+    Idle,
+    UpToDate,
+    Available { version: String },
+    Error(String),
+}
 
-use engine::{
-    cache_installer_path, check_for_updates, clean_update_cache, do_install,
-    download_verified_installer,
-};
-
-/// The one updater shared by every window, so the app checks, downloads and
-/// installs each release once.
+/// The one updater shared by every window.
 struct GlobalAutoUpdater(Entity<AutoUpdater>);
 impl Global for GlobalAutoUpdater {}
 
 pub struct AutoUpdater {
-    current_version: &'static str,
     pub state: UpdateState,
-    /// (MoonTerm) This run already made its own check. One that could not
-    /// reach the update server (offline, a captive portal) goes back to Idle
-    /// instead of Error: the original put a red "Update failed" banner over
-    /// the terminal at every start without a network. A check the user asks
-    /// for still says what went wrong.
+    /// This run already looked by itself.
     tried: bool,
 }
 
 impl AutoUpdater {
-    pub fn new(current_version: &'static str) -> Self {
-        Self {
-            current_version,
-            state: UpdateState::Idle,
-            tried: false,
-        }
-    }
-
-    /// macOS updates go through [`sparkle`] instead.
     pub fn supported_on_current_platform() -> bool {
         cfg!(target_os = "windows")
     }
 
-    /// Returns the app-wide updater, creating it on first use. `None` when
-    /// this platform has no in-app installer (macOS uses Sparkle).
+    /// Returns the app-wide updater, creating it on first use. `None` where
+    /// there is no launcher (macOS uses Sparkle).
     pub fn global(cx: &mut App) -> Option<Entity<Self>> {
         if !Self::supported_on_current_platform() {
             return None;
@@ -50,232 +40,45 @@ impl AutoUpdater {
         if let Some(global) = cx.try_global::<GlobalAutoUpdater>() {
             return Some(global.0.clone());
         }
-        let updater = cx.new(|_| Self::new(env!("CARGO_PKG_VERSION")));
+        let updater = cx.new(|_| Self { state: UpdateState::Idle, tried: false });
         cx.set_global(GlobalAutoUpdater(updater.clone()));
-        // Installers from earlier updates are no longer needed once the app
-        // that replaced them is running.
-        cx.background_executor()
-            .spawn(async { clean_update_cache() })
-            .detach();
         Some(updater)
     }
 
-    /// A new check would only repeat or interrupt work already under way.
-    fn busy(state: &UpdateState) -> bool {
-        matches!(
-            state,
-            UpdateState::Checking
-                | UpdateState::Downloading { .. }
-                | UpdateState::Downloaded { .. }
-                | UpdateState::Installing { .. }
-                | UpdateState::InstallerLaunched { .. }
-        )
-    }
-
-    /// Checks once per app run; later calls (e.g. from each new window's
-    /// startup check) reuse the earlier result.
+    /// Looks once per app run; later calls (from each new window) reuse the earlier result.
     pub fn check_if_idle(entity: WeakEntity<Self>, cx: &mut App) {
         let Some(this) = entity.upgrade() else { return };
-        let first = { let this = this.read(cx); this.state == UpdateState::Idle && !this.tried };
-        if first {
-            Self::check_with(entity, false, cx);
+        if !this.read(cx).tried {
+            Self::look(entity, false, cx);
         }
     }
 
-    /// A check the user asked for: a failure is shown.
+    /// A check the user asked for: also says that there is nothing newer, or no launcher.
     pub fn check(entity: WeakEntity<Self>, cx: &mut App) {
-        Self::check_with(entity, true, cx);
+        Self::look(entity, true, cx);
     }
 
-    fn check_with(entity: WeakEntity<Self>, asked: bool, cx: &mut App) {
+    fn look(entity: WeakEntity<Self>, asked: bool, cx: &mut App) {
         let Some(this) = entity.upgrade() else { return };
-        if Self::busy(&this.read(cx).state) {
-            return;
-        }
+        let own = env!("CARGO_PKG_VERSION");
+        let launcher = foolmoon_core::apps::find(foolmoon_core::apps::LAUNCHER).is_some();
+        let state = said(foolmoon_core::apps::newer("moonterm", own), own, launcher, asked);
         this.update(cx, |this, cx| {
             this.tried = true;
-            this.state = UpdateState::Checking;
+            this.state = state;
             cx.notify();
         });
-
-        let current_version = this.read(cx).current_version.to_string();
-        let bg = cx
-            .background_executor()
-            .spawn(async move { check_for_updates(&current_version) });
-
-        let weak = entity;
-        cx.spawn(async move |cx: &mut AsyncApp| {
-            let result = bg.await;
-            cx.update(|cx| {
-                let Some(this) = weak.upgrade() else { return };
-                this.update(cx, |this, cx| {
-                    match result {
-                        Ok(UpdateCheck::UpdateAvailable(info)) => {
-                            this.state = UpdateState::Available {
-                                version: info.version,
-                                asset_name: info.asset_name,
-                                url: info.download_url,
-                                checksum_asset_name: info.checksum_asset_name,
-                                checksum_url: info.checksum_url,
-                                extension: info.extension,
-                            };
-                        }
-                        Ok(UpdateCheck::UpToDate) => {
-                            this.state = UpdateState::UpToDate;
-                        }
-                        Err(e) => {
-                            log::warn!("Update check failed: {e}");
-                            this.state = after_failed_check(asked, format!("{e}"));
-                        }
-                    }
-                    cx.notify();
-                });
-            });
-        })
-        .detach();
     }
 
-    pub fn install(entity: WeakEntity<Self>, cx: &mut App) {
-        let Some(this) = entity.upgrade() else { return };
-
-        let (version, asset_name, url, checksum_asset_name, checksum_url, extension) = {
-            let read = this.read(cx);
-            match &read.state {
-                UpdateState::Available {
-                    version,
-                    asset_name,
-                    url,
-                    checksum_asset_name,
-                    checksum_url,
-                    extension,
-                } => (
-                    version.clone(),
-                    asset_name.clone(),
-                    url.clone(),
-                    checksum_asset_name.clone(),
-                    checksum_url.clone(),
-                    extension.clone(),
-                ),
-                _ => return,
-            }
-        };
-
-        this.update(cx, |this, cx| {
-            this.state = UpdateState::Downloading {
-                version: version.clone(),
-                downloaded: 0,
-                total: 0,
-            };
-            cx.notify();
-        });
-
-        let (progress_tx, progress_rx) = flume::bounded::<(u64, u64)>(4);
-        let dest = cache_installer_path(&version, &extension);
-        let dl_version = version.clone();
-        let bg = cx.background_executor().spawn(async move {
-            download_verified_installer(
-                &url,
-                &dest,
-                &asset_name,
-                checksum_asset_name.as_deref(),
-                checksum_url.as_deref(),
-                progress_tx,
-            )
-        });
-
-        let weak_progress = entity.clone();
-        let progress_version = version.clone();
-        cx.spawn(async move |cx: &mut AsyncApp| {
-            while let Ok((downloaded, total)) = progress_rx.recv_async().await {
-                let Some(this) = weak_progress.upgrade() else {
-                    break;
-                };
-                let ver = progress_version.clone();
-                cx.update(|cx| {
-                    this.update(cx, |this, cx| {
-                        if !matches!(
-                            &this.state,
-                            UpdateState::Downloading { version, .. } if version == &ver
-                        ) {
-                            return;
-                        }
-                        this.state = UpdateState::Downloading {
-                            version: ver.clone(),
-                            downloaded,
-                            total,
-                        };
-                        cx.notify();
-                    });
-                });
-            }
-        })
-        .detach();
-
-        let weak_done = entity;
-        cx.spawn(async move |cx: &mut AsyncApp| {
-            let result = bg.await;
-            cx.update(|cx| {
-                let Some(this) = weak_done.upgrade() else {
-                    return;
-                };
-                match result {
-                    Ok(path) => {
-                        Self::start_install(this.downgrade(), dl_version, path, cx);
-                    }
-                    Err(e) => {
-                        this.update(cx, |this, cx| {
-                            this.state =
-                                UpdateState::Error(format!("Download or verification failed: {e}"));
-                            cx.notify();
-                        });
-                    }
+    /// Opens the launcher's Apps page, where the update is installed.
+    pub fn open_launcher(cx: &mut App) {
+        cx.background_executor()
+            .spawn(async {
+                if !foolmoon_core::apps::open_page() {
+                    log::warn!("the FoolMoon launcher could not be opened");
                 }
-            });
-        })
-        .detach();
-    }
-
-    fn start_install(
-        entity: WeakEntity<Self>,
-        version: String,
-        installer_path: std::path::PathBuf,
-        cx: &mut App,
-    ) {
-        let Some(this) = entity.upgrade() else { return };
-
-        this.update(cx, |this, cx| {
-            this.state = UpdateState::Installing {
-                version: version.clone(),
-            };
-            cx.notify();
-        });
-
-        let bg = cx
-            .background_executor()
-            .spawn(async move { do_install(&installer_path) });
-
-        let weak = entity;
-        cx.spawn(async move |cx: &mut AsyncApp| {
-            let result = bg.await;
-            cx.update(|cx| {
-                let Some(this) = weak.upgrade() else { return };
-                this.update(cx, |this, cx| {
-                    match result {
-                        Ok(InstallOutcome::Installed) => {
-                            this.state = UpdateState::Installed { version };
-                        }
-                        Ok(InstallOutcome::InstallerLaunched) => {
-                            this.state = UpdateState::InstallerLaunched { version };
-                        }
-                        Err(e) => {
-                            this.state = UpdateState::Error(format!("Install failed: {e}"));
-                        }
-                    }
-                    cx.notify();
-                });
-            });
-        })
-        .detach();
+            })
+            .detach();
     }
 
     pub fn dismiss(&mut self, cx: &mut gpui_kit::Context<Self>) {
@@ -284,42 +87,36 @@ impl AutoUpdater {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{AutoUpdater, UpdateState};
-
-    #[test]
-    fn checks_do_not_restart_work_in_progress() {
-        assert!(!AutoUpdater::busy(&UpdateState::Idle));
-        assert!(!AutoUpdater::busy(&UpdateState::UpToDate));
-        assert!(!AutoUpdater::busy(&UpdateState::Error(
-            "offline".to_string()
-        )));
-        assert!(AutoUpdater::busy(&UpdateState::Checking));
-        assert!(AutoUpdater::busy(&UpdateState::Downloading {
-            version: "1.0.0".to_string(),
-            downloaded: 1,
-            total: 2,
-        }));
-        assert!(AutoUpdater::busy(&UpdateState::Installing {
-            version: "1.0.0".to_string(),
-        }));
+/// What the launcher's note says to this version. Pure.
+fn said(noted: Option<String>, own: &str, launcher: bool, asked: bool) -> UpdateState {
+    if !launcher {
+        return if asked {
+            UpdateState::Error("Updates come with the FoolMoon launcher, which is not installed here.".into())
+        } else {
+            UpdateState::Idle
+        };
+    }
+    match noted {
+        Some(version) if matches!(compare_versions(own, &version), Ok(VersionComparison::UpdateAvailable)) => UpdateState::Available { version },
+        _ => UpdateState::UpToDate,
     }
 }
 
-/// What a check that failed leaves: the error for a check the user asked for,
-/// nothing for one MoonTerm made on its own (see [`AutoUpdater::tried`]).
-fn after_failed_check(asked: bool, error: String) -> UpdateState {
-    if asked { UpdateState::Error(error) } else { UpdateState::Idle }
-}
-
 #[cfg(test)]
-mod quiet_check_tests {
+mod tests {
     use super::*;
 
     #[test]
-    fn a_check_moonterm_made_on_its_own_fails_quietly_and_one_the_user_asked_for_does_not() {
-        assert_eq!(after_failed_check(false, "offline".into()), UpdateState::Idle);
-        assert_eq!(after_failed_check(true, "offline".into()), UpdateState::Error("offline".into()));
+    fn only_a_higher_version_the_launcher_noted_is_offered() {
+        let v = |s: &str| Some(s.to_string());
+        assert_eq!(said(v("9.0.0"), "1.0.0", true, false), UpdateState::Available { version: "9.0.0".into() });
+        assert_eq!(said(v("0.9.0"), "1.0.0", true, true), UpdateState::UpToDate);
+        assert_eq!(said(None, "1.0.0", true, true), UpdateState::UpToDate);
+    }
+
+    #[test]
+    fn without_the_launcher_only_a_check_the_user_asked_for_says_something() {
+        assert_eq!(said(None, "1.0.0", false, false), UpdateState::Idle);
+        assert!(matches!(said(None, "1.0.0", false, true), UpdateState::Error(_)));
     }
 }

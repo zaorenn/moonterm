@@ -2510,11 +2510,6 @@ impl TerminalView {
             state,
             Some(
                 UpdateState::Available { .. }
-                    | UpdateState::Downloading { .. }
-                    | UpdateState::Downloaded { .. }
-                    | UpdateState::Installing { .. }
-                    | UpdateState::InstallerLaunched { .. }
-                    | UpdateState::Installed { .. }
                     | UpdateState::Error(_)
             )
         )
@@ -2526,12 +2521,6 @@ impl TerminalView {
         self.notify_overlay(cx);
         if self.show_update_banner != was_banner_visible {
             cx.notify();
-        }
-
-        if matches!(state, UpdateState::InstallerLaunched { .. }) {
-            self.sync_persisted_native_workspace();
-            self.allow_quit_without_prompt = true;
-            cx.quit();
         }
     }
 
@@ -5407,48 +5396,10 @@ mod tests {
             &UpdateState::Idle
         )));
         assert!(!TerminalView::overlay_banner_visible_for_state(Some(
-            &UpdateState::Checking
-        )));
-        assert!(!TerminalView::overlay_banner_visible_for_state(Some(
             &UpdateState::UpToDate
         )));
         assert!(TerminalView::overlay_banner_visible_for_state(Some(
-            &UpdateState::Available {
-                version: "1.2.3".to_string(),
-                asset_name: "MoonTerm-v1.2.3-macos-arm64.dmg".to_string(),
-                url: "https://example.com/installer".to_string(),
-                checksum_asset_name: Some("checksums.txt".to_string()),
-                checksum_url: Some("https://example.com/checksums.txt".to_string()),
-                extension: "dmg".to_string(),
-            }
-        )));
-        assert!(TerminalView::overlay_banner_visible_for_state(Some(
-            &UpdateState::Downloading {
-                version: "1.2.3".to_string(),
-                downloaded: 5,
-                total: 10,
-            }
-        )));
-        assert!(TerminalView::overlay_banner_visible_for_state(Some(
-            &UpdateState::Downloaded {
-                version: "1.2.3".to_string(),
-                installer_path: std::path::PathBuf::from("/tmp/moonterm-installer.dmg"),
-            }
-        )));
-        assert!(TerminalView::overlay_banner_visible_for_state(Some(
-            &UpdateState::Installing {
-                version: "1.2.3".to_string(),
-            }
-        )));
-        assert!(TerminalView::overlay_banner_visible_for_state(Some(
-            &UpdateState::InstallerLaunched {
-                version: "1.2.3".to_string(),
-            }
-        )));
-        assert!(TerminalView::overlay_banner_visible_for_state(Some(
-            &UpdateState::Installed {
-                version: "1.2.3".to_string(),
-            }
+            &UpdateState::Available { version: "1.2.3".to_string() }
         )));
         assert!(TerminalView::overlay_banner_visible_for_state(Some(
             &UpdateState::Error("boom".to_string())

@@ -3,7 +3,7 @@ use crate::ui::markdown::{Block, Inline, ListItem, parse_markdown};
 #[cfg(not(test))]
 use crate::ui::release_notes::WhatsNewAction;
 use crate::ui::update_banner::{
-    UpdateBannerAction, UpdateBannerButton, UpdateBannerTone, UpdateButtonStyle, UpdateProgress,
+    UpdateBannerAction, UpdateBannerButton, UpdateBannerTone, UpdateButtonStyle,
 };
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
@@ -240,11 +240,6 @@ impl TerminalView {
         let tone = banner_tone(model.tone, colors);
         let release_notes_version = model.version.clone();
         let has_buttons = !model.buttons.is_empty();
-        let percent_chip = match model.progress.as_ref() {
-            Some(UpdateProgress::Determinate { percent, .. }) => Some(*percent),
-            _ => None,
-        };
-
         let mut actions = div().flex().flex_wrap().items_center().gap(px(8.0));
         for button in model.buttons {
             actions = actions.child(self.render_update_banner_button(
@@ -257,11 +252,6 @@ impl TerminalView {
                 cx,
             ));
         }
-
-        let progress = model
-            .progress
-            .as_ref()
-            .map(|progress| render_update_progress(progress, tone.accent, muted_text));
 
         Some(crate::ui::motion::enter_from_above(
             div()
@@ -331,7 +321,6 @@ impl TerminalView {
                                                         )
                                                         .child(banner_badge_chip(
                                                             model.badge,
-                                                            percent_chip,
                                                             tone.accent,
                                                             tone.tile_bg,
                                                         )),
@@ -346,7 +335,6 @@ impl TerminalView {
                                                 })),
                                         ),
                                 )
-                                .children(progress)
                                 .when(has_buttons, |this| this.child(actions)),
                         ),
                 ),
@@ -408,24 +396,7 @@ impl TerminalView {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, _event, _window, cx| match action {
-                    UpdateBannerAction::Install => {
-                        if let Some(ref weak) = updater_weak
-                            && let Some(entity) = weak.upgrade()
-                        {
-                            AutoUpdater::install(entity.downgrade(), cx);
-                            this.notify_overlay(cx);
-                        }
-                    }
-                    UpdateBannerAction::Restart => match this.restart_application_with_persist() {
-                        Ok(()) => {
-                            this.allow_quit_without_prompt = true;
-                            cx.quit();
-                        }
-                        Err(error) => {
-                            crate::ui::toast::error(format!("Restart failed: {error}"));
-                            this.notify_overlay(cx);
-                        }
-                    },
+                    UpdateBannerAction::OpenLauncher => AutoUpdater::open_launcher(cx),
                     UpdateBannerAction::ViewReleaseNotes => {
                         if let Some(version) = release_notes_version.clone() {
                             this.open_release_notes(version, cx);
@@ -495,11 +466,7 @@ impl TerminalView {
                         .text_color(muted_text)
                         .child("Fetching release notes from GitHub…"),
                 )
-                .child(render_update_progress(
-                    &UpdateProgress::Indeterminate { caption: None },
-                    accent,
-                    muted_text,
-                ))
+                .child(render_waiting(accent))
                 .into_any_element(),
             ReleaseNotesStatus::Error { message } => div()
                 .w_full()
@@ -1119,7 +1086,6 @@ fn render_wrapping_markdown_text(inlines: &[Inline], style: &MarkdownStyle) -> A
 fn banner_tone(tone: UpdateBannerTone, colors: &TerminalColors) -> BannerTone {
     let mut accent = match tone {
         UpdateBannerTone::Info => colors.cursor,
-        UpdateBannerTone::Success => colors.ansi[2],
         UpdateBannerTone::Error => colors.ansi[1],
     };
     accent.a = 1.0;
@@ -1130,7 +1096,6 @@ fn banner_tone(tone: UpdateBannerTone, colors: &TerminalColors) -> BannerTone {
         tile_bg,
         icon_path: match tone {
             UpdateBannerTone::Info => "icons/command_palette/check-update.svg",
-            UpdateBannerTone::Success => "icons/check.svg",
             UpdateBannerTone::Error => "icons/alert.svg",
         },
     }
@@ -1161,7 +1126,6 @@ fn banner_icon_tile(
 
 fn banner_badge_chip(
     badge: &'static str,
-    percent: Option<u8>,
     accent: gpui_kit::Rgba,
     tile_bg: gpui_kit::Rgba,
 ) -> AnyElement {
@@ -1181,87 +1145,37 @@ fn banner_badge_chip(
                 .text_color(accent)
                 .child(badge),
         )
-        .children(percent.map(|percent| {
-            div()
-                .text_size(px(10.0))
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_color(accent)
-                .child(format!("{percent}%"))
-                .into_any_element()
-        }))
         .into_any_element()
 }
 
-fn render_update_progress(
-    progress: &UpdateProgress,
-    accent: gpui_kit::Rgba,
-    muted_text: gpui_kit::Rgba,
-) -> AnyElement {
+/// A line that moves while something is fetched.
+fn render_waiting(accent: gpui_kit::Rgba) -> AnyElement {
     let mut track = accent;
     track.a = 0.14;
-    let bar = match progress {
-        UpdateProgress::Determinate { percent, .. } => div()
-            .id("update-progress-track")
-            .w_full()
-            .h(px(UPDATE_BANNER_PROGRESS_HEIGHT))
-            .rounded_full()
-            .bg(track)
-            .overflow_hidden()
-            .child(
-                div()
-                    .id("update-progress-fill")
-                    .h_full()
-                    .w(relative(f32::from(*percent) / 100.0))
-                    .rounded_full()
-                    .bg(accent),
-            )
-            .into_any_element(),
-        UpdateProgress::Indeterminate { .. } => div()
-            .id("update-progress-track")
-            .relative()
-            .w_full()
-            .h(px(UPDATE_BANNER_PROGRESS_HEIGHT))
-            .rounded_full()
-            .bg(track)
-            .overflow_hidden()
-            .child(
-                div()
-                    .id("update-progress-blob")
-                    .absolute()
-                    .top_0()
-                    .h_full()
-                    .w(relative(0.32))
-                    .rounded_full()
-                    .bg(accent)
-                    .with_animation(
-                        "update-progress-indeterminate",
-                        Animation::new(Duration::from_millis(1400))
-                            .repeat()
-                            .with_easing(bounce(ease_in_out)),
-                        |element, delta| element.left(relative(delta * 0.68)),
-                    ),
-            )
-            .into_any_element(),
-    };
-
-    let caption = match progress {
-        UpdateProgress::Determinate { caption, .. } | UpdateProgress::Indeterminate { caption } => {
-            caption.clone()
-        }
-    };
-
     div()
+        .id("update-waiting-track")
+        .relative()
         .w_full()
-        .flex()
-        .flex_col()
-        .gap(px(6.0))
-        .child(bar)
-        .children(caption.map(|caption| {
+        .h(px(UPDATE_BANNER_PROGRESS_HEIGHT))
+        .rounded_full()
+        .bg(track)
+        .overflow_hidden()
+        .child(
             div()
-                .text_size(px(11.0))
-                .text_color(muted_text)
-                .child(caption)
-                .into_any_element()
-        }))
+                .id("update-waiting-blob")
+                .absolute()
+                .top_0()
+                .h_full()
+                .w(relative(0.32))
+                .rounded_full()
+                .bg(accent)
+                .with_animation(
+                    "update-waiting-indeterminate",
+                    Animation::new(Duration::from_millis(1400))
+                        .repeat()
+                        .with_easing(bounce(ease_in_out)),
+                    |element, delta| element.left(relative(delta * 0.68)),
+                ),
+        )
         .into_any_element()
 }
